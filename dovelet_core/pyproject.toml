@@ -1,0 +1,48 @@
+[build-system]
+requires = ["scikit-build-core >=0.10.6", "nanobind >=2.1.0"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "dovelet_core"
+version = "0.0.1"
+description = "C++ binding to IHTA DSP features"
+readme = "../README.md"
+requires-python = ">=3.9"
+authors = [
+    { name = "Pascal Palenda", email = "pascal.palenda@akustik.rwth-aachen.de" },
+]
+license = { text = "MIT License" }
+classifiers = [
+    "Development Status :: 1 - Planning",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: C++",
+    "Topic :: Multimedia :: Sound/Audio",
+]
+
+[project.urls]
+Homepage = "https://git.rwth-aachen.de/ihta/auralization/dovelet#readme"
+Issues = "https://git.rwth-aachen.de/ihta/auralization/dovelet/issues"
+Source = "https://git.rwth-aachen.de/ihta/auralization/dovelet"
+
+[tool.scikit-build]
+build-dir = "out/build/{wheel_tag}"
+cmake.version = ">=3.20"
+wheel.license-files = ["../LICENSE"]
+wheel.py-api = "cp39"
+
+[tool.hatch.envs.default]
+path = ".hatch"
+# dev-mode = false
+# skip-install = true
+pre-install-commands = [
+    "pip install nanobind scikit-build-core[pyproject]",
+    "pip install --no-build-isolation -Ceditable.rebuild=true -ve .",
+]
+
+[tool.hatch.envs.default.scripts]
+import_test = "python -c \"import dovelet_core\" && echo Success! || echo Failure! && exit 1"
