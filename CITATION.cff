@@ -1,0 +1,28 @@
+# This CITATION.cff file was generated with cffinit.
+# Visit https://bit.ly/cffinit to generate yours today!
+
+cff-version: 1.2.0
+title: DOVELET
+message: 'If you use this software, please cite it as below.'
+type: software
+authors:
+  - given-names: Pascal
+    family-names: Palenda
+    email: pascal.palenda@akustik.rwth-aachen.de
+    orcid: 'https://orcid.org/0009-0008-0087-9963'
+    affiliation: >-
+      Institute for Hearing Technology and Acoustics, RWTH
+      Aachen University
+  - name: >-
+      Institute for Hearing Technology and Acoustics, RWTH
+      Aachen University
+    address: Kopernikusstraße 5
+    city: Aachen
+    post-code: '52074'
+    country: DE
+    email: post@akustik.rwth-aachen.de
+    alias: IHTA
+    website: 'https://www.akustik.rwth-aachen.de/go/id/dwma/?lidx=1'
+repository-code: >-
+  https://git.rwth-aachen.de/ihta/auralization/dovelet
+license: Apache-2.0
