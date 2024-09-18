@@ -1,3 +1,4 @@
 dovelet_core/out/*
 dovelet_core/.hatch/*
 **__pycache__*
+.vscode/*
