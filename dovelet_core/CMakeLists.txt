@@ -47,4 +47,19 @@ nanobind_add_module (_${PROJECT_NAME} STABLE_ABI src/dovelet_core.cpp)
 
 target_link_libraries (_${PROJECT_NAME} PRIVATE ITADSP::ITADSP)
 
+nanobind_add_stub (
+	${PROJECT_NAME}_stub
+	MODULE
+	_${PROJECT_NAME}
+	DEPENDS
+	_${PROJECT_NAME}
+	PYTHON_PATH
+	$<TARGET_FILE_DIR:_${PROJECT_NAME}>
+	OUTPUT
+	_${PROJECT_NAME}.pyi
+	MARKER_FILE
+	py.typed
+)
+
 install (TARGETS _${PROJECT_NAME} LIBRARY DESTINATION ${PROJECT_NAME})
+install (FILES ${CMAKE_BINARY_DIR}/py.typed ${CMAKE_BINARY_DIR}/_${PROJECT_NAME}.pyi DESTINATION ${PROJECT_NAME})
