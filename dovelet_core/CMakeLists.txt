@@ -33,7 +33,7 @@ endif ()
 
 set (BUILD_SHARED_LIBS OFF)
 
-add_subdirectory (external_libs/ITACoreLibs)
+add_subdirectory (external_libs/ITACoreLibs EXCLUDE_FROM_ALL)
 
 find_package (
 	Python 3.9 REQUIRED
