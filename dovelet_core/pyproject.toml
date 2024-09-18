@@ -39,7 +39,7 @@ wheel.py-api = "cp39"
 path = ".hatch"
 # dev-mode = false
 # skip-install = true
-pre-install-commands = [
+post-install-commands = [
     "pip install nanobind scikit-build-core[pyproject]",
     "pip install --no-build-isolation -Ceditable.rebuild=true -ve .",
 ]
