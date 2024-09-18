@@ -31,6 +31,10 @@ if (NOT SKBUILD)
 	)
 endif ()
 
+set (BUILD_SHARED_LIBS OFF)
+
+add_subdirectory (external_libs/ITACoreLibs)
+
 find_package (
 	Python 3.9 REQUIRED
 	COMPONENTS Interpreter Development.Module
@@ -39,10 +43,8 @@ find_package (
 
 find_package (nanobind CONFIG REQUIRED)
 
-nanobind_add_module(
-  _${PROJECT_NAME}
-  STABLE_ABI
-  src/dovelet_core.cpp
-)
+nanobind_add_module (_${PROJECT_NAME} STABLE_ABI src/dovelet_core.cpp)
 
-install(TARGETS _${PROJECT_NAME} LIBRARY DESTINATION ${PROJECT_NAME})
+target_link_libraries (_${PROJECT_NAME} PRIVATE ITADSP::ITADSP)
+
+install (TARGETS _${PROJECT_NAME} LIBRARY DESTINATION ${PROJECT_NAME})
