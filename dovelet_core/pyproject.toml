@@ -43,6 +43,8 @@ post-install-commands = [
     "pip install nanobind scikit-build-core[pyproject]",
     "pip install --no-build-isolation -Ceditable.rebuild=true -ve .",
 ]
+dependencies = ["pytest"]
 
 [tool.hatch.envs.default.scripts]
 import_test = "python -c \"import dovelet_core\" && echo Success! || echo Failure! && exit 1"
+test = "pytest -s {args:tests}"
