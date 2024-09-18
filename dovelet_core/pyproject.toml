@@ -48,3 +48,8 @@ dependencies = ["pytest"]
 [tool.hatch.envs.default.scripts]
 import_test = "python -c \"import dovelet_core\" && echo Success! || echo Failure! && exit 1"
 test = "pytest -s {args:tests}"
+
+[tool.hatch.envs.types]
+extra-dependencies = ["mypy>=1.0.0"]
+[tool.hatch.envs.types.scripts]
+check = "mypy --install-types --non-interactive {args:tests}"
