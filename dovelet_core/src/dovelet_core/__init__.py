@@ -1,1 +1,1 @@
-from dovelet_core._dovelet_core import hello
+import dovelet_core._dovelet_core as core
