@@ -32,6 +32,7 @@ Source = "https://git.rwth-aachen.de/ihta/auralization/dovelet"
 [tool.scikit-build]
 build-dir = "out/build/{wheel_tag}"
 cmake.version = ">=3.20"
+logging.level = "WARNING"
 wheel.license-files = ["../LICENSE"]
 wheel.py-api = "cp39"
 
