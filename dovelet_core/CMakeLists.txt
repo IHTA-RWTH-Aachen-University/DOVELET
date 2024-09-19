@@ -60,4 +60,21 @@ nanobind_add_stub (
 )
 
 install (TARGETS _${PROJECT_NAME} LIBRARY DESTINATION ${PROJECT_NAME})
-install (FILES ${CMAKE_BINARY_DIR}/_${PROJECT_NAME}.pyi DESTINATION ${PROJECT_NAME})
+
+if (${SKBUILD_STATE} STREQUAL "editable")
+	install (
+		FILES ${CMAKE_BINARY_DIR}/_${PROJECT_NAME}.pyi
+		DESTINATION ${PROJECT_NAME}
+		RENAME __init__.pyi
+	)
+	install (
+		FILES ${CMAKE_BINARY_DIR}/_${PROJECT_NAME}.pyi
+		DESTINATION ${PROJECT_NAME}/_${PROJECT_NAME}
+		RENAME __init__.pyi
+	)
+	file (MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/generated)
+	file (TOUCH ${CMAKE_BINARY_DIR}/generated/__init__.py)
+	install (FILES ${CMAKE_BINARY_DIR}/generated/__init__.py DESTINATION ${PROJECT_NAME}/_${PROJECT_NAME})
+else ()
+	install (FILES ${CMAKE_BINARY_DIR}/_${PROJECT_NAME}.pyi DESTINATION ${PROJECT_NAME})
+endif ()
