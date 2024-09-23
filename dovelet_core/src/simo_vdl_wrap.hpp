@@ -42,12 +42,21 @@ struct SIMOVariableDelayLine
 		return nb::ndarray<float, nb::ndim<1>, nb::device::cpu, nb::numpy>( data, { static_cast<size_t>( m_block_size ) }, owner );
 	}
 
+	nb::ndarray<float, nb::ndim<1>, nb::device::cpu, nb::numpy> read_block_and_increment( int cursor_id )
+	{
+		auto return_data = read_block( cursor_id );
+
+		vdl.Increment( );
+
+		return return_data;
+	}
+
 	void write_block( sample_buffer_t data )
 	{
 		ITASampleBuffer buffer( m_block_size );
 
-        buffer.write( data.data(), m_block_size, 0 );
-        std::memcpy( buffer.GetData( ), data.data(), m_block_size * sizeof( float ) );
+		buffer.write( data.data( ), m_block_size, 0 );
+		std::memcpy( buffer.GetData( ), data.data( ), m_block_size * sizeof( float ) );
 
 		vdl.WriteBlock( &buffer );
 	}
