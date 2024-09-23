@@ -33,12 +33,7 @@ struct SIMOVariableDelayLine
 	nb::ndarray<float, nb::ndim<1>, nb::device::cpu, nb::numpy> read_block( int cursor_id )
 	{
 		ITASampleBuffer sample_buffer( m_block_size );
-		// vdl.ReadBlock( cursor_id, &sample_buffer );
-
-		for( int i = 0; i < m_block_size; i++ )
-		{
-			sample_buffer[i] = static_cast<float>( cursor_id + i );
-		}
+		vdl.ReadBlock( cursor_id, &sample_buffer );
 
 		auto data = new float[m_block_size];
 		std::memcpy( data, sample_buffer.GetData( ), m_block_size * sizeof( float ) );
