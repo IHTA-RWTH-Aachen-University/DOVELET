@@ -11,7 +11,7 @@
 namespace nb = nanobind;
 
 
-using sample_buffer_t = typename nb::ndarray<float, nb::shape<1>, nb::device::cpu, nb::numpy>;
+using sample_buffer_t = typename nb::ndarray<float, nb::ndim<1>, nb::device::cpu, nb::numpy>;
 
 struct SIMOVariableDelayLine
 {
