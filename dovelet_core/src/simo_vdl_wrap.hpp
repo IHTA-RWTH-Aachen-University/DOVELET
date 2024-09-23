@@ -30,6 +30,10 @@ struct SIMOVariableDelayLine
 
 	void set_delay_time( int cursor_id, float delay ) { vdl.SetDelayTime( cursor_id, delay ); }
 
+	void set_delay( int cursor_id, int delay ) { vdl.SetDelaySamples( cursor_id, delay ); }
+
+	void increment( ) { vdl.Increment( ); }
+
 	nb::ndarray<float, nb::ndim<1>, nb::device::cpu, nb::numpy> read_block( int cursor_id )
 	{
 		ITASampleBuffer sample_buffer( m_block_size );
