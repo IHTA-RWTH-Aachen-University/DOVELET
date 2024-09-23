@@ -60,7 +60,8 @@ struct SIMOVariableDelayLine
 		}
 		nb::capsule owner( data, []( void *p ) noexcept { delete[](float *)p; } );
 
-		return nb::ndarray<float, nb::ndim<2>, nb::device::cpu, nb::numpy>( data, { static_cast<size_t>( vdl.GetNumCursors( ), m_block_size ) }, owner );
+		return nb::ndarray<float, nb::ndim<2>, nb::device::cpu, nb::numpy>( data, { static_cast<size_t>( vdl.GetNumCursors( ) ), static_cast<size_t>( m_block_size ) },
+		                                                                    owner );
 	}
 
 	void write_block( sample_buffer_t data )
