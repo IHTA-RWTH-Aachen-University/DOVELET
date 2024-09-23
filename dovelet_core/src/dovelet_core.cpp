@@ -39,4 +39,18 @@ NB_MODULE( _dovelet_core, m )
 
 	m.def( "fading_function", &ITA::DSP::FadingFunction::fading_func, "fading_fraction"_a, "sign"_a, "func"_a = ITA::DSP::FadingFunction::FadingFunction::LINEAR,
 	       "Fading function for fading in/out audio signals" );
+
+	nb::enum_<EVDLAlgorithm>( m, "VDLAlgorithm" )
+	    .value( "SWITCH", EVDLAlgorithm::SWITCH )
+	    .value( "CROSSFADE", EVDLAlgorithm::CROSSFADE )
+	    .value( "LINEAR_INTERPOLATION", EVDLAlgorithm::LINEAR_INTERPOLATION )
+	    .value( "WINDOWED_SINC_INTERPOLATION", EVDLAlgorithm::WINDOWED_SINC_INTERPOLATION )
+	    .value( "CUBIC_SPLINE_INTERPOLATION", EVDLAlgorithm::CUBIC_SPLINE_INTERPOLATION );
+
+	nb::class_<SIMOVariableDelayLine>( m, "SIMOVDL" )
+	    .def( nb::init<double, int, int, EVDLAlgorithm>( ), "sample_rate"_a, "block_size"_a, "max_delay_samples"_a, "vdl_algorithm"_a = EVDLAlgorithm::CROSSFADE )
+	    .def( "add_cursor", &SIMOVariableDelayLine::add_cursor )
+	    .def( "set_delay_time", &SIMOVariableDelayLine::set_delay_time, "cursor_id"_a, "delay"_a )
+	    .def( "read_block", &SIMOVariableDelayLine::read_block, "cursor_id"_a )
+	    .def( "write_block", &SIMOVariableDelayLine::write_block, "data"_a );
 }

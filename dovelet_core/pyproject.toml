@@ -23,6 +23,7 @@ classifiers = [
     "Programming Language :: C++",
     "Topic :: Multimedia :: Sound/Audio",
 ]
+dependencies = ["numpy"]
 
 [project.urls]
 Homepage = "https://git.rwth-aachen.de/ihta/auralization/dovelet#readme"

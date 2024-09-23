@@ -1,0 +1,61 @@
+#ifndef SIMO_VDL_WRAP_HPP
+#define SIMO_VDL_WRAP_HPP
+
+
+#include <ITASIMOVariableDelayLine.h>
+#include <ITASampleBuffer.h>
+#include <cstring>
+#include <nanobind/nanobind.h>
+#include <nanobind/ndarray.h>
+
+namespace nb = nanobind;
+
+
+using sample_buffer_t = typename nb::ndarray<float, nb::shape<1>, nb::device::cpu, nb::numpy>;
+
+struct SIMOVariableDelayLine
+{
+	int m_block_size;
+	CITASIMOVariableDelayLine vdl;
+
+	SIMOVariableDelayLine( ) = delete;
+
+	SIMOVariableDelayLine( double sample_rate, int block_size, int max_delay_samples, EVDLAlgorithm vdl_algorithm )
+	    : m_block_size( block_size )
+	    , vdl( sample_rate, block_size, max_delay_samples, vdl_algorithm )
+	{
+	}
+
+	int add_cursor( ) { return vdl.AddCursor( ); }
+
+	void set_delay_time( int cursor_id, float delay ) { vdl.SetDelayTime( cursor_id, delay ); }
+
+	nb::ndarray<float, nb::ndim<1>, nb::device::cpu, nb::numpy> read_block( int cursor_id )
+	{
+		ITASampleBuffer sample_buffer( m_block_size );
+		// vdl.ReadBlock( cursor_id, &sample_buffer );
+
+		for( int i = 0; i < m_block_size; i++ )
+		{
+			sample_buffer[i] = static_cast<float>( cursor_id + i );
+		}
+
+		auto data = new float[m_block_size];
+		std::memcpy( data, sample_buffer.GetData( ), m_block_size * sizeof( float ) );
+		nb::capsule owner( data, []( void *p ) noexcept { delete[](float *)p; } );
+
+		return nb::ndarray<float, nb::ndim<1>, nb::device::cpu, nb::numpy>( data, { static_cast<size_t>( m_block_size ) }, owner );
+	}
+
+	void write_block( sample_buffer_t data )
+	{
+		ITASampleBuffer buffer( m_block_size );
+
+        buffer.write( data.data(), m_block_size, 0 );
+        std::memcpy( buffer.GetData( ), data.data(), m_block_size * sizeof( float ) );
+
+		vdl.WriteBlock( &buffer );
+	}
+};
+
+#endif // SIMO_VDL_WRAP_HPP
