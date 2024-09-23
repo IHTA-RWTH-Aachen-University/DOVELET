@@ -65,3 +65,68 @@ def test_simovld_mutli_cursor():
 
     assert_array_equal(data[0], np.zeros((8,)))
     assert_array_equal(data[1], delayed_block)
+
+
+def test_simovdl_resampling():
+    block_size = 16
+    num_blocks = 8
+    num_pi = 2 * 4
+    sample_rate = 32
+    channel = 2
+    initial_delay_time = block_size / sample_rate
+
+    resampling_delta = 0.5
+
+    delay_delta_time_pitch_down = (
+        (1 - (1 - resampling_delta)) * block_size / sample_rate
+    )
+    delay_delta_time_pitch_up = (1 - (1 + resampling_delta)) * block_size / sample_rate
+
+    vdl = core.SIMOVDL(
+        sample_rate=sample_rate,
+        block_size=block_size,
+        max_delay_samples=2**10,
+        vdl_algorithm=core.VDLAlgorithm.CUBIC_SPLINE_INTERPOLATION,
+    )
+
+    cursor_pitch_down = vdl.add_cursor()
+    cursor_pitch_up = vdl.add_cursor()
+
+    input_data = np.linspace(0, num_pi * np.pi, block_size * num_blocks).astype(
+        np.float32
+    )
+    input_data = np.sin(input_data)
+
+    result_data = np.zeros((channel, num_blocks * block_size))
+
+    for i in range(num_blocks):
+        vdl.write_block(input_data[i * block_size : (i + 1) * block_size])
+
+        vdl.set_delay_time(
+            cursor_pitch_down, initial_delay_time + i * delay_delta_time_pitch_down
+        )
+        vdl.set_delay_time(
+            cursor_pitch_up, 4 * initial_delay_time + i * delay_delta_time_pitch_up
+        )
+
+        data = vdl.read_block_and_increment()
+        result_data[:, i * block_size : (i + 1) * block_size] = data
+
+    result_data = result_data.T
+
+    result_fft = np.fft.rfft(result_data, axis=0)
+    input_fft = np.fft.rfft(input_data)
+
+    result_fft_idx = np.argmax(np.abs(result_fft), axis=0)
+    input_fft_idx = np.argmax(np.abs(input_fft))
+    expected_result_fft_idx = (
+        np.array(
+            [
+                1 - resampling_delta,
+                1 + resampling_delta,
+            ]
+        )
+        * input_fft_idx
+    )
+
+    assert_array_equal(result_fft_idx, expected_result_fft_idx)
