@@ -54,6 +54,6 @@ NB_MODULE( _dovelet_core, m )
 	    .def( "set_delay", &SIMOVariableDelayLine::set_delay, "cursor_id"_a, "delay"_a )
 	    .def( "increment", &SIMOVariableDelayLine::increment )
 	    .def( "read_block", &SIMOVariableDelayLine::read_block, "cursor_id"_a )
-	    .def( "read_block_and_increment", &SIMOVariableDelayLine::read_block_and_increment, "cursor_id"_a )
+	    .def( "read_block_and_increment", &SIMOVariableDelayLine::read_block_and_increment )
 	    .def( "write_block", &SIMOVariableDelayLine::write_block, "data"_a );
 }

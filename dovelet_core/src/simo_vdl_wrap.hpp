@@ -4,6 +4,7 @@
 
 #include <ITASIMOVariableDelayLine.h>
 #include <ITASampleBuffer.h>
+#include <ITASampleFrame.h>
 #include <cstring>
 #include <nanobind/nanobind.h>
 #include <nanobind/ndarray.h>
@@ -46,13 +47,20 @@ struct SIMOVariableDelayLine
 		return nb::ndarray<float, nb::ndim<1>, nb::device::cpu, nb::numpy>( data, { static_cast<size_t>( m_block_size ) }, owner );
 	}
 
-	nb::ndarray<float, nb::ndim<1>, nb::device::cpu, nb::numpy> read_block_and_increment( int cursor_id )
+	nb::ndarray<float, nb::ndim<2>, nb::device::cpu, nb::numpy> read_block_and_increment( )
 	{
-		auto return_data = read_block( cursor_id );
+		ITASampleFrame sample_frame( vdl.GetNumCursors( ), m_block_size );
+		vdl.ReadBlockAndIncrement( &sample_frame );
 
-		vdl.Increment( );
+		auto data = new float[m_block_size * vdl.GetNumCursors( )];
 
-		return return_data;
+		for( int i = 0; i < vdl.GetNumCursors( ); i++ )
+		{
+			std::memcpy( data + i * m_block_size, sample_frame[i].GetData( ), m_block_size * sizeof( float ) );
+		}
+		nb::capsule owner( data, []( void *p ) noexcept { delete[](float *)p; } );
+
+		return nb::ndarray<float, nb::ndim<2>, nb::device::cpu, nb::numpy>( data, { static_cast<size_t>( vdl.GetNumCursors( ), m_block_size ) }, owner );
 	}
 
 	void write_block( sample_buffer_t data )
