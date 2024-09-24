@@ -17,7 +17,8 @@ def checkout_branch(branch_name):
     subprocess.run(["git", "checkout", branch_name], cwd=ita_core_libs_dir, check=False)
     subprocess.run(
         ["git", "submodule", "foreach", "git", "checkout", branch_name],
-        cwd=ita_core_libs_dir, check=False,
+        cwd=ita_core_libs_dir,
+        check=False,
     )
 
 
