@@ -24,13 +24,9 @@ def checkout_branch(branch_name):
 def main():
     parser = argparse.ArgumentParser(description="Dovelet Core Development Helper")
 
-    subparsers = parser.add_subparsers(
-        title="subcommands", dest="subcommand", required=True
-    )
+    subparsers = parser.add_subparsers(title="subcommands", dest="subcommand", required=True)
 
-    checkout_parser = subparsers.add_parser(
-        "checkout", help="Checkout a branch in ITA Core Libs"
-    )
+    checkout_parser = subparsers.add_parser("checkout", help="Checkout a branch in ITA Core Libs")
     checkout_parser.add_argument(
         "branch_name",
         help="Branch name to checkout",

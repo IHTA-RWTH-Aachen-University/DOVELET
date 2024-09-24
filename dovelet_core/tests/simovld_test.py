@@ -77,9 +77,7 @@ def test_simovdl_resampling():
 
     resampling_delta = 0.5
 
-    delay_delta_time_pitch_down = (
-        (1 - (1 - resampling_delta)) * block_size / sample_rate
-    )
+    delay_delta_time_pitch_down = (1 - (1 - resampling_delta)) * block_size / sample_rate
     delay_delta_time_pitch_up = (1 - (1 + resampling_delta)) * block_size / sample_rate
 
     vdl = core.SIMOVDL(
@@ -92,9 +90,7 @@ def test_simovdl_resampling():
     cursor_pitch_down = vdl.add_cursor()
     cursor_pitch_up = vdl.add_cursor()
 
-    input_data = np.linspace(0, num_pi * np.pi, block_size * num_blocks).astype(
-        np.float32
-    )
+    input_data = np.linspace(0, num_pi * np.pi, block_size * num_blocks).astype(np.float32)
     input_data = np.sin(input_data)
 
     result_data = np.zeros((channel, num_blocks * block_size))
@@ -102,12 +98,8 @@ def test_simovdl_resampling():
     for i in range(num_blocks):
         vdl.write_block(input_data[i * block_size : (i + 1) * block_size])
 
-        vdl.set_delay_time(
-            cursor_pitch_down, initial_delay_time + i * delay_delta_time_pitch_down
-        )
-        vdl.set_delay_time(
-            cursor_pitch_up, 4 * initial_delay_time + i * delay_delta_time_pitch_up
-        )
+        vdl.set_delay_time(cursor_pitch_down, initial_delay_time + i * delay_delta_time_pitch_down)
+        vdl.set_delay_time(cursor_pitch_up, 4 * initial_delay_time + i * delay_delta_time_pitch_up)
 
         data = vdl.read_block_and_increment()
         result_data[:, i * block_size : (i + 1) * block_size] = data

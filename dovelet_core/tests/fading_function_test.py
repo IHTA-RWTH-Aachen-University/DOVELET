@@ -23,11 +23,7 @@ def test_fading_function(fade_function):
     assert core.fading_function(0.5, core.FadingDirection.FADE_IN, fade_function) > 0.0
     assert core.fading_function(1.0, core.FadingDirection.FADE_IN, fade_function) == 1.0
 
-    assert (
-        core.fading_function(0.0, core.FadingDirection.FADE_OUT, fade_function) == 1.0
-    )
+    assert core.fading_function(0.0, core.FadingDirection.FADE_OUT, fade_function) == 1.0
     assert core.fading_function(0.5, core.FadingDirection.FADE_OUT, fade_function) < 1.0
     assert core.fading_function(0.5, core.FadingDirection.FADE_OUT, fade_function) > 0.0
-    assert (
-        core.fading_function(1.0, core.FadingDirection.FADE_OUT, fade_function) == 0.0
-    )
+    assert core.fading_function(1.0, core.FadingDirection.FADE_OUT, fade_function) == 0.0
