@@ -1,8 +1,8 @@
+import numpy as np
 import pytest
+from numpy.testing import assert_array_equal
 
 import dovelet_core as core
-import numpy as np
-from numpy.testing import assert_array_equal
 
 
 @pytest.mark.parametrize(
@@ -32,8 +32,8 @@ def test_mag_filter_bank_identiy(realization):
 
     filter_bank.set_magnitudes(np.ones((1, 31)), True)
 
-    input = 2 * (np.random.random_sample((block_size,)).astype(np.float32) - 0.5)
+    input_data = 2 * (np.random.random_sample((block_size,)).astype(np.float32) - 0.5)
 
-    result = filter_bank.process(input)
+    result = filter_bank.process(input_data)
 
-    assert_array_equal(result, input)
+    assert_array_equal(result, input_data)

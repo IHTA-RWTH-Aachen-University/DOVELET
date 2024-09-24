@@ -1,6 +1,7 @@
-import dovelet_core as core
 import numpy as np
 from numpy.testing import assert_array_equal
+
+import dovelet_core as core
 
 
 def test_simovdl_zero_delay():

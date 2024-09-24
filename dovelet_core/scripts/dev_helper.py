@@ -14,10 +14,10 @@ def checkout_branch(branch_name):
 
     print(f"Checking out branch {branch_name} in ITA Core Libs directory")
 
-    subprocess.run(["git", "checkout", branch_name], cwd=ita_core_libs_dir)
+    subprocess.run(["git", "checkout", branch_name], cwd=ita_core_libs_dir, check=False)
     subprocess.run(
         ["git", "submodule", "foreach", "git", "checkout", branch_name],
-        cwd=ita_core_libs_dir,
+        cwd=ita_core_libs_dir, check=False,
     )
 
 
