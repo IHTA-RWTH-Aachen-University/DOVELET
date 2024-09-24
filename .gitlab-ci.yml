@@ -5,6 +5,10 @@ workflow:
     - if: $CI_COMMIT_REF_PROTECTED == "true"
     - when: never
 
+before_script:
+  - cd dovelet_core
+  - hatch run helpers:checkout
+
 stages:
    - pretest
    - test
