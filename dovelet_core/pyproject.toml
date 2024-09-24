@@ -55,3 +55,8 @@ test = "pytest -s {args:tests}"
 extra-dependencies = ["mypy>=1.0.0"]
 [tool.hatch.envs.types.scripts]
 check = "mypy --install-types --non-interactive {args:tests}"
+
+[tool.hatch.envs.helpers]
+detached = true
+[tool.hatch.envs.helpers.scripts]
+checkout = "python scripts/dev_helper.py checkout {args:develop}"

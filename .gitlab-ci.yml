@@ -1,0 +1,46 @@
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_PIPELINE_SOURCE == 'pipeline'
+    - if: $CI_COMMIT_REF_PROTECTED == "true"
+    - when: never
+
+stages:
+   - pretest
+   - test
+
+.format-base:
+  stage: pretest
+  script:
+    - cd $FOLDER
+    - hatch fmt --check --formatter
+    - if(!$?) { Exit $LASTEXITCODE }
+
+.lint-base:
+  stage: pretest
+  script:
+    - cd $FOLDER
+    - hatch fmt --check --linter
+    - if(!$?) { Exit $LASTEXITCODE }
+
+.test-base:
+  stage: test
+  script:
+    - cd $FOLDER
+    - hatch run test:test
+    - if(!$?) { Exit $LASTEXITCODE }
+
+dovelet-core-format:
+  variables:
+    FOLDER: dovelet_core
+  extends: [.format-base]
+
+dovelet-core-lint:
+  variables:
+    FOLDER: dovelet_core
+  extends: [.lint-base]
+
+dovelet-core-test:
+  variables:
+    FOLDER: dovelet_core
+  extends: [.test-base]
