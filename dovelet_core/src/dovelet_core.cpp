@@ -1,3 +1,4 @@
+#include "mag_filter_bank_wrap.hpp"
 #include "simo_vdl_wrap.hpp"
 
 #include <ITAException.h>
@@ -56,4 +57,16 @@ NB_MODULE( _dovelet_core, m )
 	    .def( "read_block", &SIMOVariableDelayLine::read_block, "cursor_id"_a )
 	    .def( "read_block_and_increment", &SIMOVariableDelayLine::read_block_and_increment )
 	    .def( "write_block", &SIMOVariableDelayLine::write_block, "data"_a );
+
+	nb::enum_<ThirdOctFilterBankRealization>( m, "ThirdOctFilterBankRealization" )
+	    .value( "FIR_SPLINE_LINEAR_PHASE", ThirdOctFilterBankRealization::FIR_SPLINE_LINEAR_PHASE )
+	    .value( "IIR_BIQUADS_ORDER10", ThirdOctFilterBankRealization::IIR_BIQUADS_ORDER10 )
+	    .value( "IIR_BURG_ORDER4", ThirdOctFilterBankRealization::IIR_BURG_ORDER4 )
+	    .value( "IIR_BURG_ORDER10", ThirdOctFilterBankRealization::IIR_BURG_ORDER10 )
+	    .export_values( );
+
+	nb::class_<MagnitudeFilterBank>( m, "MagnitudeFilterBank" )
+	    .def( nb::init<double, int, ThirdOctFilterBankRealization>( ), "sample_rate"_a, "block_size"_a, "method"_a )
+	    .def( "process", &MagnitudeFilterBank::process, "input"_a )
+	    .def( "set_magnitudes", &MagnitudeFilterBank::set_magnitudes, "magnitudes"_a, "smooth_changeover"_a = true );
 }
