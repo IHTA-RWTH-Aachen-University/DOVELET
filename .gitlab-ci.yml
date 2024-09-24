@@ -28,12 +28,6 @@ stages:
     - hatch fmt --check --linter
     - if(!$?) { Exit $LASTEXITCODE }
 
-.test-base:
-  stage: test
-  script:
-    - cd $CI_PROJECT_DIR/$FOLDER
-    - hatch run test:test
-    - if(!$?) { Exit $LASTEXITCODE }
 
 dovelet-core-format:
   variables:
@@ -48,4 +42,8 @@ dovelet-core-lint:
 dovelet-core-test:
   variables:
     FOLDER: dovelet_core
-  extends: [.test-base]
+  stage: test
+  script:
+    - cd $CI_PROJECT_DIR/$FOLDER
+    - hatch run test
+    - if(!$?) { Exit $LASTEXITCODE }
