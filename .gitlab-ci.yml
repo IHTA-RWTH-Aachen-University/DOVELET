@@ -8,6 +8,7 @@ workflow:
 before_script:
   - cd dovelet_core
   - hatch run helpers:checkout
+  - cd ..
 
 stages:
    - pretest
@@ -16,21 +17,21 @@ stages:
 .format-base:
   stage: pretest
   script:
-    - cd $FOLDER
+    - cd $CI_PROJECT_DIR/$FOLDER
     - hatch fmt --check --formatter
     - if(!$?) { Exit $LASTEXITCODE }
 
 .lint-base:
   stage: pretest
   script:
-    - cd $FOLDER
+    - cd $CI_PROJECT_DIR/$FOLDER
     - hatch fmt --check --linter
     - if(!$?) { Exit $LASTEXITCODE }
 
 .test-base:
   stage: test
   script:
-    - cd $FOLDER
+    - cd $CI_PROJECT_DIR/$FOLDER
     - hatch run test:test
     - if(!$?) { Exit $LASTEXITCODE }
 
