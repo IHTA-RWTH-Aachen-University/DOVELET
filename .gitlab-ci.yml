@@ -5,14 +5,17 @@ workflow:
     - if: $CI_COMMIT_REF_PROTECTED == "true"
     - when: never
 
+variables:
+  GIT_SUBMODULE_STRATEGY: recursive
+
 before_script:
   - cd dovelet_core
   - hatch run helpers:checkout
   - cd ..
 
 stages:
-   - pretest
-   - test
+  - pretest
+  - test
 
 .format-base:
   stage: pretest
@@ -27,7 +30,6 @@ stages:
     - cd $CI_PROJECT_DIR/$FOLDER
     - hatch fmt --check --linter
     - if(!$?) { Exit $LASTEXITCODE }
-
 
 dovelet-core-format:
   variables:
