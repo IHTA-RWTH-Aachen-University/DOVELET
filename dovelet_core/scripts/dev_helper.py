@@ -14,19 +14,7 @@ def checkout_branch(branch_name):
 
     print(f"Checking out branch {branch_name} in ITA Core Libs directory")
 
-    subprocess.run(["git", "remote", "set-branches", "origin", "'*'"], cwd=ita_core_libs_dir, check=False)
-    subprocess.run(["git", "remote", "update"], cwd=ita_core_libs_dir, check=False)
     subprocess.run(["git", "checkout", branch_name], cwd=ita_core_libs_dir, check=False)
-    subprocess.run(
-        ["git", "submodule", "foreach", "git", "remote", "set-branches", "origin", "'*'"],
-        cwd=ita_core_libs_dir,
-        check=False,
-    )
-    subprocess.run(
-        ["git", "submodule", "foreach", "git", "remote", "update"],
-        cwd=ita_core_libs_dir,
-        check=False,
-    )
     subprocess.run(
         ["git", "submodule", "foreach", "git", "checkout", branch_name],
         cwd=ita_core_libs_dir,
@@ -44,7 +32,7 @@ def main():
         "branch_name",
         help="Branch name to checkout",
         type=str,
-        choices=["master", "develop"],
+        choices=["master", "develop", "origin/develop"],
     )
 
     args = parser.parse_args()
