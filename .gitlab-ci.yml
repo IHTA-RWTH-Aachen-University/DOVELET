@@ -5,10 +5,11 @@ workflow:
     - if: $CI_COMMIT_REF_PROTECTED == "true"
     - when: never
 
-variables:
-  GIT_SUBMODULE_STRATEGY: recursive
+# variables:
+#   GIT_SUBMODULE_STRATEGY: recursive
 
 before_script:
+  - ls ~/.ssh
   - cd dovelet_core
   - hatch run helpers:checkout
   - cd ..
