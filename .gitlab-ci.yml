@@ -15,7 +15,9 @@ before_script:
   - git remote set-branches origin '*'
   - git fetch --all
   - git checkout develop
-  - git status
+  - git submodule foreach git remote set-branches origin '*'
+  - git submodule foreach git fetch --all
+  - git submodule foreach git checkout develop
   - cd $CI_PROJECT_DIR
 
 stages:
