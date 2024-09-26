@@ -21,6 +21,7 @@ def checkout_branch(branch_name):
         check=False,
     )
 
+
 def checkout_branch_ci(branch_name):
     ita_core_libs_dir = base_dir / "external_libs" / "ITACoreLibs"
 
@@ -30,25 +31,36 @@ def checkout_branch_ci(branch_name):
 
     print(f"Checking out branch {branch_name} in ITA Core Libs directory")
 
-    subprocess.run(["git", "remote", "set-branches", "origin", "'*'"], cwd=ita_core_libs_dir, check=False)
-    subprocess.run(["git", "fetch", "--all"], cwd=ita_core_libs_dir, check=False)
-    subprocess.run(["git", "checkout", branch_name], cwd=ita_core_libs_dir, check=False)
-    subprocess.run(
-        ["git", "submodule", "foreach", "git", "remote", "set-branches", "origin", "'*'"],
-        cwd=ita_core_libs_dir,
-        check=False,
-    )
-    subprocess.run(
-        ["git", "submodule", "foreach", "git", "fetch", "--all"],
-        cwd=ita_core_libs_dir,
-        check=False,
-    )
-    subprocess.run(
-        ["git", "submodule", "foreach", "git", "checkout", branch_name],
-        cwd=ita_core_libs_dir,
-        check=False,
-    )
+    def run_subprocess(command, cwd, description):
+        print(description)
+        result = subprocess.run(command, cwd=cwd, capture_output=True, text=True, check=False)
+        if result.stderr:
+            print(f"Error: {result.stderr}")
+        else:
+            print(f"Output: {result.stdout}")
 
+    run_subprocess(
+        ["git", "remote", "set-branches", "origin", "'*'"], ita_core_libs_dir, "Setting remote branches for origin"
+    )
+    run_subprocess(["git", "fetch", "--all"], ita_core_libs_dir, "Fetching all branches")
+    run_subprocess(["git", "branch", "-a"], ita_core_libs_dir, "Debug: Listing all branches")
+    run_subprocess(["git", "checkout", branch_name], ita_core_libs_dir, f"Checking out branch {branch_name}")
+
+    run_subprocess(
+        ["git", "submodule", "foreach", "git", "remote", "set-branches", "origin", "'*'"],
+        ita_core_libs_dir,
+        "Setting remote branches for submodules",
+    )
+    run_subprocess(
+        ["git", "submodule", "foreach", "git", "fetch", "--all"],
+        ita_core_libs_dir,
+        "Fetching all branches for submodules",
+    )
+    run_subprocess(
+        ["git", "submodule", "foreach", "git", "checkout", branch_name],
+        ita_core_libs_dir,
+        f"Checking out branch {branch_name} for submodules",
+    )
 
 
 def main():
