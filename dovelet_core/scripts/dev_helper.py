@@ -57,7 +57,7 @@ def checkout_branch_ci(branch_name):
         "Fetching all branches for submodules",
     )
     run_subprocess(
-        ["git", "submodule", "foreach", "git", "checkout", branch_name],
+        ["git", "submodule", "foreach", "git", "checkout", f"origin/{branch_name}"],
         ita_core_libs_dir,
         f"Checking out branch {branch_name} for submodules",
     )
