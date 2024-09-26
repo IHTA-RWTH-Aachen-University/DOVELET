@@ -11,9 +11,12 @@ variables:
   GIT_STRATEGY: clone
 
 before_script:
-  - cd dovelet_core
-  - hatch run helpers:checkout_ci
-  - cd ..
+  - cd dovelet_core/external_libs/ITACoreLibs
+  - git remote set-branches origin '*'
+  - git fetch --all
+  - git checkout develop
+  - git status
+  - cd $CI_PROJECT_DIR
 
 stages:
   - pretest
