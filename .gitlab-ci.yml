@@ -10,7 +10,7 @@ variables:
 
 before_script:
   - cd dovelet_core
-  - hatch run helpers:checkout
+  - hatch run helpers:checkout_ci
   - cd ..
 
 stages:

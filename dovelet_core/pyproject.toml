@@ -59,7 +59,8 @@ check = "mypy --install-types --non-interactive {args:tests}"
 [tool.hatch.envs.helpers]
 detached = true
 [tool.hatch.envs.helpers.scripts]
-checkout = "python scripts/dev_helper.py checkout {args:origin/develop}"
+checkout = "python scripts/dev_helper.py checkout {args:develop}"
+checkout_ci = "python scripts/dev_helper.py checkout_ci {args:develop}"
 
 [tool.ruff]
 target-version = "py39"
