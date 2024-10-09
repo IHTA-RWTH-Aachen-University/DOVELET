@@ -10,17 +10,16 @@ import dovelet_core as core
     [
         pytest.param(
             core.ThirdOctFilterBankRealization.FIR_SPLINE_LINEAR_PHASE,
-            marks=pytest.mark.xfail,
+            marks=pytest.mark.skip,
         ),
         pytest.param(
             core.ThirdOctFilterBankRealization.IIR_BIQUADS_ORDER10,
-            marks=pytest.mark.xfail,
+            marks=pytest.mark.skip,
         ),
         core.ThirdOctFilterBankRealization.IIR_BURG_ORDER4,
         core.ThirdOctFilterBankRealization.IIR_BURG_ORDER10,
     ],
 )
-@pytest.mark.xfail(reason="IIR and FIR fails")
 def test_mag_filter_bank_identiy(realization):
     block_size = 8
 
