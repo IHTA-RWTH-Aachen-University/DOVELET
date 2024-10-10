@@ -1,0 +1,58 @@
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_PIPELINE_SOURCE == 'pipeline'
+    - if: $CI_COMMIT_REF_PROTECTED == "true"
+    - when: never
+
+variables:
+  GIT_SUBMODULE_STRATEGY: recursive
+  GIT_SUBMODULE_FORCE_HTTPS: "true"
+  GIT_STRATEGY: clone
+
+before_script:
+  - cd dovelet_core/external_libs/ITACoreLibs
+  - git remote set-branches origin '*'
+  - git fetch --all
+  - git checkout develop
+  - git submodule foreach git remote set-branches origin '*'
+  - git submodule foreach git fetch --all
+  - git submodule foreach git checkout develop
+  - cd $CI_PROJECT_DIR
+
+stages:
+  - pretest
+  - test
+
+.format-base:
+  stage: pretest
+  script:
+    - cd $CI_PROJECT_DIR/$FOLDER
+    - hatch fmt --check --formatter
+    - if(!$?) { Exit $LASTEXITCODE }
+
+.lint-base:
+  stage: pretest
+  script:
+    - cd $CI_PROJECT_DIR/$FOLDER
+    - hatch fmt --check --linter
+    - if(!$?) { Exit $LASTEXITCODE }
+
+dovelet-core-format:
+  variables:
+    FOLDER: dovelet_core
+  extends: [.format-base]
+
+dovelet-core-lint:
+  variables:
+    FOLDER: dovelet_core
+  extends: [.lint-base]
+
+dovelet-core-test:
+  variables:
+    FOLDER: dovelet_core
+  stage: test
+  script:
+    - cd $CI_PROJECT_DIR/$FOLDER
+    - hatch run test
+    - if(!$?) { Exit $LASTEXITCODE }

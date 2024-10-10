@@ -1,0 +1,3 @@
+[submodule "dovelet_core/external_libs/ITACoreLibs"]
+	path = dovelet_core/external_libs/ITACoreLibs
+	url = https://git.rwth-aachen.de/ita/ITACoreLibs.git
