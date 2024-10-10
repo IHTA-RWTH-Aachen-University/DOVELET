@@ -69,7 +69,6 @@ struct SIMOVariableDelayLine
 		ITASampleBuffer buffer( m_block_size );
 
 		buffer.write( data.data( ), m_block_size, 0 );
-		std::memcpy( buffer.GetData( ), data.data( ), m_block_size * sizeof( float ) );
 
 		vdl.WriteBlock( &buffer );
 	}
