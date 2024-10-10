@@ -3,10 +3,10 @@ from dovelet_core._dovelet_core import (
     FadingDirection,
     FadingFunction,
     MagnitudeFilterBank,
+    StatefulSmoothedGain,
     ThirdOctFilterBankRealization,
     VDLAlgorithm,
     fading_function,
-    StatefulSmoothedGain,
 )
 
 __all__ = [

@@ -5,9 +5,7 @@ import dovelet_core as core
 
 
 def test_simovdl_zero_delay():
-    stateful_gain = core.StatefulSmoothedGain(
-        1.0, core.StatefulSmoothedGain.FadingMode.LINEAR
-    )
+    stateful_gain = core.StatefulSmoothedGain(1.0, core.StatefulSmoothedGain.FadingMode.LINEAR)
 
     block = np.ones(8, dtype=np.float32)
 
