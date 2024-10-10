@@ -2,6 +2,8 @@
 
 **D**SP for **O**utdoor **V**irtual **E**nvironments: **L**ayout and **E**valuation **T**estbed
 
+![pipeline](https://git.rwth-aachen.de/ihta/auralization/dovelet/badges/main/pipeline.svg)
+
 ---
 
 DOVELET is a evaluation and testing project for dynamic urban/outdoor auralizations.
