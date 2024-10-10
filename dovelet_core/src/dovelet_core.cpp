@@ -3,6 +3,7 @@
 
 #include <ITAException.h>
 #include <ITAFadingFunctions.hpp>
+#include <ITAStatefulSmoothedGain.h>
 #include <nanobind/nanobind.h>
 #include <nanobind/ndarray.h>
 
@@ -69,4 +70,33 @@ NB_MODULE( _dovelet_core, m )
 	    .def( nb::init<double, int, ThirdOctFilterBankRealization>( ), "sample_rate"_a, "block_size"_a, "method"_a )
 	    .def( "process", &MagnitudeFilterBank::process, "input"_a )
 	    .def( "set_magnitudes", &MagnitudeFilterBank::set_magnitudes, "magnitudes"_a, "smooth_changeover"_a = true );
+
+	nb::class_<ITA::DSP::StatefulSmoothedGain> state_gain( m, "StatefulSmoothedGain" );
+
+	nb::enum_<ITA::DSP::StatefulSmoothedGain::FadingMode>( state_gain, "FadingMode" )
+	    .value( "LINEAR", ITA::DSP::StatefulSmoothedGain::FadingMode::LINEAR )
+	    .value( "COSINE_SQUARE", ITA::DSP::StatefulSmoothedGain::FadingMode::COSINE_SQUARE )
+	    .value( "SMART_COSINE", ITA::DSP::StatefulSmoothedGain::FadingMode::SMART_COSINE );
+
+	state_gain
+	    .def( nb::init<double, ITA::DSP::StatefulSmoothedGain::FadingMode>( ), "initial_gain"_a = 0.0,
+	          "fading_mode"_a = ITA::DSP::StatefulSmoothedGain::FadingMode::COSINE_SQUARE )
+	    .def( "set_gain", &ITA::DSP::StatefulSmoothedGain::SetGain, "gain"_a, "force_instant"_a = false )
+	    .def(
+	        "process",
+	        []( ITA::DSP::StatefulSmoothedGain &obj, nb::ndarray<float, nb::ndim<1>, nb::device::cpu, nb::numpy> input )
+	        {
+		        const auto block_size = input.shape( 0 );
+		        ITASampleBuffer buffer( block_size );
+		        buffer.write( input.data( ), block_size, 0 );
+
+		        obj.Process( buffer );
+
+		        auto output = new float[block_size];
+		        std::memcpy( output, buffer.GetData( ), block_size * sizeof( float ) );
+		        nb::capsule owner( output, []( void *p ) noexcept { delete[](float *)p; } );
+
+		        return nb::ndarray<float, nb::ndim<1>, nb::device::cpu, nb::numpy>( output, { static_cast<size_t>( block_size ) }, owner );
+	        },
+	        "input"_a );
 }

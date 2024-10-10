@@ -6,6 +6,7 @@ from dovelet_core._dovelet_core import (
     ThirdOctFilterBankRealization,
     VDLAlgorithm,
     fading_function,
+    StatefulSmoothedGain,
 )
 
 __all__ = [
@@ -16,4 +17,5 @@ __all__ = [
     "VDLAlgorithm",
     "ThirdOctFilterBankRealization",
     "MagnitudeFilterBank",
+    "StatefulSmoothedGain",
 ]
