@@ -13,7 +13,7 @@ class AudioProcessor(ABC):
         self.block_size = block_size
 
     @abstractmethod
-    def process(self, audio: np.ndarray) -> bytes:
+    def process(self, audio: np.ndarray) -> np.ndarray:
         pass
 
 
