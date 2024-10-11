@@ -1,0 +1,107 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "dovelet"
+dynamic = ["version"]
+description = "DSP for Outdoor Virtual Environments: Layout and Evaluation Testbed"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "Apache-2.0"
+keywords = []
+authors = [
+    { name = "Pascal Palenda", email = "pascal.palenda@akustik.rwth-aachen.de" },
+]
+classifiers = [
+    "Development Status :: 1 - Planning",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Programming Language :: Python :: Implementation :: PyPy",
+]
+dependencies = ["dovelet_core @ {root:uri}/dovelet_core", "numpy", "pyfar"]
+
+[project.urls]
+Homepage = "https://git.rwth-aachen.de/ihta/auralization/dovelet#readme"
+Issues = "https://git.rwth-aachen.de/ihta/auralization/dovelet/issues"
+Source = "https://git.rwth-aachen.de/ihta/auralization/dovelet"
+
+[tool.hatch.version]
+path = "src/dovelet/__about__.py"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.envs.default]
+path = ".hatch"
+dependencies = ["coverage[toml]>=6.5", "pytest", "pytest-mock", "ruff"]
+[tool.hatch.envs.default.scripts]
+test = "pytest {args:tests}"
+test-cov = "coverage run -m pytest {args:tests}"
+cov-report = ["- coverage combine", "coverage report"]
+cov-report-html = [
+    "- coverage combine",
+    "coverage html -d {args:cov-report-html}",
+]
+cov = ["test-cov", "cov-report"]
+cov-html = ["test-cov", "cov-report-html"]
+cov-ci = ["test-cov", "cov-report", "coverage xml"]
+
+[[tool.hatch.envs.test.matrix]]
+python = ["3.9", "3.10", "3.11", "3.12"]
+
+[tool.hatch.envs.types]
+extra-dependencies = ["mypy>=1.0.0"]
+[tool.hatch.envs.types.scripts]
+check = "mypy --install-types --non-interactive {args:src/dovelet tests}"
+
+
+[tool.ruff]
+target-version = "py39"
+line-length = 120
+ignore = [
+    # Allow non-abstract empty methods in abstract base classes
+    "B027",
+    # Allow boolean positional values in function calls, like `dict.get(... True)`
+    "FBT003",
+    # Ignore checks for possible passwords
+    "S105",
+    "S106",
+    "S107",
+    # Ignore complexity
+    "C901",
+    "PLR0911",
+    "PLR0912",
+    "PLR0913",
+    "PLR0915",
+    # Okay to use random
+    "S311",
+]
+unfixable = [
+    # Don't touch unused imports
+    "F401",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests can use magic values, assertions, and relative imports
+"tests/**/*" = ["PLR2004", "S101", "TID252", "SLF001"]
+
+[tool.ruff.lint.pyupgrade]
+keep-runtime-typing = true
+
+[tool.coverage.run]
+source_pkgs = ["dovelet", "tests"]
+branch = true
+parallel = true
+omit = ["src/dovelet/__about__.py"]
+
+[tool.coverage.paths]
+dovelet = ["src/dovelet"]
+tests = ["tests"]
+
+[tool.coverage.report]
+exclude_lines = ["no cov", "if __name__ == .__main__.:", "if TYPE_CHECKING:"]
