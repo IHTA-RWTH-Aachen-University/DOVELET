@@ -85,6 +85,7 @@ unfixable = [
     # Don't touch unused imports
     "F401",
 ]
+exclude = ["dovelet_core/*"]
 
 [tool.ruff.lint.per-file-ignores]
 # Tests can use magic values, assertions, and relative imports
