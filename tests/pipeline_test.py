@@ -1,0 +1,113 @@
+from dovelet.audio_processor.pipeline import Pipeline
+from dovelet.audio_processor.base import DelayProcessor, FilterProcessor, GainProcessor
+import dovelet.audio_processor as ap
+import numpy as np
+import pytest
+from copy import deepcopy
+
+
+def test_pipeline_raises_errors():
+    with pytest.raises(
+        TypeError, match="delay_processor must be a subclass of DelayProcessor"
+    ):
+        Pipeline(512, 44100, int, int, int)  # type: ignore
+
+    with pytest.raises(
+        TypeError, match="filter_processor must be a subclass of FilterProcessor"
+    ):
+        Pipeline(512, 44100, ap.IHTASimoVDL, int, int)  # type: ignore
+
+    with pytest.raises(
+        TypeError, match="gain_processor must be a subclass of GainProcessor"
+    ):
+        Pipeline(512, 44100, ap.IHTASimoVDL, ap.IHTAFilterBank, int)  # type: ignore
+
+    with pytest.raises(TypeError, match="The type .*? cannot be instantiated."):
+        Pipeline(512, 44100, DelayProcessor, ap.IHTAFilterBank, ap.IHTAStatefulSmoothedGain)  # type: ignore
+
+    with pytest.raises(TypeError, match="The type .*? cannot be instantiated."):
+        Pipeline(
+            512, 44100, ap.IHTASimoVDL, FilterProcessor, ap.IHTAStatefulSmoothedGain
+        )
+
+    with pytest.raises(TypeError, match="The type .*? cannot be instantiated."):
+        Pipeline(512, 44100, ap.IHTASimoVDL, ap.IHTAFilterBank, GainProcessor)
+
+
+def test_constructor_parameters_are_handled_correct():
+    block_size = 512
+    sample_rate = 44100
+
+    pipeline = ap.Pipeline(
+        block_size,
+        sample_rate,
+        ap.IHTASimoVDL,
+        ap.IHTAFilterBank,
+        ap.IHTAStatefulSmoothedGain,
+    )
+
+    assert pipeline._delay_processor_type == ap.IHTASimoVDL
+    assert pipeline._filter_processor_type == ap.IHTAFilterBank
+    assert pipeline._gain_processor_type == ap.IHTAStatefulSmoothedGain
+
+    assert pipeline.block_size == block_size
+    assert pipeline.sample_rate == sample_rate
+
+    assert isinstance(pipeline._delay_processor, ap.IHTASimoVDL)
+
+
+def test_aura_parameters_are_handled_correctly():
+    block_size = 512
+    sample_rate = 44100
+
+    def compare_auralization_parameters(
+        a: dict[str, ap.AuralizationParameters], b: dict[str, ap.AuralizationParameters]
+    ) -> None:
+        assert len(a) == len(b), f"Length mismatch: {len(a)} != {len(b)}"
+
+        for key in a.keys():
+            assert key in b, f"Key {key} not found in second dictionary"
+            assert (
+                a[key].delay == b[key].delay
+            ), f"Delay mismatch for key {key}: {a[key].delay} != {b[key].delay}"
+            assert (
+                a[key].gain == b[key].gain
+            ), f"Gain mismatch for key {key}: {a[key].gain} != {b[key].gain}"
+            assert np.array_equal(
+                a[key].filter, b[key].filter
+            ), f"Filter mismatch for key {key}"
+
+    pipeline = ap.Pipeline(
+        block_size,
+        sample_rate,
+        ap.IHTASimoVDL,
+        ap.IHTAFilterBank,
+        ap.IHTAStatefulSmoothedGain,
+    )
+
+    parameters = {"path1": ap.AuralizationParameters(0.1, 1.0, np.ones(31))}
+
+    pipeline.set_parameters(parameters)
+
+    assert pipeline._prev_auralization_parameters == {}
+    compare_auralization_parameters(pipeline._auralization_parameters, parameters)
+    assert pipeline._path_order == ["path1"]
+    assert pipeline._path_dsp_map != {}
+    path_1_dsp = pipeline._path_dsp_map["path1"]
+    assert isinstance(path_1_dsp[0], ap.IHTAFilterBank)
+    assert isinstance(path_1_dsp[1], ap.IHTAStatefulSmoothedGain)
+
+    prev_parameters = deepcopy(parameters)
+    parameters["path2"] = ap.AuralizationParameters(2, 4, np.zeros(31))
+
+    pipeline.set_parameters(parameters)
+
+    compare_auralization_parameters(
+        pipeline._prev_auralization_parameters, prev_parameters
+    )
+    compare_auralization_parameters(pipeline._auralization_parameters, parameters)
+    assert pipeline._path_order == ["path1", "path2"]
+    assert pipeline._path_dsp_map != {}
+    path_2_dsp = pipeline._path_dsp_map["path2"]
+    assert isinstance(path_2_dsp[0], ap.IHTAFilterBank)
+    assert isinstance(path_2_dsp[1], ap.IHTAStatefulSmoothedGain)
