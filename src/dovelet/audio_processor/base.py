@@ -43,7 +43,12 @@ class FilterProcessor(AudioProcessor):
 class GainProcessor(AudioProcessor):
     def __init__(self, block_size: int):
         super().__init__(block_size)
+        self._gain: float = 0
 
-    @abstractmethod
-    def set_gain(self, gain: float):
-        pass
+    @property
+    def gain(self) -> float:
+        return self._gain
+
+    @gain.setter
+    def gain(self, gains: float):
+        self._gain = gains
