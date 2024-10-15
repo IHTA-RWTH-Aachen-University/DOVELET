@@ -81,5 +81,28 @@ class Pipeline(AudioProcessor):
                     self._gain_processor_type(self.block_size),
                 )
 
-    def process(self, audio: np.ndarray) -> np.ndarray:
-        return audio
+    def process(self, audio: np.ndarray, *, combine: bool = True) -> np.ndarray:
+        self._apply_parameters()
+
+        result = self._delay_processor.process(audio)
+
+        for i, path in enumerate(self._path_order):
+            filter_processor, gain_processor = self._path_dsp_map[path]
+            result[i] = filter_processor.process(result[i])
+            result[i] = gain_processor.process(result[i])
+
+        if combine:
+            result = np.sum(result, axis=0)
+
+        return result
+
+    def _apply_parameters(self):
+        delays = np.zeros(len(self._path_order))
+
+        for i, path in enumerate(self._path_order):
+            delays[i] = self._auralization_parameters[path].delay
+            filter_processor, gain_processor = self._path_dsp_map[path]
+            filter_processor.filter_spec = self._auralization_parameters[path].filter
+            gain_processor.gain = self._auralization_parameters[path].gain
+
+        self._delay_processor.delays = delays

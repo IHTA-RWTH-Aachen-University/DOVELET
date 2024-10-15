@@ -111,3 +111,45 @@ def test_aura_parameters_are_handled_correctly():
     path_2_dsp = pipeline._path_dsp_map["path2"]
     assert isinstance(path_2_dsp[0], ap.IHTAFilterBank)
     assert isinstance(path_2_dsp[1], ap.IHTAStatefulSmoothedGain)
+
+
+def test_processing():
+    block_size = 512
+    sample_rate = 44100
+
+    pipeline = ap.Pipeline(
+        block_size,
+        sample_rate,
+        ap.IHTASimoVDL,
+        ap.IHTAFilterBank,
+        ap.IHTAStatefulSmoothedGain,
+    )
+
+    audio_input = np.zeros(block_size)
+    audio_input[0] = 1.0
+
+    parameters = {"path1": ap.AuralizationParameters(0, 1.0, np.ones(31))}
+    pipeline.set_parameters(parameters)
+
+    result = pipeline.process(audio_input, combine=False)
+    assert result.shape == (1, block_size)
+
+    parameters["path2"] = ap.AuralizationParameters(50 / sample_rate, 0.5, np.ones(31))
+    pipeline.set_parameters(parameters)
+
+    result = pipeline.process(audio_input, combine=False)
+    assert result.shape == (2, block_size)
+
+    result = pipeline.process(audio_input, combine=False)
+    assert result.shape == (2, block_size)
+
+    result = np.abs(result)
+    max_value = np.max(result, axis=1)
+    max_index = np.argmax(result, axis=1)
+
+    assert max_value[0] > max_value[1]
+    assert max_index[0] < max_index[1]
+
+    result = pipeline.process(audio_input, combine=True)
+
+    assert result.shape == (block_size,)
