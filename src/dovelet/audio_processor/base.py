@@ -41,8 +41,8 @@ class FilterProcessor(AudioProcessor):
         return self._filter
 
     @filter_spec.setter
-    def filter_spec(self, filter: Any):
-        self._filter = filter
+    def filter_spec(self, filter_spec: Any):
+        self._filter = filter_spec
 
 
 class GainProcessor(AudioProcessor):
