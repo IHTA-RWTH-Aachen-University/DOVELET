@@ -63,7 +63,7 @@ check = "mypy --install-types --non-interactive {args:src/dovelet tests}"
 [tool.ruff]
 target-version = "py39"
 line-length = 120
-exclude = ["dovelet_core/*"]
+exclude = ["dovelet_core/*", "src/dovelet/haiopy/*"]
 
 [tool.ruff.lint]
 ignore = [
