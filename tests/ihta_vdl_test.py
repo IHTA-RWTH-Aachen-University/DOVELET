@@ -13,9 +13,7 @@ def test_ihta_simovdl():
     num_output_channels = 3
 
     sine = pf.signals.sine(440, signal_length, sampling_rate=sample_rate)
-    output = pf.Signal(
-        np.zeros((num_output_channels, signal_length)), sampling_rate=sample_rate
-    )
+    output = pf.Signal(np.zeros((num_output_channels, signal_length)), sampling_rate=sample_rate)
     buffer = SignalBuffer(block_size, sine)
     output_buffer = SignalBuffer(block_size, output)
 

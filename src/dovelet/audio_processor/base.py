@@ -20,7 +20,7 @@ class AudioProcessor(ABC):
 class DelayProcessor(AudioProcessor):
     def __init__(self, block_size: int):
         super().__init__(block_size)
-        self._delays: np.ndarray  = np.empty(0)
+        self._delays: np.ndarray = np.empty(0)
 
     @property
     def delays(self) -> np.ndarray:
@@ -29,7 +29,6 @@ class DelayProcessor(AudioProcessor):
     @delays.setter
     def delays(self, delays: np.ndarray):
         self._delays = delays
-
 
 
 class FilterProcessor(AudioProcessor):

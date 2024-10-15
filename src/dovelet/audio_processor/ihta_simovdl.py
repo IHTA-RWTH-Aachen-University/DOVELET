@@ -23,14 +23,9 @@ class IHTASimoVDL(DelayProcessor):
         self.vdl.write_block(audio[0])
 
         if len(self.read_heads) != len(self.delays):
-            self.read_heads.extend(
-                [
-                    self.vdl.add_cursor()
-                    for _ in range(len(self.delays) - len(self.read_heads))
-                ]
-            )
+            self.read_heads.extend([self.vdl.add_cursor() for _ in range(len(self.delays) - len(self.read_heads))])
 
         for i, delay in enumerate(self.delays):
             self.vdl.set_delay_time(self.read_heads[i], delay)
 
-        return self.vdl.read_block_and_increment() # type: ignore
+        return self.vdl.read_block_and_increment()  # type: ignore
