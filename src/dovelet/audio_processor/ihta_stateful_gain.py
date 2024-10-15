@@ -28,7 +28,7 @@ class IHTAStatefulSmoothedGain(GainProcessor):
         if audio.shape[0] != 1:
             msg = "Audio input must have exactly one channel."
             raise ValueError(msg)
-        if audio.ndim == 2 and audio.shape[0] == 1: # noqa: PLR2004
+        if audio.ndim == 2 and audio.shape[0] == 1:  # noqa: PLR2004
             audio = audio[0]
 
         self.gain_processor.set_gain(self.gain)
