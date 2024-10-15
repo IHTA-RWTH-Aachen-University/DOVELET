@@ -34,10 +34,15 @@ class DelayProcessor(AudioProcessor):
 class FilterProcessor(AudioProcessor):
     def __init__(self, block_size: int):
         super().__init__(block_size)
+        self._filter: Any = None
 
-    @abstractmethod
-    def set_filter(self, filter_specification: dict[str, Any]):
-        pass
+    @property
+    def filter(self) -> float:
+        return self._filter
+
+    @filter.setter
+    def filter(self, filter: Any):
+        self._filter = filter
 
 
 class GainProcessor(AudioProcessor):
