@@ -17,7 +17,7 @@ class IHTAFilterBank(FilterProcessor):
         sample_rate: int,
         filter_realization: Literal["IIR", "FIR", "Burg4", "Burg10"] = "IIR",
     ):
-        super().__init__(block_size)
+        super().__init__(block_size, sample_rate)
 
         realization = None
         if filter_realization == "IIR":

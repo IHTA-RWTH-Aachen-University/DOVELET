@@ -10,7 +10,7 @@ from dovelet_core import SIMOVDL, VDLAlgorithm
 
 class IHTASimoVDL(DelayProcessor):
     def __init__(self, block_size: int, sample_rate: int):
-        super().__init__(block_size)
+        super().__init__(block_size, sample_rate)
         self.vdl = SIMOVDL(
             sample_rate=sample_rate,
             block_size=block_size,
