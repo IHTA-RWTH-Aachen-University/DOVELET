@@ -16,3 +16,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `MagnitudeFilterBank`
   - `StatefulSmoothedGain`
 - Add pipeline badge to `README.md` (!2, !3)
+- Add `dovelet` implementation (!4)
