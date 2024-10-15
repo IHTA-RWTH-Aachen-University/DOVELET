@@ -26,7 +26,7 @@ def test_ihta_filterbank():
     magnitudes[:3] = np.ones((3, 31))
 
     for idx, block in enumerate(buffer):
-        filter_processor.filter = magnitudes[idx]
+        filter_processor.filter_spec = magnitudes[idx]
         next(output_buffer)[:] = filter_processor.process(block)
 
     assert_allclose(np.mean(output.time[0, -3:]), 0, atol=1e-6)

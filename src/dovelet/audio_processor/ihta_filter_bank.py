@@ -35,21 +35,21 @@ class IHTAFilterBank(FilterProcessor):
         assert audio.shape[0] == 1, "Audio input must have exactly one channel."
         audio = audio[0]
 
-        if self.filter is None:
+        if self.filter_spec is None:
             msg = "Filter must be set before processing."
             raise ValueError(msg)
 
-        if not isinstance(self.filter, np.ndarray):
+        if not isinstance(self.filter_spec, np.ndarray):
             msg = "Filter representations other than numpy arrays are not supported yet."
             raise NotImplementedError(msg)
 
-        if self.filter.shape == (31,):
-            self.filter = np.array([self.filter])
+        if self.filter_spec.shape == (31,):
+            self.filter_spec = np.array([self.filter_spec])
 
-        if self.filter.shape != (1, 31):
+        if self.filter_spec.shape != (1, 31):
             msg = "Filter arrays must have shape (1, 31)."
             raise NotImplementedError(msg)
 
-        self.filter_processor.set_magnitudes(self.filter)
+        self.filter_processor.set_magnitudes(self.filter_spec)
 
         return self.filter_processor.process(audio)  # type: ignore

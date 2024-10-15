@@ -37,11 +37,11 @@ class FilterProcessor(AudioProcessor):
         self._filter: Any = None
 
     @property
-    def filter(self) -> float:
+    def filter_spec(self) -> float:
         return self._filter
 
-    @filter.setter
-    def filter(self, filter: Any):
+    @filter_spec.setter
+    def filter_spec(self, filter: Any):
         self._filter = filter
 
 
