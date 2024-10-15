@@ -29,9 +29,7 @@ class IHTAFilterBank(FilterProcessor):
         elif filter_realization == "Burg10":
             realization = ThirdOctFilterBankRealization.IIR_BURG_ORDER10
 
-        self.filter_processor = MagnitudeFilterBank(
-            sample_rate=sample_rate, block_size=block_size, method=realization
-        )
+        self.filter_processor = MagnitudeFilterBank(sample_rate=sample_rate, block_size=block_size, method=realization)
 
     def process(self, audio: np.ndarray) -> np.ndarray:
         assert audio.shape[0] == 1, "Audio input must have exactly one channel."
@@ -42,9 +40,7 @@ class IHTAFilterBank(FilterProcessor):
             raise ValueError(msg)
 
         if not isinstance(self.filter, np.ndarray):
-            msg = (
-                "Filter representations other than numpy arrays are not supported yet."
-            )
+            msg = "Filter representations other than numpy arrays are not supported yet."
             raise NotImplementedError(msg)
 
         if self.filter.shape == (31,):

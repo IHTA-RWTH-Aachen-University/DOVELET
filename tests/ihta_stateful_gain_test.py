@@ -33,6 +33,4 @@ def test_ihta_stateful_gain():
     expected_output = sine.time[0] * expected_gain
     expected_output = np.array([expected_output], dtype=np.float32)
 
-    assert_allclose(
-        output.time, expected_output, rtol=float(10 * np.finfo(np.float32).eps)
-    )
+    assert_allclose(output.time, expected_output, rtol=float(10 * np.finfo(np.float32).eps))
