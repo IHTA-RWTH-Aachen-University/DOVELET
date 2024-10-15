@@ -35,7 +35,7 @@ class IHTAFilterBank(FilterProcessor):
         if audio.shape[0] != 1:
             msg = "Audio input must have exactly one channel."
             raise ValueError(msg)
-        if audio.ndim == 2 and audio.shape[0] == 1:
+        if audio.ndim == 2 and audio.shape[0] == 1:  # noqa: PLR2004
             audio = audio[0]
 
         if self.filter_spec is None:
