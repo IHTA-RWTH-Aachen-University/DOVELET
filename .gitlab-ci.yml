@@ -70,9 +70,8 @@ dovelet-core-test:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       changes:
         paths:
-          - dovelet_core/src/**
-          - dovelet_core/test/**
-        compare_to: main
+          - dovelet_core/src/**/*
+          - dovelet_core/test/**/*
 
 dovelet-test:
   variables:
@@ -86,6 +85,5 @@ dovelet-test:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       changes:
         paths:
-          - src/**
-          - test/**
-        compare_to: main
+          - src/**/*
+          - test/**/*
