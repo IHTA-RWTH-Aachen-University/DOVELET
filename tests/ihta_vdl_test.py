@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2024-present Pascal Palenda <ppa@akustik.rwth-aachen.de>
+#
+# SPDX-License-Identifier: Apache-2.0
+
 import numpy as np
 import pyfar as pf
 from numpy.testing import assert_array_equal
