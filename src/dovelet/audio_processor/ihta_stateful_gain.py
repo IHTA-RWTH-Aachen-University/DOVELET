@@ -25,7 +25,9 @@ class IHTAStatefulSmoothedGain(GainProcessor):
         self.gain_processor = StatefulSmoothedGain(fading_mode=fading)
 
     def process(self, audio: np.ndarray) -> np.ndarray:
-        assert audio.shape[0] == 1, "Audio input must have exactly one channel."
+        if audio.shape[0] != 1:
+            msg = "Audio input must have exactly one channel."
+            raise ValueError(msg)
         audio = audio[0]
 
         self.gain_processor.set_gain(self.gain)
