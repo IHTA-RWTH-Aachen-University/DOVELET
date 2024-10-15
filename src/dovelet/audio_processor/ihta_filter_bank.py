@@ -32,7 +32,7 @@ class IHTAFilterBank(FilterProcessor):
         self.filter_processor = MagnitudeFilterBank(sample_rate=sample_rate, block_size=block_size, method=realization)
 
     def process(self, audio: np.ndarray) -> np.ndarray:
-        if audio.shape[0] != 1:
+        if audio.ndim != 1 and audio.shape[0] != 1:
             msg = "Audio input must have exactly one channel."
             raise ValueError(msg)
         if audio.ndim == 2 and audio.shape[0] == 1:  # noqa: PLR2004

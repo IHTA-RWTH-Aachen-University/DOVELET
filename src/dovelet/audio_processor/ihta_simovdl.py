@@ -20,7 +20,13 @@ class IHTASimoVDL(DelayProcessor):
         self.read_heads: list[int] = []
 
     def process(self, audio: np.ndarray) -> np.ndarray:
-        self.vdl.write_block(audio[0])
+        if audio.ndim != 1 and audio.shape[0] != 1:
+            msg = "Audio input must have exactly one channel."
+            raise ValueError(msg)
+        if audio.ndim == 2 and audio.shape[0] == 1:  # noqa: PLR2004
+            audio = audio[0]
+
+        self.vdl.write_block(audio)
 
         if len(self.read_heads) != len(self.delays):
             self.read_heads.extend([self.vdl.add_cursor() for _ in range(len(self.delays) - len(self.read_heads))])
