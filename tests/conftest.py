@@ -1,0 +1,40 @@
+# SPDX-FileCopyrightText: 2024-present Pascal Palenda <ppa@akustik.rwth-aachen.de>
+#
+# SPDX-License-Identifier: Apache-2.0
+
+import netCDF4  # this needs to be imported first  # noqa: F401
+import numpy as np
+import pytest
+import xarray as xr
+
+
+@pytest.fixture
+def dummy_dataset() -> xr.Dataset:
+    return xr.Dataset(
+        {
+            "sound_source_id": (["paths", "block"], np.ones((4, 4))),
+            "sound_receiver_id": (
+                ["paths", "block"],
+                np.vstack((np.ones((2, 4)), 2 * np.ones((2, 4)))),
+            ),
+            "diffraction_gain": (["paths", "block"], np.ones((4, 4))),
+            "spreading_loss": (
+                ["paths", "block"],
+                np.divide(np.arange(16), 8).reshape((4, 4)),
+            ),
+            "propagation_delay": (["paths", "block"], 5 * np.ones((4, 4))),
+            "air_attenuation_third_octaves": (
+                ["paths", "block", "frequency"],
+                np.ones((4, 4, 31)),
+            ),
+            "object_interaction_third_octaves": (
+                ["paths", "block", "frequency"],
+                np.ones((4, 4, 31)),
+            ),
+        },
+        coords={
+            "frequency": np.linspace(20, 20000, 31),
+            "vector": ["x", "y", "z"],
+            "paths": ["s1r1_1", "s1r1_2", "s1r2_1", "s1r2_2"],
+        },
+    )

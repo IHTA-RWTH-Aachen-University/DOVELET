@@ -1,0 +1,99 @@
+import warnings
+
+import numpy as np
+import pyfar as pf
+import xarray as xr
+
+import dovelet.audio_processor as ap
+from dovelet.haiopy.buffer import SignalBuffer
+
+
+class AuralizationEngine:
+    def __init__(self):
+        pass
+
+    def auralize(
+        self,
+        input_audio: pf.Signal,
+        auralization_parameters_dataset: xr.Dataset,
+        block_size: int,
+        sample_rate: int,
+        # TODO: add block skip rate from Joao
+    ) -> pf.Signal:
+        if input_audio.cdim > 1:
+            msg = "Input audio must have a cdim of 1. Reshaping."
+            warnings.warn(msg, stacklevel=2)
+            input_audio = input_audio.reshape(-1)
+
+        source_ids = np.unique(auralization_parameters_dataset["sound_source_id"])
+        source_ids = source_ids[~np.isnan(source_ids)]
+        receiver_ids = np.unique(auralization_parameters_dataset["sound_receiver_id"])
+        receiver_ids = receiver_ids[~np.isnan(receiver_ids)]
+
+        if len(source_ids) != input_audio.cshape[0]:
+            msg = "Number of sound sources does not match the number of input channels."
+            raise ValueError(msg)
+
+        sr_pairs = [(s, r) for s in source_ids for r in receiver_ids]
+
+        source_id_input_channel_map = {source_id: i for i, source_id in enumerate(sorted(source_ids))}
+
+        num_sr_pairs = len(sr_pairs)
+        auralization_pipelines = [
+            ap.Pipeline(
+                block_size,
+                sample_rate,
+                ap.IHTASimoVDL,
+                ap.IHTAFilterBank,
+                ap.IHTAStatefulSmoothedGain,
+            )
+            for _ in range(num_sr_pairs)
+        ]
+
+        input_buffer = SignalBuffer(block_size, input_audio)
+        if input_audio.sampling_rate != sample_rate:
+            input_buffer.sampling_rate = sample_rate
+
+        output_audio = pf.Signal(
+            np.zeros(
+                (
+                    num_sr_pairs,
+                    auralization_parameters_dataset["block"].size * block_size,
+                )
+            ),
+            sample_rate,
+        )  # TODO: add initial vdl filler blocks
+        output_buffer = SignalBuffer(block_size, output_audio)
+
+        # TODO: tqdm?
+        for input_block, output_block, block_index in zip(
+            input_buffer, output_buffer, auralization_parameters_dataset["block"]
+        ):
+            block_slice = auralization_parameters_dataset.sel(block=block_index)
+
+            for i, (pipeline, sr_pair) in enumerate(zip(auralization_pipelines, sr_pairs)):
+                sr_block_slice = block_slice.where(
+                    (block_slice.sound_source_id == sr_pair[0]) & (block_slice.sound_receiver_id == sr_pair[1]),
+                    drop=True,
+                )
+                self._update_pipeline_parameters(pipeline, sr_block_slice)
+
+                output_block[i, :] = pipeline.process(input_block[source_id_input_channel_map[sr_pair[0]], :])
+
+        return output_audio
+
+    def _update_pipeline_parameters(self, pipeline: ap.Pipeline, block_slice: xr.Dataset) -> None:
+        auralization_update: dict[str, ap.AuralizationParameters] = {}
+
+        for paths_id in block_slice["paths"]:
+            path_slice = block_slice.sel(paths=paths_id)
+
+            auralization_update[str(paths_id.values)] = ap.AuralizationParameters(
+                delay=float(path_slice["propagation_delay"].values),
+                gain=float(path_slice["spreading_loss"] * path_slice["diffraction_gain"]),
+                filter=path_slice["air_attenuation_third_octaves"].values
+                * path_slice["object_interaction_third_octaves"],
+            )
+            # TODO: adapt to different filter representations
+
+        pipeline.set_parameters(auralization_update)

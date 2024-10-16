@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2024-present Pascal Palenda <ppa@akustik.rwth-aachen.de>
+#
+# SPDX-License-Identifier: Apache-2.0
+
+import numpy as np
+import pyfar as pf
+from numpy.testing import assert_allclose
+
+from dovelet.audio_processor.ihta_filter_bank import IHTAFilterBank
+from dovelet.haiopy.buffer import SignalBuffer
+
+
+def test_ihta_filterbank():
+    block_size = 16
+    signal_length = 6 * block_size
+    sample_rate = 44100
+
+    sine = pf.signals.sine(440, signal_length, sampling_rate=sample_rate)
+    output = pf.Signal(np.zeros_like(sine.time), sampling_rate=sample_rate)
+    buffer = SignalBuffer(block_size, sine)
+    output_buffer = SignalBuffer(block_size, output)
+
+    filter_processor = IHTAFilterBank(block_size, sample_rate, filter_realization="IIR")
+
+    magnitudes = np.zeros((6, 31))
+    magnitudes[:3] = np.ones((3, 31))
+
+    for idx, block in enumerate(buffer):
+        filter_processor.filter_spec = magnitudes[idx]
+        next(output_buffer)[:] = filter_processor.process(block)
+
+    assert_allclose(np.mean(output.time[0, -3:]), 0, atol=1e-6)
+
+    assert np.mean(output.time[0, :48]) != 0

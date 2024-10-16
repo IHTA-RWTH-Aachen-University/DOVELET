@@ -8,7 +8,7 @@ workflow:
 variables:
   GIT_SUBMODULE_STRATEGY: recursive
   GIT_SUBMODULE_FORCE_HTTPS: "true"
-  GIT_STRATEGY: clone
+  GIT_STRATEGY: fetch
 
 before_script:
   - cd dovelet_core/external_libs/ITACoreLibs
@@ -48,6 +48,16 @@ dovelet-core-lint:
     FOLDER: dovelet_core
   extends: [.lint-base]
 
+dovelet-format:
+  variables:
+    FOLDER: .
+  extends: [.format-base]
+
+dovelet-lint:
+  variables:
+    FOLDER: .
+  extends: [.lint-base]
+
 dovelet-core-test:
   variables:
     FOLDER: dovelet_core
@@ -56,3 +66,24 @@ dovelet-core-test:
     - cd $CI_PROJECT_DIR/$FOLDER
     - hatch run test
     - if(!$?) { Exit $LASTEXITCODE }
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        paths:
+          - dovelet_core/src/**/*
+          - dovelet_core/test/**/*
+
+dovelet-test:
+  variables:
+    FOLDER: dovelet_core
+  stage: test
+  script:
+    - cd $CI_PROJECT_DIR/$FOLDER
+    - hatch run test
+    - if(!$?) { Exit $LASTEXITCODE }
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        paths:
+          - src/**/*
+          - test/**/*

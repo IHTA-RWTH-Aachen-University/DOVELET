@@ -1,0 +1,102 @@
+# SPDX-FileCopyrightText: 2024-present Pascal Palenda <ppa@akustik.rwth-aachen.de>
+#
+# SPDX-License-Identifier: Apache-2.0
+
+import numpy as np
+import pyfar as pf
+import pytest
+from numpy.testing import assert_allclose
+
+import dovelet.audio_processor as ap
+from dovelet.auralization_engine import AuralizationEngine
+
+
+def test_auralization_engine_warnings_and_errors(dummy_dataset):
+    engine = AuralizationEngine()
+
+    input_signal = pf.Signal(np.zeros((3, 3, 100)), 44100)
+
+    with (
+        pytest.warns(UserWarning, match="Input audio must have a cdim of 1. Reshaping."),
+        pytest.raises(
+            ValueError,
+            match="Number of sound sources does not match the number of input channels.",
+        ),
+    ):
+        engine.auralize(input_signal, dummy_dataset, 256, 44100)
+
+    input_signal = pf.Signal(np.zeros((4, 100)), 44100)
+    with pytest.raises(
+        ValueError,
+        match="Number of sound sources does not match the number of input channels.",
+    ):
+        engine.auralize(input_signal, dummy_dataset, 256, 44100)
+
+
+def test_auralization_engine_auralize_calls_correct(dummy_dataset, mocker):
+    block_size = 256
+    length = 4 * block_size
+    sample_rate = 44100
+
+    mocker.patch("dovelet.auralization_engine.ap.Pipeline.set_parameters")
+    mocker.patch(
+        "dovelet.auralization_engine.ap.Pipeline.process",
+        return_value=np.zeros(block_size),
+    )
+
+    engine = AuralizationEngine()
+
+    input_signal = pf.Signal(np.zeros((1, length)), sample_rate)
+
+    output = engine.auralize(input_signal, dummy_dataset, block_size, sample_rate)
+
+    assert output.cshape == (2,)
+    assert output.n_samples == length
+
+    ap.Pipeline.set_parameters.assert_called()
+    assert ap.Pipeline.set_parameters.call_count == 8  # 4 blocks * 2 sr_pairs
+    ap.Pipeline.process.assert_called()
+    assert ap.Pipeline.process.call_count == 8  # 4 blocks * 2 sr_pairs
+
+
+def test_auralization_engine_auralize(dummy_dataset, mocker):
+    block_size = 256
+    length = 4 * block_size
+    sample_rate = 44100
+
+    mocker.patch(
+        "dovelet.auralization_engine.ap.IHTASimoVDL.process",
+        lambda s, x: np.repeat(x, len(s.delays)).reshape((len(s.delays), -1)),
+    )
+    mocker.patch(
+        "dovelet.auralization_engine.ap.IHTAFilterBank.process",
+        lambda s, x: x,  # noqa ARG005
+    )
+    mocker.patch(
+        "dovelet.auralization_engine.ap.IHTAStatefulSmoothedGain.process",
+        lambda s, x: s.gain * x,
+    )
+
+    engine = AuralizationEngine()
+
+    input_signal = pf.Signal(np.ones((1, length)), sample_rate)
+
+    output = engine.auralize(input_signal, dummy_dataset, block_size, sample_rate)
+
+    assert output.cshape == (2,)
+    assert output.n_samples == length
+
+    expected_gains_full = np.divide(np.arange(16), 8).reshape((4, 4))
+
+    # sum the first two rows and the second two rows
+    expected_gains_channel = np.array(
+        [
+            np.sum(expected_gains_full[:2], axis=0),
+            np.sum(expected_gains_full[2:], axis=0),
+        ]
+    )
+
+    # repeat the gains for each block
+    expected_output = np.repeat(expected_gains_channel, block_size, axis=1)
+
+    assert_allclose(output.time, expected_output)
