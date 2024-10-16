@@ -19,7 +19,6 @@ class AuralizationParameters:
 
 
 class Pipeline(AudioProcessor):
-    # TODO: allow to pass kwargs for each processor
     def __init__(
         self,
         block_size: int,
@@ -27,6 +26,9 @@ class Pipeline(AudioProcessor):
         delay_processor: type[DelayProcessor],
         filter_processor: type[FilterProcessor],
         gain_processor: type[GainProcessor],
+        delay_processor_kwargs: dict = {},
+        filter_processor_kwargs: dict = {},
+        gain_processor_kwargs: dict = {},
     ):
         super().__init__(block_size)
 
@@ -43,19 +45,19 @@ class Pipeline(AudioProcessor):
             raise TypeError(msg)
 
         try:
-            delay_processor(block_size, sample_rate)
+            delay_processor(block_size, sample_rate, **delay_processor_kwargs)
         except TypeError as e:
             msg = f"The type '{delay_processor.__name__}' cannot be instantiated."
             raise TypeError(msg) from e
 
         try:
-            filter_processor(block_size, sample_rate)
+            filter_processor(block_size, sample_rate, **filter_processor_kwargs)
         except TypeError as e:
             msg = f"The type '{filter_processor.__name__}' cannot be instantiated."
             raise TypeError(msg) from e
 
         try:
-            gain_processor(block_size)
+            gain_processor(block_size, **gain_processor_kwargs)
         except TypeError as e:
             msg = f"The type '{gain_processor.__name__}' cannot be instantiated."
             raise TypeError(msg) from e
@@ -66,11 +68,16 @@ class Pipeline(AudioProcessor):
 
         self.sample_rate = sample_rate
 
-        self._delay_processor = delay_processor(block_size, sample_rate)
+        self._delay_processor = delay_processor(
+            block_size, sample_rate, **delay_processor_kwargs
+        )
         self._auralization_parameters: dict[str, AuralizationParameters] = {}
         self._prev_auralization_parameters: dict[str, AuralizationParameters] = {}
         self._path_order: list[str] = []
         self._path_dsp_map: dict[str, tuple[FilterProcessor, GainProcessor]] = {}
+
+        self._filter_processor_kwargs = filter_processor_kwargs
+        self._gain_processor_kwargs = gain_processor_kwargs
 
     def set_parameters(self, parameters: dict[str, AuralizationParameters]):
         self._prev_auralization_parameters = self._auralization_parameters
@@ -80,8 +87,14 @@ class Pipeline(AudioProcessor):
             if path not in self._path_order:
                 self._path_order.append(path)
                 self._path_dsp_map[path] = (
-                    self._filter_processor_type(self.block_size, self.sample_rate),
-                    self._gain_processor_type(self.block_size),
+                    self._filter_processor_type(
+                        self.block_size,
+                        self.sample_rate,
+                        **self._filter_processor_kwargs,
+                    ),
+                    self._gain_processor_type(
+                        self.block_size, **self._gain_processor_kwargs
+                    ),
                 )
 
     def process(self, audio: np.ndarray, *, combine: bool = True) -> np.ndarray:
