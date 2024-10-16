@@ -25,7 +25,18 @@ class AuralizationEngine:
             warnings.warn(msg, stacklevel=2)
             input_audio = input_audio.reshape(-1)
 
-        num_channels = input_audio.cshape[0]
+        source_ids = np.unique(auralization_parameters_dataset["sound_source_id"])
+        source_ids = source_ids[~np.isnan(source_ids)]
+        receiver_ids = np.unique(auralization_parameters_dataset["sound_receiver_id"])
+        receiver_ids = receiver_ids[~np.isnan(receiver_ids)]
+
+        if len(source_ids) != input_audio.cshape[0]:
+            msg = "Number of sound sources does not match the number of input channels."
+            raise ValueError(msg)
+
+        sr_pairs = list(zip(source_ids, receiver_ids))
+
+        num_sr_pairs = len(sr_pairs)
         auralization_pipelines = [
             ap.Pipeline(
                 block_size,
@@ -34,14 +45,14 @@ class AuralizationEngine:
                 ap.IHTAFilterBank,
                 ap.IHTAStatefulSmoothedGain,
             )
-            for _ in range(num_channels)
+            for _ in range(num_sr_pairs)
         ]
 
         input_buffer = SignalBuffer(block_size, input_audio)
         input_buffer.sampling_rate = sample_rate
 
         output_audio = pf.Signal(
-            np.zeros((num_channels, auralization_parameters_dataset["block"].size)),
+            np.zeros((num_sr_pairs, auralization_parameters_dataset["block"].size)),
             sample_rate,
         )  # TODO: add initial vdl filler blocks
         output_buffer = SignalBuffer(block_size, output_audio)
@@ -63,4 +74,4 @@ class AuralizationEngine:
     def _update_pipeline_parameters(
         self, pipeline: ap.Pipeline, block_slice: xr.Dataset
     ) -> None:
-        
+        pass
