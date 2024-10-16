@@ -34,7 +34,7 @@ class AuralizationEngine:
             msg = "Number of sound sources does not match the number of input channels."
             raise ValueError(msg)
 
-        sr_pairs = list(zip(source_ids, receiver_ids))
+        sr_pairs = [(s, r) for s in source_ids for r in receiver_ids]
 
         num_sr_pairs = len(sr_pairs)
         auralization_pipelines = [
@@ -49,10 +49,16 @@ class AuralizationEngine:
         ]
 
         input_buffer = SignalBuffer(block_size, input_audio)
-        input_buffer.sampling_rate = sample_rate
+        if input_audio.sampling_rate != sample_rate:
+            input_buffer.sampling_rate = sample_rate
 
         output_audio = pf.Signal(
-            np.zeros((num_sr_pairs, auralization_parameters_dataset["block"].size)),
+            np.zeros(
+                (
+                    num_sr_pairs,
+                    auralization_parameters_dataset["block"].size * block_size,
+                )
+            ),
             sample_rate,
         )  # TODO: add initial vdl filler blocks
         output_buffer = SignalBuffer(block_size, output_audio)
@@ -73,7 +79,9 @@ class AuralizationEngine:
                 )
                 self._update_pipeline_parameters(pipeline, sr_block_slice)
 
-                output_block[i] = pipeline.process(input_block[i])
+                output_block[i, :] = pipeline.process(
+                    input_block[0, :]
+                )  # TODO: adapt to multiple channels
 
         return output_audio
 
@@ -86,7 +94,7 @@ class AuralizationEngine:
         for paths_id in block_slice["paths"]:
             path_slice = block_slice.sel(paths=paths_id)
 
-            auralization_update[paths_id.values] = ap.AuralizationParameters(
+            auralization_update[str(paths_id.values)] = ap.AuralizationParameters(
                 delay=float(path_slice["propagation_delay"].values),
                 gain=float(
                     path_slice["spreading_loss"] * path_slice["diffraction_gain"]
@@ -96,4 +104,4 @@ class AuralizationEngine:
             )
             # TODO: adapt to different filter representations
 
-            pipeline.set_parameters(auralization_update)
+        pipeline.set_parameters(auralization_update)
