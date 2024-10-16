@@ -5,10 +5,10 @@
 import numpy as np
 import pyfar as pf
 import pytest
-
 from numpy.testing import assert_allclose
-from dovelet.auralization_engine import AuralizationEngine
+
 import dovelet.audio_processor as ap
+from dovelet.auralization_engine import AuralizationEngine
 
 
 def test_auralization_engine_warnings_and_errors(dummy_dataset):
@@ -16,14 +16,14 @@ def test_auralization_engine_warnings_and_errors(dummy_dataset):
 
     input_signal = pf.Signal(np.zeros((3, 3, 100)), 44100)
 
-    with pytest.warns(
-        UserWarning, match="Input audio must have a cdim of 1. Reshaping."
-    ):
-        with pytest.raises(
+    with (
+        pytest.warns(UserWarning, match="Input audio must have a cdim of 1. Reshaping."),
+        pytest.raises(
             ValueError,
             match="Number of sound sources does not match the number of input channels.",
-        ):
-            engine.auralize(input_signal, dummy_dataset, 256, 44100)
+        ),
+    ):
+        engine.auralize(input_signal, dummy_dataset, 256, 44100)
 
     input_signal = pf.Signal(np.zeros((4, 100)), 44100)
     with pytest.raises(
@@ -41,7 +41,7 @@ def test_auralization_engine_auralize_calls_correct(dummy_dataset, mocker):
     mocker.patch("dovelet.auralization_engine.ap.Pipeline.set_parameters")
     mocker.patch(
         "dovelet.auralization_engine.ap.Pipeline.process",
-        return_value=np.zeros((block_size)),
+        return_value=np.zeros(block_size),
     )
 
     engine = AuralizationEngine()
@@ -65,10 +65,12 @@ def test_auralization_engine_auralize(dummy_dataset, mocker):
     sample_rate = 44100
 
     mocker.patch(
-        "dovelet.auralization_engine.ap.IHTASimoVDL.process", lambda s, x: np.repeat(x, len(s.delays)).reshape((len(s.delays), -1))
+        "dovelet.auralization_engine.ap.IHTASimoVDL.process",
+        lambda s, x: np.repeat(x, len(s.delays)).reshape((len(s.delays), -1)),
     )
     mocker.patch(
-        "dovelet.auralization_engine.ap.IHTAFilterBank.process", lambda s, x: x
+        "dovelet.auralization_engine.ap.IHTAFilterBank.process",
+        lambda s, x: x,  # noqa ARG005
     )
     mocker.patch(
         "dovelet.auralization_engine.ap.IHTAStatefulSmoothedGain.process",

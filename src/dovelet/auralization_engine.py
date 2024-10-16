@@ -1,11 +1,11 @@
-import pyfar as pf
+import warnings
+
 import numpy as np
+import pyfar as pf
 import xarray as xr
 
 import dovelet.audio_processor as ap
 from dovelet.haiopy.buffer import SignalBuffer
-
-import warnings
 
 
 class AuralizationEngine:
@@ -18,7 +18,7 @@ class AuralizationEngine:
         auralization_parameters_dataset: xr.Dataset,
         block_size: int,
         sample_rate: int,
-        # TODO add block skip rate from Joao
+        # TODO: add block skip rate from Joao
     ) -> pf.Signal:
         if input_audio.cdim > 1:
             msg = "Input audio must have a cdim of 1. Reshaping."
@@ -36,9 +36,7 @@ class AuralizationEngine:
 
         sr_pairs = [(s, r) for s in source_ids for r in receiver_ids]
 
-        source_id_input_channel_map = {
-            source_id: i for i, source_id in enumerate(sorted(source_ids))
-        }
+        source_id_input_channel_map = {source_id: i for i, source_id in enumerate(sorted(source_ids))}
 
         num_sr_pairs = len(sr_pairs)
         auralization_pipelines = [
@@ -73,26 +71,18 @@ class AuralizationEngine:
         ):
             block_slice = auralization_parameters_dataset.sel(block=block_index)
 
-            for i, (pipeline, sr_pair) in enumerate(
-                zip(auralization_pipelines, sr_pairs)
-            ):
+            for i, (pipeline, sr_pair) in enumerate(zip(auralization_pipelines, sr_pairs)):
                 sr_block_slice = block_slice.where(
-                    (block_slice.sound_source_id == sr_pair[0])
-                    & (block_slice.sound_receiver_id == sr_pair[1]),
+                    (block_slice.sound_source_id == sr_pair[0]) & (block_slice.sound_receiver_id == sr_pair[1]),
                     drop=True,
                 )
                 self._update_pipeline_parameters(pipeline, sr_block_slice)
 
-                output_block[i, :] = pipeline.process(
-                    input_block[source_id_input_channel_map[sr_pair[0]], :]
-                )
+                output_block[i, :] = pipeline.process(input_block[source_id_input_channel_map[sr_pair[0]], :])
 
         return output_audio
 
-    def _update_pipeline_parameters(
-        self, pipeline: ap.Pipeline, block_slice: xr.Dataset
-    ) -> None:
-
+    def _update_pipeline_parameters(self, pipeline: ap.Pipeline, block_slice: xr.Dataset) -> None:
         auralization_update: dict[str, ap.AuralizationParameters] = {}
 
         for paths_id in block_slice["paths"]:
@@ -100,9 +90,7 @@ class AuralizationEngine:
 
             auralization_update[str(paths_id.values)] = ap.AuralizationParameters(
                 delay=float(path_slice["propagation_delay"].values),
-                gain=float(
-                    path_slice["spreading_loss"] * path_slice["diffraction_gain"]
-                ),
+                gain=float(path_slice["spreading_loss"] * path_slice["diffraction_gain"]),
                 filter=path_slice["air_attenuation_third_octaves"].values
                 * path_slice["object_interaction_third_octaves"],
             )

@@ -1,12 +1,14 @@
+from copy import deepcopy
+from dataclasses import dataclass
+
 import numpy as np
+
 from dovelet.audio_processor.base import (
     AudioProcessor,
     DelayProcessor,
     FilterProcessor,
     GainProcessor,
 )
-from dataclasses import dataclass
-from copy import deepcopy
 
 
 @dataclass
@@ -74,7 +76,7 @@ class Pipeline(AudioProcessor):
         self._prev_auralization_parameters = self._auralization_parameters
         self._auralization_parameters = deepcopy(parameters)
 
-        for path in parameters.keys():
+        for path in parameters:
             if path not in self._path_order:
                 self._path_order.append(path)
                 self._path_dsp_map[path] = (

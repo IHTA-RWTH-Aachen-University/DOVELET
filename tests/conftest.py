@@ -3,14 +3,14 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import netCDF4  # this needs to be imported first  # noqa: F401
-import xarray as xr
 import numpy as np
 import pytest
+import xarray as xr
 
 
 @pytest.fixture
 def dummy_dataset() -> xr.Dataset:
-    ds = xr.Dataset(
+    return xr.Dataset(
         {
             "sound_source_id": (["paths", "block"], np.ones((4, 4))),
             "sound_receiver_id": (
@@ -38,5 +38,3 @@ def dummy_dataset() -> xr.Dataset:
             "paths": ["s1r1_1", "s1r1_2", "s1r2_1", "s1r2_2"],
         },
     )
-
-    return ds
