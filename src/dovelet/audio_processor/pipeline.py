@@ -17,6 +17,7 @@ class AuralizationParameters:
 
 
 class Pipeline(AudioProcessor):
+    # TODO: allow to pass kwargs for each processor
     def __init__(
         self,
         block_size: int,
