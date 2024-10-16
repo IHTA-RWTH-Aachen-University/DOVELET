@@ -63,9 +63,15 @@ class AuralizationEngine:
         ):
             block_slice = auralization_parameters_dataset.sel(block=block_index)
 
-            for i, pipeline in enumerate(auralization_pipelines):
-
-                self._update_pipeline_parameters(pipeline, block_slice)
+            for i, (pipeline, sr_pair) in enumerate(
+                zip(auralization_pipelines, sr_pairs)
+            ):
+                sr_block_slice = block_slice.where(
+                    (block_slice.sound_source_id == sr_pair[0])
+                    & (block_slice.sound_receiver_id == sr_pair[1]),
+                    drop=True,
+                )
+                self._update_pipeline_parameters(pipeline, sr_block_slice)
 
                 output_block[i] = pipeline.process(input_block[i])
 
@@ -74,4 +80,20 @@ class AuralizationEngine:
     def _update_pipeline_parameters(
         self, pipeline: ap.Pipeline, block_slice: xr.Dataset
     ) -> None:
-        pass
+
+        auralization_update: dict[str, ap.AuralizationParameters] = {}
+
+        for paths_id in block_slice["paths"]:
+            path_slice = block_slice.sel(paths=paths_id)
+
+            auralization_update[paths_id.values] = ap.AuralizationParameters(
+                delay=float(path_slice["propagation_delay"].values),
+                gain=float(
+                    path_slice["spreading_loss"] * path_slice["diffraction_gain"]
+                ),
+                filter=path_slice["air_attenuation_third_octaves"].values
+                * path_slice["object_interaction_third_octaves"],
+            )
+            # TODO: adapt to different filter representations
+
+            pipeline.set_parameters(auralization_update)
