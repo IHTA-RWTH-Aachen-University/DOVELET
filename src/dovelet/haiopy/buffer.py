@@ -191,7 +191,7 @@ class SignalBuffer(_Buffer):
             return data
         pad_samples = self.block_size - np.mod(
             self._n_samples, self.block_size)
-        return pf.dsp.pad_zeros(data, pad_samples, mode='after')
+        return pf.dsp.pad_zeros(data, pad_samples, mode='end')
 
     @property
     def n_channels(self):
