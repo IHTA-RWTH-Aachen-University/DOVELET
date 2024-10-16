@@ -36,6 +36,10 @@ class AuralizationEngine:
 
         sr_pairs = [(s, r) for s in source_ids for r in receiver_ids]
 
+        source_id_input_channel_map = {
+            source_id: i for i, source_id in enumerate(sorted(source_ids))
+        }
+
         num_sr_pairs = len(sr_pairs)
         auralization_pipelines = [
             ap.Pipeline(
@@ -80,8 +84,8 @@ class AuralizationEngine:
                 self._update_pipeline_parameters(pipeline, sr_block_slice)
 
                 output_block[i, :] = pipeline.process(
-                    input_block[0, :]
-                )  # TODO: adapt to multiple channels
+                    input_block[source_id_input_channel_map[sr_pair[0]], :]
+                )
 
         return output_audio
 
