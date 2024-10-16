@@ -18,7 +18,10 @@ def dummy_dataset() -> xr.Dataset:
                 np.vstack((np.ones((2, 4)), 2 * np.ones((2, 4)))),
             ),
             "diffraction_gain": (["paths", "block"], np.ones((4, 4))),
-            "spreading_loss": (["paths", "block"], np.ones((4, 4))),
+            "spreading_loss": (
+                ["paths", "block"],
+                np.divide(np.arange(16), 8).reshape((4, 4)),
+            ),
             "propagation_delay": (["paths", "block"], 5 * np.ones((4, 4))),
             "air_attenuation_third_octaves": (
                 ["paths", "block", "frequency"],
