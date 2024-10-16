@@ -23,7 +23,12 @@ classifiers = [
     "Programming Language :: Python :: Implementation :: CPython",
     "Programming Language :: Python :: Implementation :: PyPy",
 ]
-dependencies = ["dovelet_core @ {root:uri}/dovelet_core", "numpy", "pyfar"]
+dependencies = [
+    "dovelet_core @ {root:uri}/dovelet_core",
+    "numpy",
+    "pyfar",
+    "xarray",
+]
 
 [project.urls]
 Homepage = "https://git.rwth-aachen.de/ihta/auralization/dovelet#readme"
