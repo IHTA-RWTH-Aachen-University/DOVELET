@@ -32,7 +32,7 @@ def test_auralization_engine_config_find_class_case_insensitive():
         filter_processor_type="IHTAFILTERBANK",
         gain_processor_type="iHtAsTaTeFuLsMoOtHeDgAiN",
     )
-    engine = AuralizationEngine(config)
+    engine = AuralizationEngine(config)  # noqa F841
     assert True
 
 
