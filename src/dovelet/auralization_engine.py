@@ -1,10 +1,14 @@
+from __future__ import annotations
+
 import warnings
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pyfar as pf
-import xarray as xr
+
+if TYPE_CHECKING:
+    import xarray as xr
 
 import dovelet.audio_processor as ap
 from dovelet.haiopy.buffer import SignalBuffer
@@ -15,9 +19,9 @@ class AuralizationEngineConfig:
     delay_processor_type: str
     filter_processor_type: str
     gain_processor_type: str
-    delay_processor_kwargs: dict[str, Any]
-    filter_processor_kwargs: dict[str, Any]
-    gain_processor_kwargs: dict[str, Any]
+    delay_processor_kwargs: dict[str, Any] | None = None
+    filter_processor_kwargs: dict[str, Any] | None = None
+    gain_processor_kwargs: dict[str, Any] | None = None
 
 
 class AuralizationEngine:
