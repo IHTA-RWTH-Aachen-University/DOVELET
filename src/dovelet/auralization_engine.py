@@ -1,4 +1,6 @@
 import warnings
+from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 import pyfar as pf
@@ -8,9 +10,30 @@ import dovelet.audio_processor as ap
 from dovelet.haiopy.buffer import SignalBuffer
 
 
+@dataclass
+class AuralizationEngineConfig:
+    delay_processor_type: str
+    filter_processor_type: str
+    gain_processor_type: str
+    delay_processor_kwargs: dict[str, Any]
+    filter_processor_kwargs: dict[str, Any]
+    gain_processor_kwargs: dict[str, Any]
+
+
 class AuralizationEngine:
-    def __init__(self):
-        pass
+    def __init__(self, config: AuralizationEngineConfig) -> None:
+        self._config = config
+
+        def find_class(class_name: str) -> type:
+            for name, obj in vars(ap).items():
+                if name.lower() == class_name.lower():
+                    return obj
+            msg = f"Class {class_name} not found in audio_processor"
+            raise ValueError(msg)
+
+        self._delay_processor = find_class(config.delay_processor_type)
+        self._filter_processor = find_class(config.filter_processor_type)
+        self._gain_processor = find_class(config.gain_processor_type)
 
     def auralize(
         self,
@@ -43,9 +66,12 @@ class AuralizationEngine:
             ap.Pipeline(
                 block_size,
                 sample_rate,
-                ap.IHTASimoVDL,
-                ap.IHTAFilterBank,
-                ap.IHTAStatefulSmoothedGain,
+                self._delay_processor,
+                self._filter_processor,
+                self._gain_processor,
+                self._config.delay_processor_kwargs,
+                self._config.filter_processor_kwargs,
+                self._config.gain_processor_kwargs,
             )
             for _ in range(num_sr_pairs)
         ]
