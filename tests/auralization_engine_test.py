@@ -8,11 +8,16 @@ import pytest
 from numpy.testing import assert_allclose
 
 import dovelet.audio_processor as ap
-from dovelet.auralization_engine import AuralizationEngine
+from dovelet.auralization_engine import AuralizationEngine, AuralizationEngineConfig
 
 
 def test_auralization_engine_warnings_and_errors(dummy_dataset):
-    engine = AuralizationEngine()
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+    )
+    engine = AuralizationEngine(config)
 
     input_signal = pf.Signal(np.zeros((3, 3, 100)), 44100)
 
@@ -44,7 +49,12 @@ def test_auralization_engine_auralize_calls_correct(dummy_dataset, mocker):
         return_value=np.zeros(block_size),
     )
 
-    engine = AuralizationEngine()
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+    )
+    engine = AuralizationEngine(config)
 
     input_signal = pf.Signal(np.zeros((1, length)), sample_rate)
 
@@ -77,7 +87,12 @@ def test_auralization_engine_auralize(dummy_dataset, mocker):
         lambda s, x: s.gain * x,
     )
 
-    engine = AuralizationEngine()
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+    )
+    engine = AuralizationEngine(config)
 
     input_signal = pf.Signal(np.ones((1, length)), sample_rate)
 
