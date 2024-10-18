@@ -1,5 +1,8 @@
+from __future__ import annotations
+
 from copy import deepcopy
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 
@@ -19,7 +22,6 @@ class AuralizationParameters:
 
 
 class Pipeline(AudioProcessor):
-    # TODO: allow to pass kwargs for each processor
     def __init__(
         self,
         block_size: int,
@@ -27,8 +29,15 @@ class Pipeline(AudioProcessor):
         delay_processor: type[DelayProcessor],
         filter_processor: type[FilterProcessor],
         gain_processor: type[GainProcessor],
+        delay_processor_kwargs: dict[str, Any] | None = None,
+        filter_processor_kwargs: dict[str, Any] | None = None,
+        gain_processor_kwargs: dict[str, Any] | None = None,
     ):
         super().__init__(block_size)
+
+        self.__delay_processor_kwargs = delay_processor_kwargs
+        self.__filter_processor_kwargs = filter_processor_kwargs
+        self.__gain_processor_kwargs = gain_processor_kwargs
 
         if not issubclass(delay_processor, DelayProcessor):
             msg = "delay_processor must be a subclass of DelayProcessor"
@@ -43,19 +52,19 @@ class Pipeline(AudioProcessor):
             raise TypeError(msg)
 
         try:
-            delay_processor(block_size, sample_rate)
+            delay_processor(block_size, sample_rate, **self._delay_processor_kwargs)
         except TypeError as e:
             msg = f"The type '{delay_processor.__name__}' cannot be instantiated."
             raise TypeError(msg) from e
 
         try:
-            filter_processor(block_size, sample_rate)
+            filter_processor(block_size, sample_rate, **self._filter_processor_kwargs)
         except TypeError as e:
             msg = f"The type '{filter_processor.__name__}' cannot be instantiated."
             raise TypeError(msg) from e
 
         try:
-            gain_processor(block_size)
+            gain_processor(block_size, **self._gain_processor_kwargs)
         except TypeError as e:
             msg = f"The type '{gain_processor.__name__}' cannot be instantiated."
             raise TypeError(msg) from e
@@ -66,7 +75,7 @@ class Pipeline(AudioProcessor):
 
         self.sample_rate = sample_rate
 
-        self._delay_processor = delay_processor(block_size, sample_rate)
+        self._delay_processor = delay_processor(block_size, sample_rate, **self._delay_processor_kwargs)
         self._auralization_parameters: dict[str, AuralizationParameters] = {}
         self._prev_auralization_parameters: dict[str, AuralizationParameters] = {}
         self._path_order: list[str] = []
@@ -80,8 +89,12 @@ class Pipeline(AudioProcessor):
             if path not in self._path_order:
                 self._path_order.append(path)
                 self._path_dsp_map[path] = (
-                    self._filter_processor_type(self.block_size, self.sample_rate),
-                    self._gain_processor_type(self.block_size),
+                    self._filter_processor_type(
+                        self.block_size,
+                        self.sample_rate,
+                        **self._filter_processor_kwargs,
+                    ),
+                    self._gain_processor_type(self.block_size, **self._gain_processor_kwargs),
                 )
 
     def process(self, audio: np.ndarray, *, combine: bool = True) -> np.ndarray:
@@ -109,3 +122,21 @@ class Pipeline(AudioProcessor):
             gain_processor.gain = self._auralization_parameters[path].gain
 
         self._delay_processor.delays = delays
+
+    @property
+    def _delay_processor_kwargs(self) -> dict[str, Any]:
+        if self.__delay_processor_kwargs is None:
+            return {}
+        return self.__delay_processor_kwargs
+
+    @property
+    def _filter_processor_kwargs(self) -> dict[str, Any]:
+        if self.__filter_processor_kwargs is None:
+            return {}
+        return self.__filter_processor_kwargs
+
+    @property
+    def _gain_processor_kwargs(self) -> dict[str, Any]:
+        if self.__gain_processor_kwargs is None:
+            return {}
+        return self.__gain_processor_kwargs
