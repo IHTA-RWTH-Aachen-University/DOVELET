@@ -11,6 +11,31 @@ import dovelet.audio_processor as ap
 from dovelet.auralization_engine import AuralizationEngine, AuralizationEngineConfig
 
 
+def test_auralization_engine_config_errors():
+    config = AuralizationEngineConfig(
+        delay_processor_type="This does not exist",
+        filter_processor_type="",
+        gain_processor_type="",
+    )
+    with pytest.raises(ValueError, match="Class 'This does not exist' not found in audio_processor"):
+        AuralizationEngine(config)
+
+    config.delay_processor_type = "IHTASimoVDL"
+
+    with pytest.raises(ValueError, match="Class '' not found in audio_processor"):
+        AuralizationEngine(config)
+
+
+def test_auralization_engine_config_find_class_case_insensitive():
+    config = AuralizationEngineConfig(
+        delay_processor_type="ihtasimovdl",
+        filter_processor_type="IHTAFILTERBANK",
+        gain_processor_type="iHtAsTaTeFuLsMoOtHeDgAiN",
+    )
+    engine = AuralizationEngine(config)
+    assert True
+
+
 def test_auralization_engine_warnings_and_errors(dummy_dataset):
     config = AuralizationEngineConfig(
         delay_processor_type="IHTASimoVDL",
