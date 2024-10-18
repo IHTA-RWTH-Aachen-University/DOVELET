@@ -75,9 +75,7 @@ class Pipeline(AudioProcessor):
 
         self.sample_rate = sample_rate
 
-        self._delay_processor = delay_processor(
-            block_size, sample_rate, **self._delay_processor_kwargs
-        )
+        self._delay_processor = delay_processor(block_size, sample_rate, **self._delay_processor_kwargs)
         self._auralization_parameters: dict[str, AuralizationParameters] = {}
         self._prev_auralization_parameters: dict[str, AuralizationParameters] = {}
         self._path_order: list[str] = []
@@ -96,9 +94,7 @@ class Pipeline(AudioProcessor):
                         self.sample_rate,
                         **self._filter_processor_kwargs,
                     ),
-                    self._gain_processor_type(
-                        self.block_size, **self._gain_processor_kwargs
-                    ),
+                    self._gain_processor_type(self.block_size, **self._gain_processor_kwargs),
                 )
 
     def process(self, audio: np.ndarray, *, combine: bool = True) -> np.ndarray:
