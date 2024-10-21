@@ -4,6 +4,7 @@
 
 import numpy as np
 import pyfar as pf
+import pytest
 from numpy.testing import assert_array_equal
 
 from dovelet.audio_processor.ihta_simovdl import IHTASimoVDL
@@ -36,3 +37,23 @@ def test_ihta_simovdl():
     )
 
     assert_array_equal(output.time, expected_output)
+
+
+@pytest.mark.parametrize("algorithm", ["crossfade", "linear", "sinc", "spline"])
+def test_ihta_simovdl_kwargs(algorithm, mocker):
+    mocker.patch(
+        "dovelet.audio_processor.ihta_simovdl.IHTASimoVDL.__init__",
+        autospec=True,
+        return_value=None,
+    )
+
+    arguments = {"algorithm": algorithm}
+
+    IHTASimoVDL(128, 44100, **arguments)
+
+    IHTASimoVDL.__init__.assert_called_once_with(
+        mocker.ANY,
+        128,
+        44100,
+        algorithm,
+    )

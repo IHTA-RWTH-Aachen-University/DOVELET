@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+from typing import Literal
+
 import numpy as np
 
 from dovelet.audio_processor.base import DelayProcessor
@@ -9,13 +11,26 @@ from dovelet_core import SIMOVDL, VDLAlgorithm
 
 
 class IHTASimoVDL(DelayProcessor):
-    def __init__(self, block_size: int, sample_rate: int):
+    def __init__(self, block_size: int, sample_rate: int, algorithm: Literal["crossfade", "linear", "sinc", "spline"] = "spline", ):
         super().__init__(block_size, sample_rate)
+
+        if algorithm == "crossfade":
+            _algorithm = VDLAlgorithm.CROSSFADE
+        elif algorithm == "linear":
+            _algorithm = VDLAlgorithm.LINEAR_INTERPOLATION
+        elif algorithm == "sinc":
+            _algorithm = VDLAlgorithm.WINDOWED_SINC_INTERPOLATION
+        elif algorithm == "spline":
+            _algorithm = VDLAlgorithm.CUBIC_SPLINE_INTERPOLATION
+        else:
+            msg = f"Invalid algorithm '{algorithm}'."
+            raise ValueError(msg)
+
         self.vdl = SIMOVDL(
             sample_rate=sample_rate,
             block_size=block_size,
             max_delay_samples=5 * sample_rate,  # aka 5 seconds
-            vdl_algorithm=VDLAlgorithm.CUBIC_SPLINE_INTERPOLATION,
+            vdl_algorithm=_algorithm,
         )
         self.read_heads: list[int] = []
 
