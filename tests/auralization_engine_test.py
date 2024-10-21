@@ -140,3 +140,58 @@ def test_auralization_engine_auralize(dummy_dataset, mocker):
     expected_output = np.repeat(expected_gains_channel, block_size, axis=1)
 
     assert_allclose(output.time, expected_output)
+
+
+def test_pipeline_pass_kwargs(dummy_dataset, mocker):
+    block_size = 256
+    length = 4 * block_size
+    sample_rate = 44100
+
+    mocker.patch(
+        "dovelet.audio_processor.ihta_simovdl.IHTASimoVDL.__init__",
+        return_value=None,
+        autospec=True,
+    )
+    mocker.patch(
+        "dovelet.audio_processor.ihta_stateful_gain.IHTAStatefulSmoothedGain.__init__",
+        return_value=None,
+        autospec=True,
+    )
+    mocker.patch(
+        "dovelet.audio_processor.ihta_filter_bank.IHTAFilterBank.__init__",
+        return_value=None,
+        autospec=True,
+    )
+
+    mocker.patch(
+        "dovelet.auralization_engine.ap.IHTASimoVDL.process",
+        lambda s, x: np.repeat(x, len(s.delays)).reshape((len(s.delays), -1)),
+    )
+    mocker.patch(
+        "dovelet.auralization_engine.ap.IHTAFilterBank.process",
+        lambda s, x: x,  # noqa ARG005
+    )
+    mocker.patch(
+        "dovelet.auralization_engine.ap.IHTAStatefulSmoothedGain.process",
+        lambda s, x: s.gain * x,
+    )
+
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+        delay_processor_kwargs={"algorithm": "sinc"},
+        filter_processor_kwargs={"filter_realization": "FIR"},
+        gain_processor_kwargs={"fading_mode": "linear"},
+    )
+    engine = AuralizationEngine(config)
+
+    input_signal = pf.Signal(np.ones((1, length)), sample_rate)
+
+    engine.auralize(input_signal, dummy_dataset, block_size, sample_rate)
+
+    assert engine._config == config
+
+    ap.IHTASimoVDL.__init__.assert_called_with(mocker.ANY, block_size, sample_rate=sample_rate, algorithm="sinc")
+    ap.IHTAFilterBank.__init__.assert_called_with(mocker.ANY, block_size, sample_rate, filter_realization="FIR")
+    ap.IHTAStatefulSmoothedGain.__init__.assert_called_with(mocker.ANY, block_size, fading_mode="linear")
