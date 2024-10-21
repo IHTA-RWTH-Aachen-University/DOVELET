@@ -61,6 +61,7 @@ def test_ihta_filter_bank_kwargs_errors():
     IHTAFilterBank(128, 44100, "Burg4")
     IHTAFilterBank(128, 44100, "Burg10")
 
-    with pytest.raises(ValueError, match="Invalid filter realization 'Invalid', must be one of 'IIR', 'FIR', 'Burg4', 'Burg10'."):
+    with pytest.raises(
+        ValueError, match="Invalid filter realization 'Invalid', must be one of 'IIR', 'FIR', 'Burg4', 'Burg10'."
+    ):
         IHTAFilterBank(128, 44100, "Invalid")  # type: ignore
-

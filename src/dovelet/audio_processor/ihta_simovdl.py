@@ -11,7 +11,12 @@ from dovelet_core import SIMOVDL, VDLAlgorithm
 
 
 class IHTASimoVDL(DelayProcessor):
-    def __init__(self, block_size: int, sample_rate: int, algorithm: Literal["crossfade", "linear", "sinc", "spline"] = "spline", ):
+    def __init__(
+        self,
+        block_size: int,
+        sample_rate: int,
+        algorithm: Literal["crossfade", "linear", "sinc", "spline"] = "spline",
+    ):
         super().__init__(block_size, sample_rate)
 
         if algorithm == "crossfade":
