@@ -4,6 +4,7 @@
 
 import numpy as np
 import pyfar as pf
+import pytest
 from numpy.testing import assert_allclose
 
 from dovelet.audio_processor.ihta_stateful_gain import IHTAStatefulSmoothedGain
@@ -38,3 +39,22 @@ def test_ihta_stateful_gain():
     expected_output = np.array([expected_output], dtype=np.float32)
 
     assert_allclose(output.time, expected_output, rtol=float(10 * np.finfo(np.float32).eps))
+
+
+@pytest.mark.parametrize("fading_mode", ["linear", "cosine_square"])
+def test_ihta_simovdl_kwargs(fading_mode, mocker):
+    mocker.patch(
+        "dovelet.audio_processor.ihta_stateful_gain.IHTAStatefulSmoothedGain.__init__",
+        autospec=True,
+        return_value=None,
+    )
+
+    arguments = {"fading_mode": fading_mode}
+
+    IHTAStatefulSmoothedGain(128, **arguments)
+
+    IHTAStatefulSmoothedGain.__init__.assert_called_once_with(
+        mocker.ANY,
+        128,
+        fading_mode,
+    )
