@@ -71,7 +71,7 @@ dovelet-core-test:
       changes:
         paths:
           - dovelet_core/src/**/*
-          - dovelet_core/test/**/*
+          - dovelet_core/tests/**/*
 
 dovelet-test:
   variables:
@@ -86,7 +86,7 @@ dovelet-test:
       changes:
         paths:
           - src/**/*
-          - test/**/*
+          - tests/**/*
       when: manual
 
 coverage:
@@ -102,7 +102,7 @@ coverage:
       changes:
         paths:
           - src/**/*
-          - test/**/*
+          - tests/**/*
   coverage: '/TOTAL.*? (100(?:\.0+)?\%|[1-9]?\d(?:\.\d+)?\%)$/'
   artifacts:
     reports:
