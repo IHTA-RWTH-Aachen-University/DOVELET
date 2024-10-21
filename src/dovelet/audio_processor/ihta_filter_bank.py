@@ -28,6 +28,9 @@ class IHTAFilterBank(FilterProcessor):
             realization = ThirdOctFilterBankRealization.IIR_BURG_ORDER4
         elif filter_realization == "Burg10":
             realization = ThirdOctFilterBankRealization.IIR_BURG_ORDER10
+        else:
+            msg = f"Invalid filter realization '{filter_realization}', must be one of 'IIR', 'FIR', 'Burg4', 'Burg10'."
+            raise ValueError(msg)
 
         self.filter_processor = MagnitudeFilterBank(sample_rate=sample_rate, block_size=block_size, method=realization)
 

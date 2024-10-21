@@ -8,11 +8,41 @@ import pytest
 from numpy.testing import assert_allclose
 
 import dovelet.audio_processor as ap
-from dovelet.auralization_engine import AuralizationEngine
+from dovelet.auralization_engine import AuralizationEngine, AuralizationEngineConfig
+
+
+def test_auralization_engine_config_errors():
+    config = AuralizationEngineConfig(
+        delay_processor_type="This does not exist",
+        filter_processor_type="",
+        gain_processor_type="",
+    )
+    with pytest.raises(ValueError, match="Class 'This does not exist' not found in audio_processor"):
+        AuralizationEngine(config)
+
+    config.delay_processor_type = "IHTASimoVDL"
+
+    with pytest.raises(ValueError, match="Class '' not found in audio_processor"):
+        AuralizationEngine(config)
+
+
+def test_auralization_engine_config_find_class_case_insensitive():
+    config = AuralizationEngineConfig(
+        delay_processor_type="ihtasimovdl",
+        filter_processor_type="IHTAFILTERBANK",
+        gain_processor_type="iHtAsTaTeFuLsMoOtHeDgAiN",
+    )
+    engine = AuralizationEngine(config)  # noqa F841
+    assert True
 
 
 def test_auralization_engine_warnings_and_errors(dummy_dataset):
-    engine = AuralizationEngine()
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+    )
+    engine = AuralizationEngine(config)
 
     input_signal = pf.Signal(np.zeros((3, 3, 100)), 44100)
 
@@ -44,7 +74,12 @@ def test_auralization_engine_auralize_calls_correct(dummy_dataset, mocker):
         return_value=np.zeros(block_size),
     )
 
-    engine = AuralizationEngine()
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+    )
+    engine = AuralizationEngine(config)
 
     input_signal = pf.Signal(np.zeros((1, length)), sample_rate)
 
@@ -77,7 +112,12 @@ def test_auralization_engine_auralize(dummy_dataset, mocker):
         lambda s, x: s.gain * x,
     )
 
-    engine = AuralizationEngine()
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+    )
+    engine = AuralizationEngine(config)
 
     input_signal = pf.Signal(np.ones((1, length)), sample_rate)
 
@@ -100,3 +140,58 @@ def test_auralization_engine_auralize(dummy_dataset, mocker):
     expected_output = np.repeat(expected_gains_channel, block_size, axis=1)
 
     assert_allclose(output.time, expected_output)
+
+
+def test_pipeline_pass_kwargs(dummy_dataset, mocker):
+    block_size = 256
+    length = 4 * block_size
+    sample_rate = 44100
+
+    mocker.patch(
+        "dovelet.audio_processor.ihta_simovdl.IHTASimoVDL.__init__",
+        return_value=None,
+        autospec=True,
+    )
+    mocker.patch(
+        "dovelet.audio_processor.ihta_stateful_gain.IHTAStatefulSmoothedGain.__init__",
+        return_value=None,
+        autospec=True,
+    )
+    mocker.patch(
+        "dovelet.audio_processor.ihta_filter_bank.IHTAFilterBank.__init__",
+        return_value=None,
+        autospec=True,
+    )
+
+    mocker.patch(
+        "dovelet.auralization_engine.ap.IHTASimoVDL.process",
+        lambda s, x: np.repeat(x, len(s.delays)).reshape((len(s.delays), -1)),
+    )
+    mocker.patch(
+        "dovelet.auralization_engine.ap.IHTAFilterBank.process",
+        lambda s, x: x,  # noqa ARG005
+    )
+    mocker.patch(
+        "dovelet.auralization_engine.ap.IHTAStatefulSmoothedGain.process",
+        lambda s, x: s.gain * x,
+    )
+
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+        delay_processor_kwargs={"algorithm": "sinc"},
+        filter_processor_kwargs={"filter_realization": "FIR"},
+        gain_processor_kwargs={"fading_mode": "linear"},
+    )
+    engine = AuralizationEngine(config)
+
+    input_signal = pf.Signal(np.ones((1, length)), sample_rate)
+
+    engine.auralize(input_signal, dummy_dataset, block_size, sample_rate)
+
+    assert engine._config == config
+
+    ap.IHTASimoVDL.__init__.assert_called_with(mocker.ANY, block_size, sample_rate=sample_rate, algorithm="sinc")
+    ap.IHTAFilterBank.__init__.assert_called_with(mocker.ANY, block_size, sample_rate, filter_realization="FIR")
+    ap.IHTAStatefulSmoothedGain.__init__.assert_called_with(mocker.ANY, block_size, fading_mode="linear")

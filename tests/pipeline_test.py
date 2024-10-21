@@ -139,3 +139,33 @@ def test_processing():
     result = pipeline.process(audio_input, combine=True)
 
     assert result.shape == (block_size,)
+
+
+def test_pipeline_pass_kwargs(mocker):
+    block_size = 512
+    sample_rate = 44100
+
+    mocker.patch("dovelet.audio_processor.ihta_simovdl.IHTASimoVDL.__init__", return_value=None, autospec=True)
+    mocker.patch(
+        "dovelet.audio_processor.ihta_stateful_gain.IHTAStatefulSmoothedGain.__init__", return_value=None, autospec=True
+    )
+    mocker.patch("dovelet.audio_processor.ihta_filter_bank.IHTAFilterBank.__init__", return_value=None, autospec=True)
+
+    pipeline = ap.Pipeline(
+        block_size,
+        sample_rate,
+        ap.IHTASimoVDL,
+        ap.IHTAFilterBank,
+        ap.IHTAStatefulSmoothedGain,
+        delay_processor_kwargs={"algorithm": "sinc"},
+        filter_processor_kwargs={"filter_realization": "FIR"},
+        gain_processor_kwargs={"fading_mode": "linear"},
+    )
+
+    assert pipeline._delay_processor_kwargs == {"algorithm": "sinc"}
+    assert pipeline._filter_processor_kwargs == {"filter_realization": "FIR"}
+    assert pipeline._gain_processor_kwargs == {"fading_mode": "linear"}
+
+    ap.IHTASimoVDL.__init__.assert_called_with(mocker.ANY, block_size, sample_rate=sample_rate, algorithm="sinc")
+    ap.IHTAFilterBank.__init__.assert_called_with(mocker.ANY, block_size, sample_rate, filter_realization="FIR")
+    ap.IHTAStatefulSmoothedGain.__init__.assert_called_with(mocker.ANY, block_size, fading_mode="linear")

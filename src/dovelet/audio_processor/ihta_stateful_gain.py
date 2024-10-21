@@ -17,6 +17,10 @@ class IHTAStatefulSmoothedGain(GainProcessor):
         fading_mode: Literal["linear", "cosine_square"] = "cosine_square",
     ):
         super().__init__(block_size)
+        if fading_mode not in ["linear", "cosine_square"]:
+            msg = f"Invalid fading mode '{fading_mode}', must be one of 'linear' or 'cosine_square'."
+            raise ValueError(msg)
+
         fading = (
             StatefulSmoothedGain.FadingMode.LINEAR
             if fading_mode == "linear"
