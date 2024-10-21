@@ -54,7 +54,7 @@ cov-report-html = [
 ]
 cov = ["test-cov", "cov-report"]
 cov-html = ["test-cov", "cov-report-html"]
-cov-ci = ["test-cov", "cov-report", "coverage xml"]
+ci-test = ["coverage run -m pytest --junitxml=report.xml {args:tests}", "cov-report", "coverage xml"]
 
 [[tool.hatch.envs.test.matrix]]
 python = ["3.9", "3.10", "3.11", "3.12"]
@@ -105,7 +105,7 @@ keep-runtime-typing = true
 source_pkgs = ["dovelet", "tests"]
 branch = true
 parallel = true
-omit = ["src/dovelet/__about__.py"]
+omit = ["src/dovelet/__about__.py", "src/dovelet/haiopy/*"]
 
 [tool.coverage.paths]
 dovelet = ["src/dovelet"]
