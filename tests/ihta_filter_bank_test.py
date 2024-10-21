@@ -36,7 +36,7 @@ def test_ihta_filterbank():
 
 
 @pytest.mark.parametrize("filter_realization", ["IIR", "FIR", "Burg4", "Burg10"])
-def test_ihta_simovdl_kwargs(filter_realization, mocker):
+def test_ihta_filter_bank_kwargs(filter_realization, mocker):
     mocker.patch(
         "dovelet.audio_processor.ihta_filter_bank.IHTAFilterBank.__init__",
         autospec=True,

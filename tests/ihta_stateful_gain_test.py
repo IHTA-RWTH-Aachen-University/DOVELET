@@ -42,7 +42,7 @@ def test_ihta_stateful_gain():
 
 
 @pytest.mark.parametrize("fading_mode", ["linear", "cosine_square"])
-def test_ihta_simovdl_kwargs(fading_mode, mocker):
+def test_ihta_stateful_gain_kwargs(fading_mode, mocker):
     mocker.patch(
         "dovelet.audio_processor.ihta_stateful_gain.IHTAStatefulSmoothedGain.__init__",
         autospec=True,
