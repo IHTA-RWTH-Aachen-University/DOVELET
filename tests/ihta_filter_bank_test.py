@@ -4,6 +4,7 @@
 
 import numpy as np
 import pyfar as pf
+import pytest
 from numpy.testing import assert_allclose
 
 from dovelet.audio_processor.ihta_filter_bank import IHTAFilterBank
@@ -32,3 +33,23 @@ def test_ihta_filterbank():
     assert_allclose(np.mean(output.time[0, -3:]), 0, atol=1e-6)
 
     assert np.mean(output.time[0, :48]) != 0
+
+
+@pytest.mark.parametrize("filter_realization", ["IIR", "FIR", "Burg4", "Burg10"])
+def test_ihta_simovdl_kwargs(filter_realization, mocker):
+    mocker.patch(
+        "dovelet.audio_processor.ihta_filter_bank.IHTAFilterBank.__init__",
+        autospec=True,
+        return_value=None,
+    )
+
+    arguments = {"filter_realization": filter_realization}
+
+    IHTAFilterBank(128, 44100, **arguments)
+
+    IHTAFilterBank.__init__.assert_called_once_with(
+        mocker.ANY,
+        128,
+        44100,
+        filter_realization,
+    )
