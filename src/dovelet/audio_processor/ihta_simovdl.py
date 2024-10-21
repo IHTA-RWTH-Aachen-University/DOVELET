@@ -23,7 +23,7 @@ class IHTASimoVDL(DelayProcessor):
         elif algorithm == "spline":
             _algorithm = VDLAlgorithm.CUBIC_SPLINE_INTERPOLATION
         else:
-            msg = f"Invalid algorithm '{algorithm}'."
+            msg = f"Invalid algorithm '{algorithm}', must be one of 'crossfade', 'linear', 'sinc', 'spline'."
             raise ValueError(msg)
 
         self.vdl = SIMOVDL(
