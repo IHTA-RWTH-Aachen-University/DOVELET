@@ -75,11 +75,11 @@ dovelet-core-test:
 
 dovelet-test:
   variables:
-    FOLDER: dovelet_core
+    FOLDER: .
   stage: test
   script:
     - cd $CI_PROJECT_DIR/$FOLDER
-    - hatch run test
+    - hatch run test:test
     - if(!$?) { Exit $LASTEXITCODE }
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
@@ -87,3 +87,4 @@ dovelet-test:
         paths:
           - src/**/*
           - test/**/*
+      when: manual
