@@ -28,6 +28,7 @@ dependencies = [
     "numpy",
     "pyfar",
     "xarray",
+    "hydra-core"
 ]
 
 [project.urls]
@@ -45,6 +46,7 @@ allow-direct-references = true
 path = ".hatch"
 dependencies = ["coverage[toml]>=6.5", "pytest", "pytest-mock", "ruff"]
 [tool.hatch.envs.default.scripts]
+"dovelet-app" = "py src/dovelet/application/__main__.py {args}"
 test = "pytest {args:tests}"
 test-cov = "coverage run -m pytest {args:tests}"
 cov-report = ["- coverage combine", "coverage report"]
