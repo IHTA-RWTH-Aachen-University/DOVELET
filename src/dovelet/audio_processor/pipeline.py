@@ -116,10 +116,15 @@ class Pipeline(AudioProcessor):
         delays = np.zeros(len(self._path_order))
 
         for i, path in enumerate(self._path_order):
-            delays[i] = self._auralization_parameters[path].delay
             filter_processor, gain_processor = self._path_dsp_map[path]
-            filter_processor.filter_spec = self._auralization_parameters[path].filter
-            gain_processor.gain = self._auralization_parameters[path].gain
+            if path in self._auralization_parameters:
+                delays[i] = self._auralization_parameters[path].delay
+                filter_processor.filter_spec = self._auralization_parameters[path].filter
+                gain_processor.gain = self._auralization_parameters[path].gain
+            else:
+                delays[i] = np.nan
+                # don't update filter_processor to keep the prev filter
+                gain_processor.gain = 0
 
         self._delay_processor.delays = delays
 
