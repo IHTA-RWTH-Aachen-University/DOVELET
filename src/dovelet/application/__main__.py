@@ -41,7 +41,7 @@ cs.store(name="base_config", node=BaseConfig)
 )
 def main(cfg: BaseConfig) -> None:
     OmegaConf.to_object(cfg)
-    output_dir = hydra.core.hydra_config.HydraConfig.get().runtime.output_dir
+    output_dir = hydra.core.hydra_config.HydraConfig.get().runtime.output_dir  # type: ignore
 
     config = cfg.experiment
 
