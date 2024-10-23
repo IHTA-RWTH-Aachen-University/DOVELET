@@ -1,4 +1,4 @@
-input_audio: noise.wav
-auralization_parameter_dataset: tests/testresources/pynamic_test_scene.nc
+input_audio: examples/pink_noise.wav
+auralization_parameter_dataset: examples/pynamic_test_scene.nc
 block_size: 512
 sample_rate: 44100

@@ -23,8 +23,13 @@ class DoveletConfig:
     auralization_parameter_dataset: Path
     engine_config: AuralizationEngineConfig
 
+@dataclass
+class BaseConfig:
+    experiment: DoveletConfig = MISSING
+
 cs = ConfigStore.instance()
 cs.store(name="dovelet_config_schema", node=DoveletConfig, group="experiment")
+cs.store(name="base_config", node=BaseConfig)
 
 
 @hydra.main(
@@ -32,34 +37,32 @@ cs.store(name="dovelet_config_schema", node=DoveletConfig, group="experiment")
     config_name="config",
     config_path="conf",
 )
-def main(cfg: DoveletConfig) -> None:
-
+def main(cfg: BaseConfig) -> None:
+    OmegaConf.to_object(cfg)
     output_dir = hydra.core.hydra_config.HydraConfig.get().runtime.output_dir
 
-    print(OmegaConf.to_yaml(cfg))
+    config = cfg.experiment
 
-    # engine = AuralizationEngine(cfg.engine_config)
+    engine = AuralizationEngine(config.engine_config)
 
-    # input_audio = pf.io.read_audio(cfg.input_audio)
+    input_audio = pf.io.read_audio(config.input_audio)
 
-    # if not input_audio:
-    #     msg = f"Could not read audio file '{cfg.input_audio}'."
-    #     raise ValueError(msg)
+    if not input_audio:
+        msg = f"Could not read audio file '{config.input_audio}'."
+        raise ValueError(msg)
 
-    # auralization_parameters_dataset = xr.open_dataset(
-    #     get_original_cwd() / cfg.auralization_parameter_dataset
-    # )
+    auralization_parameters_dataset = xr.open_dataset(
+        get_original_cwd() / config.auralization_parameter_dataset
+    )
 
-    # print(auralization_parameters_dataset)
+    output_audio = engine.auralize(
+        input_audio=input_audio,
+        auralization_parameters_dataset=auralization_parameters_dataset,
+        block_size=config.block_size,
+        sample_rate=config.sample_rate,
+    )
 
-    # output_audio = engine.auralize(
-    #     input_audio=input_audio,
-    #     auralization_parameters_dataset=auralization_parameters_dataset,
-    #     block_size=cfg.block_size,
-    #     sample_rate=cfg.sample_rate,
-    # )
-
-    # pf.io.write_audio(output_audio, output_dir / cfg.output_audio)
+    pf.io.write_audio(output_audio, output_dir / config.output_audio)
 
 
 if __name__ == "__main__":
