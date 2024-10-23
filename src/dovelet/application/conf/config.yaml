@@ -1,13 +1,7 @@
 defaults:
-  - dovelet_config_schema
+  - experiment/baseline
   - _self_
-
-output_audio: auralization.wav
-engine_config:
-  delay_processor_type: "IHTASimoVDL"
-  filter_processor_type: "IHTAFilterBank"
-  gain_processor_type: "IHTAStatefulSmoothedGain"
 
 hydra:
   searchpath:
-    - file://experiments
+    - file://examples

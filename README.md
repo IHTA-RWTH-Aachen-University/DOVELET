@@ -13,7 +13,7 @@ Furthermore, this allows for quicker iterations and more flexibility as other Py
 ## Running an auralization
 
 ```
-hatch run dovelet-app user_config=experiments/example_1.yaml
+hatch run dovelet-app +experiment=override
 ```
 
 [^1]: [Dovelet: A small or immature dove.](https://www.merriam-webster.com/dictionary/dovelet)

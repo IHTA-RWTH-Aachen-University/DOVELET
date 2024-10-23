@@ -21,10 +21,9 @@ class DoveletConfig:
     sample_rate: int
     auralization_parameter_dataset: Path
     engine_config: AuralizationEngineConfig
-    user_config: Path | None = None
 
 cs = ConfigStore.instance()
-cs.store(name="dovelet_config_schema", node=DoveletConfig)
+cs.store(name="dovelet_config_schema", node=DoveletConfig, group="experiment")
 
 
 @hydra.main(
@@ -35,11 +34,6 @@ cs.store(name="dovelet_config_schema", node=DoveletConfig)
 def main(cfg: DoveletConfig) -> None:
 
     output_dir = hydra.core.hydra_config.HydraConfig.get().runtime.output_dir
-
-    if cfg.user_config is not None:
-        print("User config found. Merging with default config.")
-        user_config = OmegaConf.load(cfg.user_config)
-        cfg = OmegaConf.merge(cfg, user_config)
 
     print(OmegaConf.to_yaml(cfg))
 
