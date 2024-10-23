@@ -12,6 +12,7 @@ if TYPE_CHECKING:
 
 import dovelet.audio_processor as ap
 from dovelet.haiopy.buffer import SignalBuffer
+from tqdm import tqdm
 
 
 @dataclass
@@ -95,20 +96,22 @@ class AuralizationEngine:
         )  # TODO: add initial vdl filler blocks
         output_buffer = SignalBuffer(block_size, output_audio)
 
-        # TODO: tqdm?
-        for input_block, output_block, block_index in zip(
-            input_buffer, output_buffer, auralization_parameters_dataset["block"]
-        ):
-            block_slice = auralization_parameters_dataset.sel(block=block_index)
+        with tqdm(total=auralization_parameters_dataset["block"].size) as pbar:
+            for input_block, output_block, block_index in zip(
+                input_buffer, output_buffer, auralization_parameters_dataset["block"]
+            ):
+                block_slice = auralization_parameters_dataset.sel(block=block_index)
 
-            for i, (pipeline, sr_pair) in enumerate(zip(auralization_pipelines, sr_pairs)):
-                sr_block_slice = block_slice.where(
-                    (block_slice.sound_source_id == sr_pair[0]) & (block_slice.sound_receiver_id == sr_pair[1]),
-                    drop=True,
-                )
-                self._update_pipeline_parameters(pipeline, sr_block_slice)
+                for i, (pipeline, sr_pair) in enumerate(zip(auralization_pipelines, sr_pairs)):
+                    sr_block_slice = block_slice.where(
+                        (block_slice.sound_source_id == sr_pair[0]) & (block_slice.sound_receiver_id == sr_pair[1]),
+                        drop=True,
+                    )
+                    self._update_pipeline_parameters(pipeline, sr_block_slice)
 
-                output_block[i, :] = pipeline.process(input_block[source_id_input_channel_map[sr_pair[0]], :])
+                    output_block[i, :] = pipeline.process(input_block[source_id_input_channel_map[sr_pair[0]], :])
+
+                pbar.update()
 
         return output_audio
 

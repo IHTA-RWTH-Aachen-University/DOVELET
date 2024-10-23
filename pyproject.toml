@@ -28,7 +28,8 @@ dependencies = [
     "numpy",
     "pyfar",
     "xarray",
-    "hydra-core"
+    "hydra-core",
+    "tqdm"
 ]
 
 [project.urls]
