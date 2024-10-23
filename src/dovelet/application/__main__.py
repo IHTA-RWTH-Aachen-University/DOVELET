@@ -1,17 +1,17 @@
-from dataclasses import dataclass, field
-
-from dovelet.auralization_engine import AuralizationEngine, AuralizationEngineConfig
+from dataclasses import dataclass
 from pathlib import Path
+
 import hydra
-from hydra.core.config_store import ConfigStore
 import pyfar as pf
 import xarray as xr
-from typing import Any
+from hydra.core.config_store import ConfigStore
 from hydra.utils import get_original_cwd
-from omegaconf import MISSING
-from omegaconf import OmegaConf
+from omegaconf import MISSING, OmegaConf
+
+from dovelet.auralization_engine import AuralizationEngine, AuralizationEngineConfig
 
 # https://github.com/facebookresearch/hydra/issues/386#issuecomment-616127618
+
 
 @dataclass
 class DoveletConfig:
@@ -23,9 +23,11 @@ class DoveletConfig:
     auralization_parameter_dataset: Path
     engine_config: AuralizationEngineConfig
 
+
 @dataclass
 class BaseConfig:
     experiment: DoveletConfig = MISSING
+
 
 cs = ConfigStore.instance()
 cs.store(name="dovelet_config_schema", node=DoveletConfig, group="experiment")
@@ -51,9 +53,7 @@ def main(cfg: BaseConfig) -> None:
         msg = f"Could not read audio file '{config.input_audio}'."
         raise ValueError(msg)
 
-    auralization_parameters_dataset = xr.open_dataset(
-        get_original_cwd() / config.auralization_parameter_dataset
-    )
+    auralization_parameters_dataset = xr.open_dataset(get_original_cwd() / config.auralization_parameter_dataset)
 
     output_audio = engine.auralize(
         input_audio=input_audio,

@@ -10,9 +10,10 @@ import pyfar as pf
 if TYPE_CHECKING:
     import xarray as xr
 
+from tqdm import tqdm
+
 import dovelet.audio_processor as ap
 from dovelet.haiopy.buffer import SignalBuffer
-from tqdm import tqdm
 
 
 @dataclass
