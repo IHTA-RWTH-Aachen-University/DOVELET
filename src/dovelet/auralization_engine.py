@@ -123,9 +123,9 @@ class AuralizationEngine:
 
             auralization_update[str(paths_id.values)] = ap.AuralizationParameters(
                 delay=float(path_slice["propagation_delay"].values),
-                gain=float(path_slice["spreading_loss"] * path_slice["diffraction_gain"]),
+                gain=float(path_slice["spreading_loss"].values * path_slice["diffraction_gain"].values),
                 filter=path_slice["air_attenuation_third_octaves"].values
-                * path_slice["object_interaction_third_octaves"],
+                * path_slice["object_interaction_third_octaves"].values,
             )
             # TODO: adapt to different filter representations
 
