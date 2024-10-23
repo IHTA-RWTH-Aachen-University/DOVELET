@@ -45,7 +45,13 @@ allow-direct-references = true
 
 [tool.hatch.envs.default]
 path = ".hatch"
-dependencies = ["coverage[toml]>=6.5", "pytest", "pytest-mock", "ruff"]
+dependencies = [
+    "coverage[toml]>=6.5",
+    "pytest",
+    "pytest-mock",
+    "ruff",
+    "pytest-resource-path",
+]
 [tool.hatch.envs.default.scripts]
 "dovelet-app" = "py src/dovelet/application/__main__.py {args}"
 test = "pytest {args:tests}"
