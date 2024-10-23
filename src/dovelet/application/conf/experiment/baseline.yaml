@@ -2,6 +2,7 @@ defaults:
   - dovelet_config_schema
   - _self_
 
+name: "baseline"
 output_audio: auralization.wav
 engine_config:
   delay_processor_type: "IHTASimoVDL"

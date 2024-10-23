@@ -15,6 +15,7 @@ from omegaconf import OmegaConf
 
 @dataclass
 class DoveletConfig:
+    name: str
     input_audio: Path
     output_audio: Path
     block_size: int
