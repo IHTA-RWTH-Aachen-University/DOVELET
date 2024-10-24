@@ -102,7 +102,7 @@ class AuralizationEngine:
             output_block = next(output_buffer)
 
             for i, (pipeline, sr_pair) in enumerate(zip(auralization_pipelines, sr_pairs)):
-                output_block[i, :] = pipeline.process(input_block[source_id_input_channel_map[sr_pair[0]], :])
+                pipeline.process(input_block[source_id_input_channel_map[sr_pair[0]], :])
 
         # TODO: tqdm?
         for input_block, output_block, block_index in zip(
