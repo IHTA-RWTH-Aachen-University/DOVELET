@@ -190,7 +190,7 @@ def test_pipeline_pass_kwargs(dummy_dataset, mocker):
 
     input_signal = pf.Signal(np.ones((1, length)), sample_rate)
 
-    engine.auralize(input_signal, dummy_dataset, block_size, sample_rate)
+    engine.auralize(input_signal, dummy_dataset, block_size, sample_rate, vdl_pre_fill_blocks=0)
 
     assert engine._config == config
 
