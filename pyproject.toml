@@ -55,6 +55,7 @@ dependencies = [
 [tool.hatch.envs.default.scripts]
 "dovelet-app" = "py src/dovelet/application/__main__.py {args}"
 test = "pytest {args:tests}"
+test_full = "pytest --runslow {args:tests}"
 test-cov = "coverage run -m pytest {args:tests}"
 cov-report = ["- coverage combine", "coverage report"]
 cov-report-html = [
