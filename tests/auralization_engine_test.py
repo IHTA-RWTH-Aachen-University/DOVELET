@@ -65,7 +65,9 @@ def test_auralization_engine_warnings_and_errors(dummy_dataset):
 
 def test_auralization_engine_auralize_calls_correct(dummy_dataset, mocker):
     block_size = 256
-    length = 4 * block_size
+    vdl_pre_fill = 2
+    output_length = 4 * block_size
+    input_length = output_length + vdl_pre_fill * block_size
     sample_rate = 44100
 
     mocker.patch("dovelet.auralization_engine.ap.Pipeline.set_parameters")
@@ -81,17 +83,17 @@ def test_auralization_engine_auralize_calls_correct(dummy_dataset, mocker):
     )
     engine = AuralizationEngine(config)
 
-    input_signal = pf.Signal(np.zeros((1, length)), sample_rate)
+    input_signal = pf.Signal(np.zeros((1, input_length)), sample_rate)
 
-    output = engine.auralize(input_signal, dummy_dataset, block_size, sample_rate)
+    output = engine.auralize(input_signal, dummy_dataset, block_size, sample_rate, vdl_pre_fill_blocks=vdl_pre_fill)
 
     assert output.cshape == (2,)
-    assert output.n_samples == length
+    assert output.n_samples == output_length
 
     ap.Pipeline.set_parameters.assert_called()
     assert ap.Pipeline.set_parameters.call_count == 8  # 4 blocks * 2 sr_pairs
     ap.Pipeline.process.assert_called()
-    assert ap.Pipeline.process.call_count == 8  # 4 blocks * 2 sr_pairs
+    assert ap.Pipeline.process.call_count == 12  # (4 blocks plus vdl_pre_fill) * 2 sr_pairs
 
 
 def test_auralization_engine_auralize(dummy_dataset, mocker):
