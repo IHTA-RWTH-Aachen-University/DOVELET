@@ -43,12 +43,20 @@ cs.store(name="base_config", node=BaseConfig)
     config_name="config",
     config_path="conf",
 )
-def main(cfg: BaseConfig) -> None:
+def hydra_main(cfg: BaseConfig) -> None:
+
     OmegaConf.to_object(cfg)
     output_dir = hydra.core.hydra_config.HydraConfig.get().runtime.output_dir  # type: ignore
 
     config = cfg.experiment
 
+    config.auralization_parameter_dataset = get_original_cwd() / config.auralization_parameter_dataset
+    config.output_audio = output_dir / config.output_audio
+
+    main(config=config, output_dir=output_dir)
+
+
+def main(config: DoveletConfig) -> None:
     engine = AuralizationEngine(config.engine_config)
 
     input_audio = pf.io.read_audio(config.input_audio)
@@ -57,7 +65,7 @@ def main(cfg: BaseConfig) -> None:
         msg = f"Could not read audio file '{config.input_audio}'."
         raise ValueError(msg)
 
-    auralization_parameters_dataset = xr.open_dataset(get_original_cwd() / config.auralization_parameter_dataset)
+    auralization_parameters_dataset = xr.open_dataset(config.auralization_parameter_dataset)
 
     output_audio = engine.auralize(
         input_audio=input_audio,
@@ -66,8 +74,8 @@ def main(cfg: BaseConfig) -> None:
         sample_rate=config.sample_rate,
     )
 
-    pf.io.write_audio(output_audio, output_dir / config.output_audio)
+    pf.io.write_audio(output_audio, config.output_audio)
 
 
 if __name__ == "__main__":
-    main()
+    hydra_main()
