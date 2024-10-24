@@ -74,7 +74,7 @@ def main(config: DoveletConfig) -> None:
         sample_rate=config.sample_rate,
     )
 
-    pf.io.write_audio(output_audio, config.output_audio)
+    pf.io.write_audio(output_audio, config.output_audio, "FLOAT")
 
 
 if __name__ == "__main__":
