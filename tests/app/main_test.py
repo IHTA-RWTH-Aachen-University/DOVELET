@@ -2,13 +2,13 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import pytest
-
-from dovelet.auralization_engine import AuralizationEngineConfig
-from dovelet.application.__main__ import main, DoveletConfig
-import pyfar as pf
-import scipy
 import numpy as np
+import pyfar as pf
+import pytest
+import scipy
+
+from dovelet.application.__main__ import DoveletConfig, main
+from dovelet.auralization_engine import AuralizationEngineConfig
 
 
 @pytest.mark.slow
@@ -40,8 +40,7 @@ def test_main_app(resource_path_root, tmp_path):
         finished_auralization.time[0, :], expected_auralization.time[0, :], mode="full"
     )
     normalization_factor = np.sqrt(
-        np.sum(finished_auralization.time[0, :] ** 2)
-        * np.sum(finished_auralization.time[0, :] ** 2)
+        np.sum(finished_auralization.time[0, :] ** 2) * np.sum(finished_auralization.time[0, :] ** 2)
     )
     correlation_normalized = correlation / normalization_factor
 
@@ -51,8 +50,6 @@ def test_main_app(resource_path_root, tmp_path):
 
     assert expected_auralization.n_samples == finished_auralization.n_samples
 
-    mse_error = np.mean(
-        (finished_auralization.time[0, :] - expected_auralization.time[0, :]) ** 2
-    )
+    mse_error = np.mean((finished_auralization.time[0, :] - expected_auralization.time[0, :]) ** 2)
 
     assert mse_error < 0.2

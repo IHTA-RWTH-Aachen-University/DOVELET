@@ -7,10 +7,10 @@ import numpy as np
 import pytest
 import xarray as xr
 
+
 def pytest_addoption(parser):
-    parser.addoption(
-        "--runslow", action="store_true", default=False, help="Run slow tests"
-    )
+    parser.addoption("--runslow", action="store_true", default=False, help="Run slow tests")
+
 
 def pytest_collection_modifyitems(config, items):
     if config.getoption("--runslow"):
