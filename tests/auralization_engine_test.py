@@ -99,12 +99,15 @@ def test_auralization_engine_auralize_calls_correct(dummy_dataset, mocker):
 def test_auralization_engine_auralize(dummy_dataset, mocker):
     block_size = 256
     length = 4 * block_size
+    input_length = length + 2 * block_size
     sample_rate = 44100
 
-    mocker.patch(
-        "dovelet.auralization_engine.ap.IHTASimoVDL.process",
-        lambda s, x: np.repeat(x, len(s.delays)).reshape((len(s.delays), -1)),
-    )
+    def vdl_process(self, x):
+        if len(self.delays) == 0:
+            return np.repeat(x, 2).reshape((2, -1))
+        return np.repeat(x, len(self.delays)).reshape((len(self.delays), -1))
+
+    mocker.patch("dovelet.auralization_engine.ap.IHTASimoVDL.process", vdl_process)
     mocker.patch(
         "dovelet.auralization_engine.ap.IHTAFilterBank.process",
         lambda s, x: x,  # noqa ARG005
@@ -121,9 +124,9 @@ def test_auralization_engine_auralize(dummy_dataset, mocker):
     )
     engine = AuralizationEngine(config)
 
-    input_signal = pf.Signal(np.ones((1, length)), sample_rate)
+    input_signal = pf.Signal(np.ones((1, input_length)), sample_rate)
 
-    output = engine.auralize(input_signal, dummy_dataset, block_size, sample_rate)
+    output = engine.auralize(input_signal, dummy_dataset, block_size, sample_rate, vdl_pre_fill_blocks=2)
 
     assert output.cshape == (2,)
     assert output.n_samples == length
