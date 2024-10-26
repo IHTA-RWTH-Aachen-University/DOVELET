@@ -46,7 +46,7 @@ class AuralizationEngine:
         block_size: int,
         sample_rate: int,
         *,
-        vdl_pre_fill_blocks: int = 10
+        vdl_pre_fill_blocks: int = 10,
         # TODO: add block skip rate from Joao
     ) -> pf.Signal:
         if input_audio.cdim > 1:
@@ -101,7 +101,7 @@ class AuralizationEngine:
             input_block = next(input_buffer)
             output_block = next(output_buffer)
 
-            for i, (pipeline, sr_pair) in enumerate(zip(auralization_pipelines, sr_pairs)):
+            for pipeline, sr_pair in zip(auralization_pipelines, sr_pairs):
                 pipeline.process(input_block[source_id_input_channel_map[sr_pair[0]], :])
 
         # TODO: tqdm?
@@ -119,7 +119,7 @@ class AuralizationEngine:
 
                 output_block[i, :] = pipeline.process(input_block[source_id_input_channel_map[sr_pair[0]], :])
 
-        output_audio.time = output_audio.time[..., vdl_pre_fill_blocks * block_size:]
+        output_audio.time = output_audio.time[..., vdl_pre_fill_blocks * block_size :]
 
         return output_audio
 
