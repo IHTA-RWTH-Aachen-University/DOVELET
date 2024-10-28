@@ -79,6 +79,7 @@ class IHTAConvolver(FilterProcessor):
         raise ValueError(msg)
 
     def _update_filter(self):
+        # TODO: test if something changed to safe on resources
         if self.filter_spec is None:
             msg = "Filter must be set before processing."
             raise ValueError(msg)
@@ -127,6 +128,7 @@ class IHTAConvolver(FilterProcessor):
 
             freqs = np.linspace(0, self.sample_rate / 2, self._max_filter_length // 2 + 1)
 
+            # TODO: use pf.dsp.InterpolateSpectrum?
             if filter_has_phase:
                 magnitude = np.abs(self.filter_spec).T
                 phase = np.unwrap(np.angle(self.filter_spec)).T
