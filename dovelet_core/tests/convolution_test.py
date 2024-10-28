@@ -42,7 +42,7 @@ def test_properties_fade_function(fade_function):
     assert convolver.filter_exchange_function == fade_function
 
 
-def test_convolution():
+def test_convolution_dirac():
     convolver = core.UPConvolution(8, 16)
     convolver.filter_exchange_function = core.UPConvolution.ExchangeFunction.SWITCH
 
@@ -56,3 +56,54 @@ def test_convolution():
     result = convolver.process(block)
 
     assert_array_almost_equal(result, block)
+
+
+def test_convolution_zero():
+    convolver = core.UPConvolution(8, 16)
+    convolver.filter_exchange_function = core.UPConvolution.ExchangeFunction.SWITCH
+
+    zero_filter = np.zeros(16)
+
+    convolver.set_impulse_response(zero_filter, False)
+
+    block = np.array([0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 0.8, 0.6], dtype=np.float32)
+
+    result = convolver.process(block)
+
+    assert_array_almost_equal(result, np.zeros(8))
+
+
+def test_convolution_zero():
+    convolver = core.UPConvolution(8, 16)
+    convolver.filter_exchange_function = core.UPConvolution.ExchangeFunction.SWITCH
+
+    filter = np.array(
+        [
+            0.0,
+            0.0,
+            1.0,
+            -0.2,
+            0.1,
+            0.2,
+            -0.1,
+            0.5,
+            0.1,
+            0.05,
+            0.1,
+            0.05,
+            0.1,
+            0.05,
+            0.1,
+            0.05,
+        ],
+        dtype=np.float32,
+    )
+
+    convolver.set_impulse_response(filter, False)
+
+    block = np.zeros(16)
+    block[0] = 1
+
+    result = convolver.process(block)
+
+    assert_array_almost_equal(result, filter[:8])
