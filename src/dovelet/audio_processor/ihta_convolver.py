@@ -54,7 +54,7 @@ class IHTAConvolver(FilterProcessor):
         if audio.ndim == 2 and audio.shape[0] == 1:  # noqa: PLR2004
             audio = audio[0]
 
-        self._update_filter
+        self._update_filter()
 
         return self.convolver.process(audio)  # type: ignore
     
