@@ -23,7 +23,7 @@ def test_convolver_constructor_errors():
 
 def test_convolver_constructor_no_errors():
     conv = IHTAConvolver(8, 44100)
-    assert conv.input_data_domain == "frequency"
+    assert conv.input_data_domain == "third_octave"
     assert conv.exchange_function == "cosine_square"
     assert conv.fading_length == 8
 
@@ -36,6 +36,10 @@ def test_convolver_constructor_no_errors():
 
     conv = IHTAConvolver(8, 44100, input_data_domain="time")
     assert conv.input_data_domain == "time"
+    conv = IHTAConvolver(8, 44100, input_data_domain="third_octave")
+    assert conv.input_data_domain == "third_octave"
+    conv = IHTAConvolver(8, 44100, input_data_domain="frequency")
+    assert conv.input_data_domain == "frequency"
 
     convolver = IHTAConvolver(8, 44100, fading_length=16)
     assert convolver.convolver.fading_length == 16
