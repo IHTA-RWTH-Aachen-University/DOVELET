@@ -9,9 +9,9 @@ def test_properties_gain():
     convolver = core.UPConvolution(8, 16)
 
     new_gain = 3.141
-    convolver.gain = new_gain
+    convolver.set_gain(new_gain, True)
 
-    assert convolver.gain == new_gain
+    assert pytest.approx(convolver.gain) == new_gain
 
 
 @pytest.mark.parametrize(

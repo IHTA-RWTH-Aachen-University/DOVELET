@@ -52,7 +52,7 @@ struct UPConvolution
 		filter->Release( );
 	}
 
-	void set_gain( float t_gain ) { m_convolution_engine.SetGain( t_gain ); }
+	void set_gain( float t_gain, bool t_force_instant ) { m_convolution_engine.SetGain( t_gain, t_force_instant ); }
 
 	float get_gain( ) const { return m_convolution_engine.GetGain( ); }
 
