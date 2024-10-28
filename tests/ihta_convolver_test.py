@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+import re
+
 import numpy as np
 import pyfar as pf
 import pytest
@@ -38,3 +40,48 @@ def test_convolver_constructor_no_errors():
     convolver = IHTAConvolver(8, 44100, fading_length=16)
     assert convolver.convolver.fading_length == 16
 
+
+def test_convolver_process_without_filter_spec():
+    convolver = IHTAConvolver(8, 44100)
+    audio = np.random.randn(8)
+
+    with pytest.raises(ValueError, match="Filter must be set before processing."):
+        convolver.process(audio)
+
+
+def test_convolver_process_with_wrong_filter_spec():
+    convolver = IHTAConvolver(8, 44100)
+    convolver.filter_spec = [1, 2, 3]
+    audio = np.random.randn(8)
+
+    with pytest.raises(
+        NotImplementedError, match="Filter representations other than numpy arrays are not supported yet."
+    ):
+        convolver.process(audio)
+
+
+def test_convolver_process_with_wrong_input_domain():
+    convolver = IHTAConvolver(8, 44100, input_data_domain="foo")  # type: ignore
+    convolver.filter_spec = np.arange(8)
+    audio = np.random.randn(8)
+
+    with pytest.raises(ValueError, match="Unknown input data domain 'foo'."):
+        convolver.process(audio)
+
+
+def test_convolver_process_with_wrong_input_third_oct():
+    convolver = IHTAConvolver(8, 44100, input_data_domain="third_octave")
+    convolver.filter_spec = np.zeros(8)
+    audio = np.random.randn(8)
+
+    with pytest.raises(ValueError, match=re.escape("Filter arrays must have shape (1, 31).")):
+        convolver.process(audio)
+
+
+def test_convolver_process_with_wrong_input_freq_domain():
+    convolver = IHTAConvolver(8, 44100, input_data_domain="frequency")
+    convolver.filter_spec = np.zeros(8)
+    audio = np.random.randn(8)
+
+    with pytest.raises(NotImplementedError, match="Frequency domain filter spec is not supported yet."):
+        convolver.process(audio)

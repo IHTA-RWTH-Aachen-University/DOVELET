@@ -21,7 +21,7 @@ class IHTAConvolver(FilterProcessor):
         exchange_function: Literal[
             "switch", "linear", "cosine_square"
         ] = "cosine_square",
-        input_data_domain: Literal["time", "frequency"] = "frequency",
+        input_data_domain: Literal["time", "frequency", "third_octave"] = "third_octave",
     ):
         super().__init__(block_size, sample_rate)
 
@@ -81,18 +81,25 @@ class IHTAConvolver(FilterProcessor):
             raise ValueError(msg)
 
         if not isinstance(self.filter_spec, np.ndarray):
-            msg = (
-                "Filter representations other than numpy arrays are not supported yet."
-            )
+            msg = "Filter representations other than numpy arrays are not supported yet."
             raise NotImplementedError(msg)
 
-        if self.filter_spec.shape == (31,):
-            self.filter_spec = np.array([self.filter_spec])
+        if self.input_data_domain == "time":
+            impulse_response = np.zeros((self.block_size, self.filter_spec.shape[1]))
 
-        if self.filter_spec.shape != (1, 31):
-            msg = "Filter arrays must have shape (1, 31)."
+            self.convolver.set_impulse_response(impulse_response=impulse_response)
+
+        elif self.input_data_domain == "frequency":
+            msg = "Frequency domain filter spec is not supported yet."
             raise NotImplementedError(msg)
+        elif self.input_data_domain == "third_octave":
+            if self.filter_spec.shape == (31,):
+                self.filter_spec = np.array([self.filter_spec])
 
-        impulse_response = np.zeros((self.block_size, self.filter_spec.shape[1]))
+            if self.filter_spec.shape != (1, 31):
+                msg = "Filter arrays must have shape (1, 31)."
+                raise ValueError(msg)
 
-        self.convolver.set_impulse_response(impulse_response=impulse_response)
+        else:
+            msg = f"Unknown input data domain '{self.input_data_domain}'."
+            raise ValueError(msg)
