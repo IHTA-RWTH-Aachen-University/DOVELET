@@ -103,7 +103,7 @@ NB_MODULE( _dovelet_core, m )
 
 	nb::class_<UPConvolution> up_conv( m, "UPConvolution" );
 
-	nb::enum_<UPConvolution::FadingFunction>( up_conv, "FadingMode" )
+	nb::enum_<UPConvolution::FadingFunction>( up_conv, "ExchangeFunction" )
 	    .value( "SWITCH", UPConvolution::FadingFunction::SWITCH )
 	    .value( "LINEAR", UPConvolution::FadingFunction::LINEAR )
 	    .value( "COSINE_SQUARE", UPConvolution::FadingFunction::COSINE_SQUARE );
