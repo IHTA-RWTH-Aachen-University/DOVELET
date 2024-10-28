@@ -91,8 +91,27 @@ class IHTAConvolver(FilterProcessor):
             self.convolver.set_impulse_response(impulse_response=self.filter_spec)
 
         elif self.input_data_domain == "frequency":
-            msg = "Frequency domain filter spec is not supported yet."
-            raise NotImplementedError(msg)
+            if not np.iscomplexobj(self.filter_spec):
+                msg = "Filter arrays must be complex-valued."
+                raise ValueError(msg)
+
+            if self.filter_spec.ndim != 1:
+                msg = "Filter arrays must be 1D."
+                raise ValueError(msg)
+
+            import warnings
+
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+
+                filter_spec = pf.Signal(
+                    data=self.filter_spec,
+                    sampling_rate=self.sample_rate,
+                    domain="freq",
+                    n_samples=None,
+                )
+
+            self.convolver.set_impulse_response(filter_spec.time[0, :])
         elif self.input_data_domain == "third_octave":
             if self.filter_spec.shape == (31,):
                 self.filter_spec = np.array([self.filter_spec])
