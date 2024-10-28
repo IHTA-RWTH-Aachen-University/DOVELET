@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+from __future__ import annotations
+
 from typing import Literal
 
 import numpy as np
@@ -18,9 +20,7 @@ class IHTAConvolver(FilterProcessor):
         *,
         max_filter_length: int = 256,
         fading_length: int | None = None,
-        exchange_function: Literal[
-            "switch", "linear", "cosine_square"
-        ] = "cosine_square",
+        exchange_function: Literal["switch", "linear", "cosine_square"] = "cosine_square",
         input_data_domain: Literal["time", "frequency", "third_octave"] = "third_octave",
     ):
         super().__init__(block_size, sample_rate)
@@ -33,15 +33,15 @@ class IHTAConvolver(FilterProcessor):
         elif exchange_function.lower() == "cosine_square":
             exchange_func = UPConvolution.ExchangeFunction.COSINE_SQUARE
         else:
-            msg = f"Invalid exchange function '{exchange_function}', must be one of 'switch', 'linear', 'cosine_square'."
+            msg = (
+                f"Invalid exchange function '{exchange_function}', must be one of 'switch', 'linear', 'cosine_square'."
+            )
             raise ValueError(msg)
 
         if fading_length is None:
             fading_length = block_size
 
-        self.convolver = UPConvolution(
-            block_size=block_size, max_filter_length=max_filter_length
-        )
+        self.convolver = UPConvolution(block_size=block_size, max_filter_length=max_filter_length)
         self.convolver.filter_exchange_function = exchange_func
         self.convolver.fading_length = fading_length
 
@@ -57,23 +57,23 @@ class IHTAConvolver(FilterProcessor):
         self._update_filter()
 
         return self.convolver.process(audio)  # type: ignore
-    
+
     @property
     def fading_length(self) -> int:
         return self.convolver.fading_length
-    
+
     @property
     def exchange_function(self) -> Literal["switch", "linear", "cosine_square"]:
         exchange_func = self.convolver.filter_exchange_function
         if exchange_func == UPConvolution.ExchangeFunction.SWITCH:
             return "switch"
-        elif exchange_func == UPConvolution.ExchangeFunction.LINEAR:
+        if exchange_func == UPConvolution.ExchangeFunction.LINEAR:
             return "linear"
-        elif exchange_func == UPConvolution.ExchangeFunction.COSINE_SQUARE:
+        if exchange_func == UPConvolution.ExchangeFunction.COSINE_SQUARE:
             return "cosine_square"
-        else:
-            msg = f"Unknown exchange function '{exchange_func}'."
-            raise ValueError(msg)
+
+        msg = f"Unknown exchange function '{exchange_func}'."
+        raise ValueError(msg)
 
     def _update_filter(self):
         if self.filter_spec is None:

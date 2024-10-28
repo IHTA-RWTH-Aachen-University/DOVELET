@@ -29,7 +29,7 @@ def test_convolver_constructor_no_errors():
 
     conv = IHTAConvolver(8, 44100, exchange_function="switch")
     assert conv.exchange_function == "switch"
-    conv = IHTAConvolver(8, 44100, exchange_function="liNEAR") # type: ignore
+    conv = IHTAConvolver(8, 44100, exchange_function="liNEAR")  # type: ignore
     assert conv.exchange_function == "linear"
     conv = IHTAConvolver(8, 44100, exchange_function="cosine_Square")  # type: ignore
     assert conv.exchange_function == "cosine_square"
