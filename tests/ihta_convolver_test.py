@@ -44,6 +44,9 @@ def test_convolver_constructor_no_errors():
     convolver = IHTAConvolver(8, 44100, fading_length=16)
     assert convolver.convolver.fading_length == 16
 
+    conv = IHTAConvolver(8, 44100, max_filter_length=16)
+    assert conv._max_filter_length == 16
+
 
 def test_convolver_process_without_filter_spec():
     convolver = IHTAConvolver(8, 44100)
