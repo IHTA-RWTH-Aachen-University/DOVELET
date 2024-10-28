@@ -85,9 +85,7 @@ class IHTAConvolver(FilterProcessor):
             raise NotImplementedError(msg)
 
         if self.input_data_domain == "time":
-            impulse_response = np.zeros((self.block_size, self.filter_spec.shape[1]))
-
-            self.convolver.set_impulse_response(impulse_response=impulse_response)
+            self.convolver.set_impulse_response(impulse_response=self.filter_spec)
 
         elif self.input_data_domain == "frequency":
             msg = "Frequency domain filter spec is not supported yet."

@@ -85,3 +85,20 @@ def test_convolver_process_with_wrong_input_freq_domain():
 
     with pytest.raises(NotImplementedError, match="Frequency domain filter spec is not supported yet."):
         convolver.process(audio)
+
+
+def test_convolver_process_impulse_response_passed_correctly(mocker):
+    convolver = IHTAConvolver(8, 44100, input_data_domain="time", max_filter_length=32)
+
+    impulse_response = np.random.randn(32)
+
+    mocker.patch("dovelet.audio_processor.ihta_convolver.UPConvolution.set_impulse_response")
+
+    convolver.filter_spec = impulse_response
+
+    audio = np.random.randn(8)
+
+    convolver.process(audio)
+
+    convolver.convolver.set_impulse_response.assert_called_once_with(impulse_response=impulse_response)
+
