@@ -7,6 +7,8 @@ from __future__ import annotations
 from typing import Literal
 
 import numpy as np
+import pyfar as pf
+from scipy.interpolate import PchipInterpolator
 
 from dovelet.audio_processor.base import FilterProcessor
 from dovelet_core import UPConvolution
@@ -46,6 +48,7 @@ class IHTAConvolver(FilterProcessor):
         self.convolver.fading_length = fading_length
 
         self.input_data_domain = input_data_domain
+        self._max_filter_length = max_filter_length
 
     def process(self, audio: np.ndarray) -> np.ndarray:
         if audio.ndim != 1 and audio.shape[0] != 1:
@@ -97,6 +100,24 @@ class IHTAConvolver(FilterProcessor):
             if self.filter_spec.shape != (1, 31):
                 msg = "Filter arrays must have shape (1, 31)."
                 raise ValueError(msg)
+
+            center_nominal, _ = pf.dsp.filter.fractional_octave_frequencies(num_fractions=3, frequency_range=(20, 20e3))  # type: ignore
+
+            center_nominal = np.insert(center_nominal, 0, 20, axis=0)  # type: ignore
+
+            interpolator = PchipInterpolator(center_nominal, self.filter_spec.T, extrapolate=True)
+
+            freqs = np.linspace(0, self.sample_rate / 2, self._max_filter_length // 2 + 1)
+
+            filter_spec = pf.Signal(
+                data=interpolator(freqs).T,
+                sampling_rate=self.sample_rate,
+                domain="freq",
+                n_samples=self._max_filter_length,
+            )
+            filter_spec = pf.dsp.minimum_phase(filter_spec, truncate=False)
+
+            self.convolver.set_impulse_response(filter_spec.time[0, :])
 
         else:
             msg = f"Unknown input data domain '{self.input_data_domain}'."
