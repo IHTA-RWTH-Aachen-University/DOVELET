@@ -198,3 +198,10 @@ def test_convolver_process_third_oct_passed_correctly(mocker, plt):
     assert correlation_max_measurement > 0.99
     assert_allclose(np.abs(actual.freq[0, :]), np.abs(lowpass.freq[0, :]), atol=0.25)
     assert_allclose(np.abs(measurement.freq[0, :]), np.abs(lowpass.freq[0, :]), atol=0.25)
+
+    # test for mean squared error
+    mse_call = np.mean((np.abs(actual.freq[0, :]) - np.abs(lowpass.freq[0, :])) ** 2)
+    mse_measurement = np.mean((np.abs(measurement.freq[0, :]) - np.abs(lowpass.freq[0, :])) ** 2)
+
+    assert mse_call < 1e-3
+    assert mse_measurement < 1e-3
