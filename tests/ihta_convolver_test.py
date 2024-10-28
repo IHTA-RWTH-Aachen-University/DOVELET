@@ -7,10 +7,10 @@ import re
 import numpy as np
 import pyfar as pf
 import pytest
+import scipy
 from numpy.testing import assert_allclose
 
 from dovelet.audio_processor.ihta_convolver import IHTAConvolver
-from dovelet.haiopy.buffer import SignalBuffer
 
 
 def test_convolver_constructor_errors():
@@ -106,3 +106,90 @@ def test_convolver_process_impulse_response_passed_correctly(mocker):
 
     convolver.convolver.set_impulse_response.assert_called_once_with(impulse_response=impulse_response)
 
+
+def test_convolver_process_third_oct_passed_correctly(mocker, plt):
+    # settings
+    plt.saveas = "third_oct_passed_correctly.png"
+    filter_length = 128
+
+    # setup convolver
+    convolver = IHTAConvolver(8, 44100, input_data_domain="third_octave", max_filter_length=filter_length)
+    mocker.patch(
+        "dovelet.audio_processor.ihta_convolver.UPConvolution.set_impulse_response",
+        wraps=convolver.convolver.set_impulse_response,
+    )
+
+    # setup lowpass filter, this is the desired result
+    impulse = pf.signals.impulse(filter_length)
+    lowpass: pf.Signal = pf.dsp.filter.butterworth(impulse, 10, 1.5e3, btype="lowpass")  # type: ignore
+
+    # prepare and set the filter spec for the convolver
+    center_nominal, _ = pf.dsp.filter.fractional_octave_frequencies(num_fractions=3, frequency_range=(20, 20e3))  # type: ignore
+    center_nominal = np.insert(center_nominal, 0, 20, axis=0)  # type: ignore
+    indices = lowpass.find_nearest_frequency(center_nominal)
+    magnitude = np.abs(lowpass.freq[0, indices])
+    convolver.filter_spec = magnitude
+
+    # process the convolver with an impulse
+    result_audio = np.zeros(filter_length)
+    audio = np.zeros(8)
+    audio[0] = 1
+
+    for i in range(filter_length // 8):
+        if i == 1:
+            audio[0] = 0
+        result_audio[i * 8 : (i + 1) * 8] = convolver.process(audio)
+
+    # check if the impulse response was passed correctly
+    convolver.convolver.set_impulse_response.assert_called()
+
+    call_argument = convolver.convolver.set_impulse_response.call_args_list[0][0][0]
+    assert call_argument.shape == (filter_length,)
+
+    actual = pf.Signal(data=call_argument, sampling_rate=44100, domain="time", n_samples=filter_length)
+    measurement = pf.Signal(data=result_audio, sampling_rate=44100, domain="time", n_samples=filter_length)
+
+    # Calculate correlation for actual and lowpass
+    correlation = scipy.signal.correlate(actual.time[0, :], lowpass.time[0, :], mode="full")
+    normalization_factor = np.sqrt(np.sum(actual.time[0, :] ** 2) * np.sum(lowpass.time[0, :] ** 2))
+    correlation_normalized = correlation / normalization_factor
+
+    correlation_max = np.max(np.abs(correlation_normalized))
+
+    # Calculate correlation for measurement and lowpass
+    correlation_measurement = scipy.signal.correlate(measurement.time[0, :], lowpass.time[0, :], mode="full")
+    normalization_factor_measurement = np.sqrt(np.sum(measurement.time[0, :] ** 2) * np.sum(lowpass.time[0, :] ** 2))
+    correlation_normalized_measurement = correlation_measurement / normalization_factor_measurement
+
+    correlation_max_measurement = np.max(np.abs(correlation_normalized_measurement))
+
+    fig, ax = plt.subplots(1, 3)
+    fig.set_size_inches(20, 8)
+
+    ax[0].plot(lowpass.time[0, :], label="desired")
+    ax[0].plot(actual.time[0, :], label="actual")
+    ax[0].plot(measurement.time[0, :], label="measurement")
+    ax[0].legend()
+    ax[0].grid()
+    ax[0].set_xlabel("Sample [1]")
+    ax[0].set_ylabel("Amplitude [1]")
+
+    ax[1].plot(20 * np.log(np.abs(lowpass.freq[0, :])), label="desired")
+    ax[1].plot(20 * np.log(np.abs(actual.freq[0, :])), label="actual")
+    ax[1].plot(20 * np.log(np.abs(measurement.freq[0, :])), label="measurement")
+    ax[1].legend()
+    ax[1].grid()
+    ax[1].set_xscale("log")
+    ax[1].set_xlabel("Frequency [Hz]")
+    ax[1].set_ylabel("Amplitude [dB re 1]")
+
+    ax[2].plot(np.arange(-actual.n_samples + 1, lowpass.n_samples), correlation_normalized)
+    ax[2].plot(np.arange(-actual.n_samples + 1, lowpass.n_samples), correlation_normalized_measurement)
+    ax[2].grid()
+    ax[2].set_xlabel("Sample [1]")
+    ax[2].set_ylabel("Correlation [1]")
+
+    assert correlation_max > 0.99
+    assert correlation_max_measurement > 0.99
+    assert_allclose(np.abs(actual.freq[0, :]), np.abs(lowpass.freq[0, :]), atol=0.25)
+    assert_allclose(np.abs(measurement.freq[0, :]), np.abs(lowpass.freq[0, :]), atol=0.25)
