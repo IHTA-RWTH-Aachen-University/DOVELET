@@ -82,7 +82,7 @@ def test_convolver_process_with_wrong_input_third_oct():
         convolver.process(audio)
 
 
-def test_convolver_process_with_wrong_input_freq_domain():
+def test_convolver_process_with_input_freq_domain():
     convolver = IHTAConvolver(8, 44100, input_data_domain="frequency")
     convolver.filter_spec = np.zeros(8)
     audio = np.random.randn(8)
