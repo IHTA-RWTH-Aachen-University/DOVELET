@@ -62,7 +62,8 @@ def test_convolver_process_with_wrong_filter_spec():
     audio = np.random.randn(8)
 
     with pytest.raises(
-        NotImplementedError, match="Filter representations other than numpy arrays are not supported yet."
+        NotImplementedError,
+        match="Filter representations other than numpy arrays are not supported yet.",
     ):
         convolver.process(audio)
 
