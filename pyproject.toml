@@ -43,7 +43,7 @@ allow-direct-references = true
 
 [tool.hatch.envs.default]
 path = ".hatch"
-dependencies = ["coverage[toml]>=6.5", "pytest", "pytest-mock", "ruff"]
+dependencies = ["coverage[toml]>=6.5", "pytest", "pytest-mock", "ruff", "pytest-plt"]
 [tool.hatch.envs.default.scripts]
 test = "pytest {args:tests}"
 test-cov = "coverage run -m pytest {args:tests}"
