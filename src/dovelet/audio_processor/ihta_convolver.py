@@ -101,21 +101,37 @@ class IHTAConvolver(FilterProcessor):
                 msg = "Filter arrays must have shape (1, 31)."
                 raise ValueError(msg)
 
+            filter_has_phase = np.iscomplexobj(self.filter_spec)
+
             center_nominal, _ = pf.dsp.filter.fractional_octave_frequencies(num_fractions=3, frequency_range=(20, 20e3))  # type: ignore
-
             center_nominal = np.insert(center_nominal, 0, 20, axis=0)  # type: ignore
-
-            interpolator = PchipInterpolator(center_nominal, self.filter_spec.T, extrapolate=True)
 
             freqs = np.linspace(0, self.sample_rate / 2, self._max_filter_length // 2 + 1)
 
-            filter_spec = pf.Signal(
-                data=interpolator(freqs).T,
-                sampling_rate=self.sample_rate,
-                domain="freq",
-                n_samples=self._max_filter_length,
-            )
-            filter_spec = pf.dsp.minimum_phase(filter_spec, truncate=False)
+            if filter_has_phase:
+                magnitude = np.abs(self.filter_spec).T
+                phase = np.unwrap(np.angle(self.filter_spec)).T
+
+                magnitude_interpolator = PchipInterpolator(center_nominal, magnitude, extrapolate=True)
+                phase_interpolator = PchipInterpolator(center_nominal, phase, extrapolate=True)
+
+                filter_spec = pf.Signal(
+                    data=magnitude_interpolator(freqs).T * np.exp(1j * phase_interpolator(freqs).T),
+                    sampling_rate=self.sample_rate,
+                    domain="freq",
+                    n_samples=self._max_filter_length,
+                )
+            else:
+                interpolator = PchipInterpolator(center_nominal, self.filter_spec.T, extrapolate=True)
+
+                filter_spec = pf.Signal(
+                    data=interpolator(freqs).T,
+                    sampling_rate=self.sample_rate,
+                    domain="freq",
+                    n_samples=self._max_filter_length,
+                )
+
+                filter_spec = pf.dsp.minimum_phase(filter_spec, truncate=False)
 
             self.convolver.set_impulse_response(filter_spec.time[0, :])
 
