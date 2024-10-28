@@ -187,11 +187,12 @@ def test_convolver_process_third_oct_passed_correctly(mocker, plt):
     ax[1].set_xlabel("Frequency [Hz]")
     ax[1].set_ylabel("Amplitude [dB re 1]")
 
-    ax[2].plot(np.arange(-actual.n_samples + 1, lowpass.n_samples), correlation_normalized)
-    ax[2].plot(np.arange(-actual.n_samples + 1, lowpass.n_samples), correlation_normalized_measurement)
+    ax[2].plot(np.arange(-actual.n_samples + 1, lowpass.n_samples), correlation_normalized, label="actual vs desired")
+    ax[2].plot(np.arange(-actual.n_samples + 1, lowpass.n_samples), correlation_normalized_measurement, label="measurement vs desired")
     ax[2].grid()
     ax[2].set_xlabel("Sample [1]")
     ax[2].set_ylabel("Correlation [1]")
+    ax[2].legend()
 
     assert correlation_max > 0.99
     assert correlation_max_measurement > 0.99
