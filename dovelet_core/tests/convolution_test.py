@@ -73,11 +73,11 @@ def test_convolution_zero():
     assert_array_almost_equal(result, np.zeros(8))
 
 
-def test_convolution_zero():
+def test_convolution_impulse_measurement():
     convolver = core.UPConvolution(8, 16)
     convolver.filter_exchange_function = core.UPConvolution.ExchangeFunction.SWITCH
 
-    filter = np.array(
+    impulse_response = np.array(
         [
             0.0,
             0.0,
@@ -99,11 +99,11 @@ def test_convolution_zero():
         dtype=np.float32,
     )
 
-    convolver.set_impulse_response(filter, False)
+    convolver.set_impulse_response(impulse_response, False)
 
     block = np.zeros(16)
     block[0] = 1
 
     result = convolver.process(block)
 
-    assert_array_almost_equal(result, filter[:8])
+    assert_array_almost_equal(result, impulse_response[:8])

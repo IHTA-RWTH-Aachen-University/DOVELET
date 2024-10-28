@@ -9,9 +9,9 @@ from dovelet_core._dovelet_core import (
     MagnitudeFilterBank,
     StatefulSmoothedGain,
     ThirdOctFilterBankRealization,
+    UPConvolution,
     VDLAlgorithm,
     fading_function,
-    UPConvolution,
 )
 
 __all__ = [
