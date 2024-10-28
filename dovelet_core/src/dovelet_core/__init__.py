@@ -11,6 +11,7 @@ from dovelet_core._dovelet_core import (
     ThirdOctFilterBankRealization,
     VDLAlgorithm,
     fading_function,
+    UPConvolution,
 )
 
 __all__ = [
@@ -22,4 +23,5 @@ __all__ = [
     "ThirdOctFilterBankRealization",
     "MagnitudeFilterBank",
     "StatefulSmoothedGain",
+    "UPConvolution",
 ]
