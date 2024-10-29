@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import argparse
+import json
 from pathlib import Path
 
 import numpy as np
@@ -28,7 +29,18 @@ def read_prop_parameters(auralization_path: Path) -> xr.Dataset:
     prop_params_vector: list[xr.DataArray] = []
 
     for json_file in json_files:
-        df = pd.read_json(json_file)
+        with open(json_file) as f:
+            data = json.load(f)
+
+        if "freq_vec" in data:
+            freq_vector = np.array(data["freq_vec"])
+            data.pop("freq_vec")
+        else:
+            freq_vector: np.array = pf.dsp.filter.fractional_octave_frequencies(num_fractions=3)[0]  # type: ignore
+            freq_vector = np.append(20, freq_vector)
+
+        df = pd.DataFrame(data)
+
         df.drop(columns=["sound_receiver_id", "sound_source_id"], inplace=True)
         df.index.name = "propagation_parameter"
 
@@ -54,12 +66,12 @@ def read_prop_parameters(auralization_path: Path) -> xr.Dataset:
             [
                 "air_attenuation_third_octaves",
                 "object_interaction_third_octaves",
+                "object_interaction_third_octaves_phase",
             ]
         ]
 
-        num_third_oct_bands = 31
         third_oct_raw_values = df_third_oct.to_numpy()
-        third_oct_result_shape = (*third_oct_raw_values.shape, num_third_oct_bands)
+        third_oct_result_shape = (*third_oct_raw_values.shape, freq_vector.size)
 
         result_array = np.full(third_oct_result_shape, dtype=float, fill_value=np.nan)
 
@@ -69,15 +81,12 @@ def read_prop_parameters(auralization_path: Path) -> xr.Dataset:
                 arr = np.array(octave_values)
                 result_array[i, j, : arr.size] = arr
 
-        third_octave_freqs: np.array = pf.dsp.filter.fractional_octave_frequencies(num_fractions=3)[0]  # type: ignore
-        third_octave_freqs = np.append(20, third_octave_freqs)
-
         da_third_oct = xr.DataArray(
             result_array,
             coords=[
                 df_third_oct.index.values,
                 df_third_oct.columns.values,
-                third_octave_freqs,
+                freq_vector,
             ],  # type: ignore
             dims=["paths", "propagation_parameter", "frequency"],
         )
@@ -120,7 +129,15 @@ def read_prop_parameters(auralization_path: Path) -> xr.Dataset:
     ds_third_oct = xr.concat(prop_params_third_oct, dim="block").to_dataset(dim="propagation_parameter")
     ds_vector = xr.concat(prop_params_vector, dim="block").to_dataset(dim="propagation_parameter")
 
-    return xr.merge([ds_single_value, ds_third_oct, ds_vector])
+    ds = xr.merge([ds_single_value, ds_third_oct, ds_vector])
+
+    return ds.rename(
+        {
+            "air_attenuation_third_octaves": "air_attenuation",
+            "object_interaction_third_octaves": "object_interaction",
+            "object_interaction_third_octaves_phase": "object_interaction_phase",
+        }
+    )
 
 
 def json2nc(auralization_path: Path, output_path: Path) -> None:
@@ -130,8 +147,10 @@ def json2nc(auralization_path: Path, output_path: Path) -> None:
 
 def main():
     parser = argparse.ArgumentParser(description="Convert JSON auralization update files to a NetCDF form.")
-    parser.add_argument("-i", "--input", type=Path, help="Path to the directory containing the JSON files.", required=True)
-    parser.add_argument("-o", "--output",type=Path, help="Output NetCDF file.", default="propagation_parameters.nc")
+    parser.add_argument(
+        "-i", "--input", type=Path, help="Path to the directory containing the JSON files.", required=True
+    )
+    parser.add_argument("-o", "--output", type=Path, help="Output NetCDF file.", default="propagation_parameters.nc")
     parser.add_argument("-f", "--force", action="store_true", help="Overwrite the output file if it exists.")
     args = parser.parse_args()
 
@@ -141,6 +160,9 @@ def main():
 
     if args.output.suffix != ".nc":
         args.output = args.output.with_suffix(".nc")
+
+    if not args.output.parent.exists():
+        args.output.parent.mkdir(parents=True)
 
     if not args.input.is_dir():
         msg = f"Input must be a directory, not a file: {args.input}"
