@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import warnings
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -24,6 +24,14 @@ class AuralizationEngineConfig:
     delay_processor_kwargs: dict[str, Any] | None = None
     filter_processor_kwargs: dict[str, Any] | None = None
     gain_processor_kwargs: dict[str, Any] | None = None
+
+    dataset_variable_mapping: dict[str, list[str]] = field(
+        default_factory=lambda: {
+            "air_attenuation": ["air_attenuation_third_octaves"],
+            "object_interaction": ["object_interaction_third_octaves"],
+            "object_interaction_phase": ["object_interaction_third_octaves_phase"],
+        }
+    )
 
 
 class AuralizationEngine:
@@ -56,9 +64,9 @@ class AuralizationEngine:
             warnings.warn(msg, stacklevel=2)
             input_audio = input_audio.reshape(-1)
 
-        source_ids = np.unique(auralization_parameters_dataset["sound_source_id"])
+        source_ids = np.unique(self._access_dataset_variable(auralization_parameters_dataset, "sound_source_id"))
         source_ids = source_ids[~np.isnan(source_ids)]
-        receiver_ids = np.unique(auralization_parameters_dataset["sound_receiver_id"])
+        receiver_ids = np.unique(self._access_dataset_variable(auralization_parameters_dataset, "sound_receiver_id"))
         receiver_ids = receiver_ids[~np.isnan(receiver_ids)]
 
         if len(source_ids) != input_audio.cshape[0]:
@@ -142,3 +150,15 @@ class AuralizationEngine:
             # TODO: adapt to different filter representations
 
         pipeline.set_parameters(auralization_update)
+
+    def _access_dataset_variable(self, dataset: xr.Dataset, variable_name: str) -> xr.DataArray:
+        if variable_name in dataset:
+            return dataset[variable_name]
+
+        if self._config.dataset_variable_mapping:
+            for key, value in self._config.dataset_variable_mapping.items():
+                if variable_name in value:
+                    return dataset[key]
+
+        msg = f"Variable '{variable_name}' not found in dataset. Consider using `dataset_variable_mapping`."
+        raise ValueError(msg)

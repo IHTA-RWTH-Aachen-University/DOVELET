@@ -206,3 +206,36 @@ def test_pipeline_pass_kwargs(dummy_dataset, mocker):
     ap.IHTASimoVDL.__init__.assert_called_with(mocker.ANY, block_size, sample_rate=sample_rate, algorithm="sinc")
     ap.IHTAFilterBank.__init__.assert_called_with(mocker.ANY, block_size, sample_rate, filter_realization="FIR")
     ap.IHTAStatefulSmoothedGain.__init__.assert_called_with(mocker.ANY, block_size, fading_mode="linear")
+
+
+def test_dataset_access_with_mapping(dummy_dataset):
+    dummy_dataset = dummy_dataset.rename({"sound_source_id": "FOO", "sound_receiver_id": "BAR"})
+
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+    )
+    engine = AuralizationEngine(config)
+
+    with pytest.raises(
+        ValueError, match="Variable 'sound_source_id' not found in dataset. Consider using `dataset_variable_mapping`."
+    ):
+        engine._access_dataset_variable(dummy_dataset, "sound_source_id")
+
+    sample_rate = 44100
+    block_size = 256
+    input_signal = pf.Signal(np.ones((1, block_size)), sample_rate)
+
+    with pytest.raises(
+        ValueError, match="Variable 'sound_source_id' not found in dataset. Consider using `dataset_variable_mapping`."
+    ):
+        engine.auralize(input_signal, dummy_dataset, block_size, sample_rate)
+
+    engine._config.dataset_variable_mapping["FOO"] = ["sound_source_id"]
+
+    da = engine._access_dataset_variable(dummy_dataset, "sound_source_id")
+    assert da.equals(dummy_dataset["FOO"])
+
+    da = engine._access_dataset_variable(dummy_dataset, "FOO")
+    assert da.equals(dummy_dataset["FOO"])
