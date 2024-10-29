@@ -12,7 +12,8 @@ from dovelet.auralization_engine import AuralizationEngineConfig
 
 
 @pytest.mark.slow
-def test_main_app(resource_path_root, tmp_path):
+def test_main_app(resource_path_root, tmp_path, plt):
+    plt.saveas = "main_app_test_scene_aura.png"
     engine_config = AuralizationEngineConfig(
         delay_processor_type="IHTASimoVDL",
         filter_processor_type="IHTAFilterBank",
@@ -46,10 +47,40 @@ def test_main_app(resource_path_root, tmp_path):
 
     correlation_max = np.max(np.abs(correlation_normalized))
 
+    squared_error = (finished_auralization.time[0, :] - expected_auralization.time[0, :]) ** 2
+
+    fig, ax = plt.subplots(4, 1)
+    fig.set_size_inches(8, 8)
+
+    ax[0].plot(expected_auralization.time[0, :], label="Expected")
+    ax[0].plot(finished_auralization.time[0, :], label="Finished")
+    ax[0].legend()
+    ax[0].grid()
+    ax[0].set_xlabel("Sample [1]")
+    ax[0].set_ylabel("Amplitude [1]")
+
+    zoom_range = range(45500, 48000)
+    ax[1].plot(zoom_range, expected_auralization.time[0, zoom_range], label="Expected")
+    ax[1].plot(zoom_range, finished_auralization.time[0, zoom_range], label="Finished")
+    ax[1].legend()
+    ax[1].grid()
+    ax[1].set_xlabel("Sample [1]")
+    ax[1].set_ylabel("Amplitude [1]")
+
+    ax[2].plot(np.arange(-expected_auralization.n_samples + 1, finished_auralization.n_samples), correlation_normalized, label="Correlation")
+    ax[2].grid()
+    ax[2].set_xlabel("Sample [1]")
+    ax[2].set_ylabel("Correlation [1]")
+
+    ax[3].plot(squared_error)
+    ax[3].grid()
+    ax[3].set_xlabel("Sample [1]")
+    ax[3].set_ylabel("Squared Error [1]")
+
     assert correlation_max > 0.95
 
     assert expected_auralization.n_samples == finished_auralization.n_samples
 
-    mse_error = np.mean((finished_auralization.time[0, :] - expected_auralization.time[0, :]) ** 2)
+    mse_error = np.mean(squared_error)
 
     assert mse_error < 0.2
