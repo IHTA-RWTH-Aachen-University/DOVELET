@@ -82,7 +82,7 @@ def test_main_app(resource_path_root, tmp_path, plt):
     ax[3].set_xlabel("Sample [1]")
     ax[3].set_ylabel("Squared Error [1]")
 
-    assert correlation_max > 0.95
+    assert correlation_max > 0.99
 
     assert expected_auralization.n_samples == finished_auralization.n_samples
 
