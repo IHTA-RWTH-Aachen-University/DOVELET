@@ -12,12 +12,19 @@ from dovelet.auralization_engine import AuralizationEngineConfig
 
 
 @pytest.mark.slow
-def test_main_app(resource_path_root, tmp_path, plt):
-    plt.saveas = "main_app_test_scene_aura.png"
+@pytest.mark.parametrize(
+    ("filter_impl", "correlation_test", "mse_test", "block_size_factor_test"),
+    [
+        ("IHTAFilterBank", 0.99, 0.5e-3, 1),
+        ("IHTAConvolver", 0.9, 1e-2, 2),
+    ],
+)
+def test_main_app(resource_path_root, tmp_path, plt, filter_impl, correlation_test, mse_test, block_size_factor_test):
+    plt.saveas = f"main_app_test_scene_aura_{filter_impl}.png"
     block_size = 256
     engine_config = AuralizationEngineConfig(
         delay_processor_type="IHTASimoVDL",
-        filter_processor_type="IHTAFilterBank",
+        filter_processor_type=filter_impl,
         gain_processor_type="IHTAStatefulSmoothedGain",
     )
     dovelet_config = DoveletConfig(
@@ -83,12 +90,12 @@ def test_main_app(resource_path_root, tmp_path, plt):
     ax[3].set_xlabel("Sample [1]")
     ax[3].set_ylabel("Squared Error [1]")
 
-    assert correlation_max > 0.99
+    assert correlation_max > correlation_test
 
     assert expected_auralization.n_samples == finished_auralization.n_samples
 
-    assert block_size > np.abs(correlation_max_index)
+    assert block_size_factor_test * block_size > np.abs(correlation_max_index)
 
     mse_error = np.mean(squared_error)
 
-    assert mse_error < 0.5e-3
+    assert mse_error < mse_test
