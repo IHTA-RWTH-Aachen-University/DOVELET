@@ -232,7 +232,7 @@ def test_dataset_access_with_mapping(dummy_dataset):
     ):
         engine.auralize(input_signal, dummy_dataset, block_size, sample_rate)
 
-    engine._config.dataset_variable_mapping["FOO"] = ["sound_source_id"]
+    engine._config.dataset_variable_mapping["sound_source_id"] = ["FOO"]
 
     da = engine._access_dataset_variable(dummy_dataset, "sound_source_id")
     assert da.equals(dummy_dataset["FOO"])
@@ -248,7 +248,7 @@ def test_dataset_variable_check_with_mapping(dummy_dataset):
         delay_processor_type="IHTASimoVDL",
         filter_processor_type="IHTAFilterBank",
         gain_processor_type="IHTAStatefulSmoothedGain",
-        dataset_variable_mapping={"BAR": ["sound_receiver_id"]},
+        dataset_variable_mapping={"sound_receiver_id": ["BAR"]},
     )
     engine = AuralizationEngine(config)
 

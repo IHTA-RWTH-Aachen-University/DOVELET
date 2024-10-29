@@ -156,8 +156,9 @@ class AuralizationEngine:
             return dataset[variable_name]
 
         if self._config.dataset_variable_mapping:
-            for key, value in self._config.dataset_variable_mapping.items():
-                if variable_name in value:
+            mapping =  self._config.dataset_variable_mapping.get(variable_name, [])
+            for key in mapping:
+                if key in dataset:
                     return dataset[key]
 
         msg = f"Variable '{variable_name}' not found in dataset. Consider using `dataset_variable_mapping`."
@@ -168,8 +169,9 @@ class AuralizationEngine:
             return True
 
         if self._config.dataset_variable_mapping:
-            for key, value in self._config.dataset_variable_mapping.items():
-                if variable_name in value and key in dataset:
+            mapping =  self._config.dataset_variable_mapping.get(variable_name, [])
+            for key in mapping:
+                if key in dataset:
                     return True
 
         return False
