@@ -52,7 +52,7 @@ def hydra_main(cfg: BaseConfig) -> None:
     config.auralization_parameter_dataset = get_original_cwd() / config.auralization_parameter_dataset
     config.output_audio = output_dir / config.output_audio
 
-    main(config=config, output_dir=output_dir)
+    main(config=config)
 
 
 def main(config: DoveletConfig) -> None:
