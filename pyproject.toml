@@ -51,6 +51,7 @@ dependencies = [
     "pytest-mock",
     "ruff",
     "pytest-resource-path",
+    "pytest-plt",
 ]
 [tool.hatch.envs.default.scripts]
 "dovelet-app" = "py src/dovelet/application/__main__.py {args}"

@@ -4,3 +4,4 @@ dovelet_core/.hatch/*
 .vscode/*
 .coverage
 outputs/*
+plots/*

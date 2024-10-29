@@ -55,8 +55,6 @@ struct MagnitudeFilterBank
 		auto output = new float[m_block_size];
 		m_filter_bank->Process( input.data( ), output );
 
-		std::this_thread::sleep_for( std::chrono::milliseconds( 10 ) );
-
 		nb::capsule owner( output, []( void *p ) noexcept { delete[](float *)p; } );
 
 		return nb::ndarray<float, nb::ndim<1>, nb::device::cpu, nb::numpy>( output, { static_cast<size_t>( m_block_size ) }, owner );
@@ -70,8 +68,6 @@ struct MagnitudeFilterBank
 		gains.SetMagnitudes( magnitudes_vec );
 
 		m_filter_bank->SetMagnitudes( gains, smooth_changeover );
-
-		std::this_thread::sleep_for( std::chrono::milliseconds( 10 ) );
 	}
 };
 
