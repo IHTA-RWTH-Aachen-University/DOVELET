@@ -86,6 +86,22 @@ def test_convolver_process_with_wrong_input_third_oct():
         convolver.process(audio)
 
 
+def test_convolver_process_input_channel_errors():
+    convolver = IHTAConvolver(8, 44100, max_filter_length=8, input_data_domain="time")
+    convolver.filter_spec = np.zeros(8)
+
+    audio = np.random.randn(8, 2)
+
+    with pytest.raises(ValueError, match="Audio input must have exactly one channel."):
+        convolver.process(audio)
+
+    audio = np.random.randn(1, 8)
+
+    output = convolver.process(audio)
+
+    assert_allclose(output, np.zeros(8))
+
+
 def test_convolver_process_with_input_freq_domain():
     convolver = IHTAConvolver(8, 44100, input_data_domain="frequency")
     convolver.filter_spec = np.zeros(8)
