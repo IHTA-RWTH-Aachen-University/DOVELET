@@ -61,7 +61,7 @@ test-cov = "coverage run -m pytest {args:tests}"
 cov-report = ["- coverage combine", "coverage report"]
 cov-report-html = [
     "- coverage combine",
-    "coverage html -d {args:cov-report-html}",
+    "coverage html -d cov-report-html",
 ]
 cov = ["test-cov", "cov-report"]
 cov-html = ["test-cov", "cov-report-html"]
