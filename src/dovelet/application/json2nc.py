@@ -132,6 +132,7 @@ def main():
     parser = argparse.ArgumentParser(description="Convert JSON auralization update files to a NetCDF form.")
     parser.add_argument("-i", "--input", type=Path, help="Path to the directory containing the JSON files.", required=True)
     parser.add_argument("-o", "--output",type=Path, help="Output NetCDF file.", default="propagation_parameters.nc")
+    parser.add_argument("-f", "--force", action="store_true", help="Overwrite the output file if it exists.")
     args = parser.parse_args()
 
     if args.output.is_dir():
@@ -144,6 +145,10 @@ def main():
     if not args.input.is_dir():
         msg = f"Input must be a directory, not a file: {args.input}"
         raise ValueError(msg)
+
+    if args.output.exists() and not args.force:
+        msg = f"Output file already exists: {args.output}. Use -f to overwrite."
+        raise FileExistsError(msg)
 
     json2nc(args.input, args.output)
 
