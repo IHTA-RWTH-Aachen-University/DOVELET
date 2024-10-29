@@ -2,13 +2,13 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+import argparse
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pyfar as pf
 import xarray as xr
-import argparse
 
 
 def read_prop_parameters(auralization_path: Path) -> xr.Dataset:
@@ -120,9 +120,7 @@ def read_prop_parameters(auralization_path: Path) -> xr.Dataset:
     ds_third_oct = xr.concat(prop_params_third_oct, dim="block").to_dataset(dim="propagation_parameter")
     ds_vector = xr.concat(prop_params_vector, dim="block").to_dataset(dim="propagation_parameter")
 
-    ds = xr.merge([ds_single_value, ds_third_oct, ds_vector])
-
-    return ds
+    return xr.merge([ds_single_value, ds_third_oct, ds_vector])
 
 
 def json2nc(auralization_path: Path, output_path: Path) -> None:
