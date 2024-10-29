@@ -28,6 +28,7 @@ def test_main_app(resource_path_root, tmp_path, plt):
         sample_rate=44100,
         auralization_parameter_dataset=resource_path_root / "pynamic_test_scene.nc",
         engine_config=engine_config,
+        vdl_pre_fill_blocks=10,
     )
 
     main(dovelet_config)

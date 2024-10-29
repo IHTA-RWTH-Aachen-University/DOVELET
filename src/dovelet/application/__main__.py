@@ -26,6 +26,7 @@ class DoveletConfig:
     sample_rate: int
     auralization_parameter_dataset: Path
     engine_config: AuralizationEngineConfig
+    vdl_pre_fill_blocks: int
 
 
 @dataclass
@@ -71,6 +72,7 @@ def main(config: DoveletConfig) -> None:
         auralization_parameters_dataset=auralization_parameters_dataset,
         block_size=config.block_size,
         sample_rate=config.sample_rate,
+        vdl_pre_fill_blocks=config.vdl_pre_fill_blocks,
     )
 
     pf.io.write_audio(output_audio, config.output_audio, "FLOAT")
