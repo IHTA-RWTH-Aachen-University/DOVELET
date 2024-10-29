@@ -12,8 +12,24 @@ Furthermore, this allows for quicker iterations and more flexibility as other Py
 
 ## Running an auralization
 
-```
+```bash
 hatch run dovelet-app +experiment=override
+```
+
+## Running the tests
+
+The included test suite has some options to tailor the tests.
+The following options exist:
+
+- **`--runslow`**: This will also run tests that are marked as slow.
+- **`--plots`**: This will generate plots from the tests.
+
+For `--runslow`, the hatch script `test_full` can be used.
+
+Otherwise, the aruments can be passed to the `hatch` command as follows:
+
+```bash
+hatch run test --runslow --plots
 ```
 
 [^1]: [Dovelet: A small or immature dove.](https://www.merriam-webster.com/dictionary/dovelet)
