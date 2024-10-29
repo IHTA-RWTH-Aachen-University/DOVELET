@@ -90,4 +90,4 @@ def test_main_app(resource_path_root, tmp_path, plt):
 
     mse_error = np.mean(squared_error)
 
-    assert mse_error < 0.2
+    assert mse_error < 0.5e-3
