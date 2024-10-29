@@ -80,7 +80,11 @@ def test_main_app(resource_path_root, tmp_path, plt, filter_impl, correlation_te
     ax[1].set_xlabel("Sample [1]")
     ax[1].set_ylabel("Amplitude [1]")
 
-    ax[2].plot(np.arange(-expected_auralization.n_samples + 1, finished_auralization.n_samples), correlation_normalized, label="Correlation")
+    ax[2].plot(
+        np.arange(-expected_auralization.n_samples + 1, finished_auralization.n_samples),
+        correlation_normalized,
+        label="Correlation",
+    )
     ax[2].grid()
     ax[2].set_xlabel("Sample [1]")
     ax[2].set_ylabel("Correlation [1]")
