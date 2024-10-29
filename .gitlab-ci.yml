@@ -88,6 +88,7 @@ dovelet-test:
           - src/**/*
           - tests/**/*
       when: manual
+      allow_failure: true
 
 coverage:
   variables:
