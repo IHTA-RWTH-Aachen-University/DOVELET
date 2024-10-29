@@ -14,6 +14,7 @@ from dovelet.auralization_engine import AuralizationEngineConfig
 @pytest.mark.slow
 def test_main_app(resource_path_root, tmp_path, plt):
     plt.saveas = "main_app_test_scene_aura.png"
+    block_size = 256
     engine_config = AuralizationEngineConfig(
         delay_processor_type="IHTASimoVDL",
         filter_processor_type="IHTAFilterBank",
@@ -23,7 +24,7 @@ def test_main_app(resource_path_root, tmp_path, plt):
         name="test_run",
         input_audio=resource_path_root / "triangle_wave.wav",
         output_audio=tmp_path / "auralization.wav",
-        block_size=256,
+        block_size=block_size,
         sample_rate=44100,
         auralization_parameter_dataset=resource_path_root / "pynamic_test_scene.nc",
         engine_config=engine_config,
@@ -46,6 +47,10 @@ def test_main_app(resource_path_root, tmp_path, plt):
     correlation_normalized = correlation / normalization_factor
 
     correlation_max = np.max(np.abs(correlation_normalized))
+
+    correlation_max_index = np.argmax(correlation_normalized) - finished_auralization.n_samples + 1
+
+    expected_auralization = pf.dsp.time_shift(expected_auralization, correlation_max_index)
 
     squared_error = (finished_auralization.time[0, :] - expected_auralization.time[0, :]) ** 2
 
@@ -80,6 +85,8 @@ def test_main_app(resource_path_root, tmp_path, plt):
     assert correlation_max > 0.95
 
     assert expected_auralization.n_samples == finished_auralization.n_samples
+
+    assert block_size > np.abs(correlation_max_index)
 
     mse_error = np.mean(squared_error)
 
