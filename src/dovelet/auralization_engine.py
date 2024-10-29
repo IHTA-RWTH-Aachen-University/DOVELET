@@ -162,3 +162,14 @@ class AuralizationEngine:
 
         msg = f"Variable '{variable_name}' not found in dataset. Consider using `dataset_variable_mapping`."
         raise ValueError(msg)
+
+    def _has_dataset_variable(self, dataset: xr.Dataset, variable_name: str) -> bool:
+        if variable_name in dataset:
+            return True
+
+        if self._config.dataset_variable_mapping:
+            for key, value in self._config.dataset_variable_mapping.items():
+                if variable_name in value and key in dataset:
+                    return True
+
+        return False

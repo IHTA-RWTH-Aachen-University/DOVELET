@@ -239,3 +239,19 @@ def test_dataset_access_with_mapping(dummy_dataset):
 
     da = engine._access_dataset_variable(dummy_dataset, "FOO")
     assert da.equals(dummy_dataset["FOO"])
+
+
+def test_dataset_variable_check_with_mapping(dummy_dataset):
+    dummy_dataset = dummy_dataset.rename({"sound_source_id": "FOO", "sound_receiver_id": "BAR"})
+
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+        dataset_variable_mapping={"BAR": ["sound_receiver_id"]},
+    )
+    engine = AuralizationEngine(config)
+
+    assert not engine._has_dataset_variable(dummy_dataset, "sound_source_id")
+    assert engine._has_dataset_variable(dummy_dataset, "FOO")
+    assert engine._has_dataset_variable(dummy_dataset, "sound_receiver_id")
