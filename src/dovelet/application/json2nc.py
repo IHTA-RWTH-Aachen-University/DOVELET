@@ -129,12 +129,23 @@ def json2nc(auralization_path: Path, output_path: Path) -> None:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Convert JSON files to NetCDF.")
-    parser.add_argument("auralization_path", type=Path, help="Path to the directory containing the JSON files.")
-    parser.add_argument("output_path", type=Path, help="Path to the output NetCDF file.")
+    parser = argparse.ArgumentParser(description="Convert JSON auralization update files to a NetCDF form.")
+    parser.add_argument("-i", "--input", type=Path, help="Path to the directory containing the JSON files.", required=True)
+    parser.add_argument("-o", "--output",type=Path, help="Output NetCDF file.", default="propagation_parameters.nc")
     args = parser.parse_args()
 
-    json2nc(args.auralization_path, args.output_path)
+    if args.output.is_dir():
+        msg = f"Output must be a file, not a directory: {args.output}"
+        raise ValueError(msg)
+
+    if args.output.suffix != ".nc":
+        args.output = args.output.with_suffix(".nc")
+
+    if not args.input.is_dir():
+        msg = f"Input must be a directory, not a file: {args.input}"
+        raise ValueError(msg)
+
+    json2nc(args.input, args.output)
 
 
 if __name__ == "__main__":
