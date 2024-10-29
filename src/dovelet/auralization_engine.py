@@ -45,6 +45,8 @@ class AuralizationEngine:
         auralization_parameters_dataset: xr.Dataset,
         block_size: int,
         sample_rate: int,
+        *,
+        vdl_pre_fill_blocks: int = 10,
         # TODO: add block skip rate from Joao
     ) -> pf.Signal:
         if input_audio.cdim > 1:
@@ -88,12 +90,19 @@ class AuralizationEngine:
             np.zeros(
                 (
                     num_sr_pairs,
-                    auralization_parameters_dataset["block"].size * block_size,
+                    (auralization_parameters_dataset["block"].size + vdl_pre_fill_blocks) * block_size,
                 )
             ),
             sample_rate,
-        )  # TODO: add initial vdl filler blocks
+        )
         output_buffer = SignalBuffer(block_size, output_audio)
+
+        for _ in range(vdl_pre_fill_blocks):
+            input_block = next(input_buffer)
+            output_block = next(output_buffer)
+
+            for pipeline, sr_pair in zip(auralization_pipelines, sr_pairs):
+                pipeline.process(input_block[source_id_input_channel_map[sr_pair[0]], :])
 
         # TODO: tqdm?
         for input_block, output_block, block_index in zip(
@@ -109,6 +118,8 @@ class AuralizationEngine:
                 self._update_pipeline_parameters(pipeline, sr_block_slice)
 
                 output_block[i, :] = pipeline.process(input_block[source_id_input_channel_map[sr_pair[0]], :])
+
+        output_audio.time = output_audio.time[..., vdl_pre_fill_blocks * block_size :]
 
         return output_audio
 

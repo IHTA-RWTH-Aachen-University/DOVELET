@@ -1,3 +1,4 @@
+#include "convolution_wrap.hpp"
 #include "mag_filter_bank_wrap.hpp"
 #include "simo_vdl_wrap.hpp"
 
@@ -99,4 +100,19 @@ NB_MODULE( _dovelet_core, m )
 		        return nb::ndarray<float, nb::ndim<1>, nb::device::cpu, nb::numpy>( output, { static_cast<size_t>( block_size ) }, owner );
 	        },
 	        "input"_a );
+
+	nb::class_<UPConvolution> up_conv( m, "UPConvolution" );
+
+	nb::enum_<UPConvolution::FadingFunction>( up_conv, "ExchangeFunction" )
+	    .value( "SWITCH", UPConvolution::FadingFunction::SWITCH )
+	    .value( "LINEAR", UPConvolution::FadingFunction::LINEAR )
+	    .value( "COSINE_SQUARE", UPConvolution::FadingFunction::COSINE_SQUARE );
+
+	up_conv.def( nb::init<int, int>( ), "block_size"_a, "max_filter_length"_a )
+	    .def( "process", &UPConvolution::process, "input"_a )
+	    .def( "set_impulse_response", &UPConvolution::set_impulse_response, "impulse_response"_a, "smooth_changeover"_a = true )
+	    .def( "set_gain", &UPConvolution::set_gain, "gain"_a, "force_instant"_a = false )
+	    .def_prop_ro( "gain", &UPConvolution::get_gain )
+	    .def_prop_rw( "fading_length", &UPConvolution::get_fading_length, &UPConvolution::set_fading_length )
+	    .def_prop_rw( "filter_exchange_function", &UPConvolution::get_filter_exchange_function, &UPConvolution::set_filter_exchange_function );
 }

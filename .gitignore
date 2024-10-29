@@ -3,3 +3,4 @@ dovelet_core/.hatch/*
 **__pycache__*
 .vscode/*
 .coverage
+plots/*
