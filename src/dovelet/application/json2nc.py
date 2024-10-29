@@ -13,8 +13,6 @@ import xarray as xr
 
 
 def read_prop_parameters(auralization_path: Path) -> xr.Dataset:
-
-    # check that auralization_path is a directory and a path object
     if not isinstance(auralization_path, Path):
         auralization_path = Path(auralization_path)
 
