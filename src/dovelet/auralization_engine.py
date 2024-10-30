@@ -169,7 +169,7 @@ class AuralizationEngine:
                     sampling_rate=sample_rate,
                 )
 
-                filter_spec = (air_attenuation_sig * object_interaction_sig).time[0,:] # type: ignore
+                filter_spec = (air_attenuation_sig * object_interaction_sig).time[0, :]  # type: ignore
 
             auralization_update[str(paths_id.values)] = ap.AuralizationParameters(
                 delay=delay,
@@ -185,7 +185,7 @@ class AuralizationEngine:
             return dataset[variable_name]
 
         if self._config.dataset_variable_mapping:
-            mapping =  self._config.dataset_variable_mapping.get(variable_name, [])
+            mapping = self._config.dataset_variable_mapping.get(variable_name, [])
             for key in mapping:
                 if key in dataset:
                     return dataset[key]
@@ -198,7 +198,7 @@ class AuralizationEngine:
             return True
 
         if self._config.dataset_variable_mapping:
-            mapping =  self._config.dataset_variable_mapping.get(variable_name, [])
+            mapping = self._config.dataset_variable_mapping.get(variable_name, [])
             for key in mapping:
                 if key in dataset:
                     return True
