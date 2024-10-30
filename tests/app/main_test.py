@@ -144,3 +144,26 @@ def test_main_app_fir_no_phase(resource_path_root, tmp_path, plt):
         input_dataset="pynamic_test_scene.nc",
         engine_config=engine_config,
     )
+
+
+@pytest.mark.slow
+def test_main_app_fir_with_phase(resource_path_root, tmp_path, plt):
+    plt.saveas = "main_app_test_scene_aura_IHTAConvolver_with_phase.png"
+
+    engine_config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAConvolver",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+        filter_processor_kwargs={"input_data_domain": "time"},
+    )
+
+    run_main_app(
+        resource_path_root=resource_path_root,
+        tmp_path=tmp_path,
+        plt=plt,
+        correlation_test=0.9,
+        mse_test=1e-2,
+        block_size_factor_test=2,
+        input_dataset="pynamic_test_scene_w_phase.nc",
+        engine_config=engine_config,
+    )
