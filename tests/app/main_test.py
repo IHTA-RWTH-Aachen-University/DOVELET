@@ -12,15 +12,18 @@ from dovelet.auralization_engine import AuralizationEngineConfig
 
 
 def run_main_app(
-    *, resource_path_root, tmp_path, plt, filter_impl, correlation_test, mse_test, block_size_factor_test, input_dataset
+    *,
+    resource_path_root,
+    tmp_path,
+    plt,
+    engine_config,
+    correlation_test,
+    mse_test,
+    block_size_factor_test,
+    input_dataset,
 ):
-    plt.saveas = f"main_app_test_scene_aura_{filter_impl}.png"
     block_size = 256
-    engine_config = AuralizationEngineConfig(
-        delay_processor_type="IHTASimoVDL",
-        filter_processor_type=filter_impl,
-        gain_processor_type="IHTAStatefulSmoothedGain",
-    )
+
     dovelet_config = DoveletConfig(
         name="test_run",
         input_audio=resource_path_root / "triangle_wave.wav",
@@ -101,27 +104,43 @@ def run_main_app(
 
 @pytest.mark.slow
 def test_main_app_va_equivalent(resource_path_root, tmp_path, plt):
+    plt.saveas = "main_app_test_scene_aura_IHTAFilterBank.png"
+
+    engine_config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+    )
+
     run_main_app(
         resource_path_root=resource_path_root,
         tmp_path=tmp_path,
         plt=plt,
-        filter_impl="IHTAFilterBank",
         correlation_test=0.99,
         mse_test=0.5e-3,
         block_size_factor_test=1,
         input_dataset="pynamic_test_scene.nc",
+        engine_config=engine_config,
     )
 
 
 @pytest.mark.slow
 def test_main_app_fir_no_phase(resource_path_root, tmp_path, plt):
+    plt.saveas = "main_app_test_scene_aura_IHTAConvolver.png"
+
+    engine_config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAConvolver",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+    )
+
     run_main_app(
         resource_path_root=resource_path_root,
         tmp_path=tmp_path,
         plt=plt,
-        filter_impl="IHTAConvolver",
         correlation_test=0.9,
         mse_test=1e-2,
         block_size_factor_test=2,
         input_dataset="pynamic_test_scene.nc",
+        engine_config=engine_config,
     )
