@@ -11,15 +11,9 @@ from dovelet.application.__main__ import DoveletConfig, main
 from dovelet.auralization_engine import AuralizationEngineConfig
 
 
-@pytest.mark.slow
-@pytest.mark.parametrize(
-    ("filter_impl", "correlation_test", "mse_test", "block_size_factor_test"),
-    [
-        ("IHTAFilterBank", 0.99, 0.5e-3, 1),
-        ("IHTAConvolver", 0.9, 1e-2, 2),
-    ],
-)
-def test_main_app(resource_path_root, tmp_path, plt, filter_impl, correlation_test, mse_test, block_size_factor_test):
+def run_main_app(
+    *, resource_path_root, tmp_path, plt, filter_impl, correlation_test, mse_test, block_size_factor_test, input_dataset
+):
     plt.saveas = f"main_app_test_scene_aura_{filter_impl}.png"
     block_size = 256
     engine_config = AuralizationEngineConfig(
@@ -33,7 +27,7 @@ def test_main_app(resource_path_root, tmp_path, plt, filter_impl, correlation_te
         output_audio=tmp_path / "auralization.wav",
         block_size=block_size,
         sample_rate=44100,
-        auralization_parameter_dataset=resource_path_root / "pynamic_test_scene.nc",
+        auralization_parameter_dataset=resource_path_root / input_dataset,
         engine_config=engine_config,
         vdl_pre_fill_blocks=10,
     )
@@ -103,3 +97,31 @@ def test_main_app(resource_path_root, tmp_path, plt, filter_impl, correlation_te
     mse_error = np.mean(squared_error)
 
     assert mse_error < mse_test
+
+
+@pytest.mark.slow
+def test_main_app_va_equivalent(resource_path_root, tmp_path, plt):
+    run_main_app(
+        resource_path_root=resource_path_root,
+        tmp_path=tmp_path,
+        plt=plt,
+        filter_impl="IHTAFilterBank",
+        correlation_test=0.99,
+        mse_test=0.5e-3,
+        block_size_factor_test=1,
+        input_dataset="pynamic_test_scene.nc",
+    )
+
+
+@pytest.mark.slow
+def test_main_app_fir_no_phase(resource_path_root, tmp_path, plt):
+    run_main_app(
+        resource_path_root=resource_path_root,
+        tmp_path=tmp_path,
+        plt=plt,
+        filter_impl="IHTAConvolver",
+        correlation_test=0.9,
+        mse_test=1e-2,
+        block_size_factor_test=2,
+        input_dataset="pynamic_test_scene.nc",
+    )
