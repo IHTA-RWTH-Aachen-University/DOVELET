@@ -15,6 +15,8 @@ from tqdm import tqdm
 import dovelet.audio_processor as ap
 from dovelet.haiopy.buffer import SignalBuffer
 
+NUM_THIRD_OCTAVE_BANDS = 31
+
 
 @dataclass
 class AuralizationEngineConfig:
@@ -139,7 +141,7 @@ class AuralizationEngine:
         auralization_update: dict[str, ap.AuralizationParameters] = {}
 
         freq_vector = block_slice["frequency"].values
-        third_octaves = freq_vector.size == 31 and freq_vector[0] > 0
+        third_octaves = freq_vector.size == NUM_THIRD_OCTAVE_BANDS and freq_vector[0] > 0
 
         for paths_id in block_slice["paths"]:
             path_slice = block_slice.sel(paths=paths_id)
