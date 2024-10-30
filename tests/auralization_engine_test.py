@@ -5,6 +5,7 @@
 import numpy as np
 import pyfar as pf
 import pytest
+import xarray as xr
 from numpy.testing import assert_allclose
 
 import dovelet.audio_processor as ap
@@ -255,3 +256,95 @@ def test_dataset_variable_check_with_mapping(dummy_dataset):
     assert not engine._has_dataset_variable(dummy_dataset, "sound_source_id")
     assert engine._has_dataset_variable(dummy_dataset, "FOO")
     assert engine._has_dataset_variable(dummy_dataset, "sound_receiver_id")
+
+
+def test_freq_input_data_with_phase_and_not_oct(mocker, plt):
+    plt.saveas = "aura_engine_update_pipeline_parameters_complex.svg"
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAConvolver",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+        filter_processor_kwargs={"input_data_domain": "time"},
+    )
+    engine = AuralizationEngine(config)
+
+    pipeline_mock = mocker.patch("dovelet.auralization_engine.ap.Pipeline", autospec=True)
+
+    # create the desired frequency domain dataset
+    impulse = pf.signals.impulse(128)
+    shelf = pf.dsp.filter.low_shelf(impulse, 3e3, -6, 2, "II")
+    shelf = pf.dsp.minimum_phase(shelf, truncate=False)
+
+    bandpass: pf.Signal = pf.dsp.filter.butterworth(impulse, 8, [2e3, 8e3], btype="bandpass")  # type: ignore
+
+    desired: pf.Signal = shelf * bandpass  # type: ignore
+
+    ds = xr.Dataset(
+        {
+            "sound_source_id": (["paths", "block"], np.ones((1, 1))),
+            "sound_receiver_id": (
+                ["paths", "block"],
+                np.ones((1, 1)),
+            ),
+            "diffraction_gain": (["paths", "block"], np.ones((1, 1))),
+            "spreading_loss": (
+                ["paths", "block"],
+                np.ones((1, 1)),
+            ),
+            "propagation_delay": (["paths", "block"], np.ones((1, 1))),
+            "air_attenuation": (
+                ["paths", "block", "frequency"],
+                np.expand_dims(np.abs(shelf.freq), axis=0),
+            ),
+            "object_interaction": (
+                ["paths", "block", "frequency"],
+                np.expand_dims(np.abs(bandpass.freq), axis=0),
+            ),
+            "object_interaction_phase": (
+                ["paths", "block", "frequency"],
+                np.expand_dims(np.angle(bandpass.freq), axis=0),
+            ),
+        },
+        coords={
+            "frequency": np.linspace(20, 22050, 65),
+            "vector": ["x", "y", "z"],
+            "paths": ["s1r1_1"],
+        },
+    )
+
+    engine._update_pipeline_parameters(pipeline_mock, ds, 44100)
+
+    assert pipeline_mock.set_parameters.call_count == 1
+
+    args_call, _ = pipeline_mock.set_parameters.call_args
+    args_call = args_call[0]
+
+    fig, ax = plt.subplots(1, 3)
+    fig.set_size_inches(20, 6)
+
+    actual = pf.Signal(data=args_call["s1r1_1"].filter, domain="time", sampling_rate=44100)
+
+    ax[0].plot(actual.time[0], label="actual")
+    ax[0].plot(desired.time[0], label="desired")
+    ax[0].legend()
+    ax[0].grid()
+    ax[0].set_xlabel("Sample [1]")
+    ax[0].set_ylabel("Amplitude [1]")
+
+    ax[1].plot(20 * np.log10(np.abs(actual.freq[0])), label="actual")
+    ax[1].plot(20 * np.log10(np.abs(desired.freq[0])), label="desired")
+    ax[1].legend()
+    ax[1].grid()
+    ax[1].set_xlabel("Frequency [1]")
+    ax[1].set_ylabel("Amplitude [1]")
+    ax[1].set_xscale("log")
+
+    ax[2].plot(np.unwrap(np.angle(actual.freq[0])), label="actual")
+    ax[2].plot(np.unwrap(np.angle(desired.freq[0])), label="desired")
+    ax[2].legend()
+    ax[2].grid()
+    ax[2].set_xlabel("Frequency [1]")
+    ax[2].set_ylabel("Angle [rad]")
+    ax[2].set_xscale("log")
+
+    np.allclose(actual.time[0], desired.time[0])
