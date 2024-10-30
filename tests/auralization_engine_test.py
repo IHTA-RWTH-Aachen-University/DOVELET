@@ -181,6 +181,12 @@ def test_pipeline_pass_kwargs(dummy_dataset, mocker):
         lambda s, x: s.gain * x,
     )
 
+    mocker.patch(
+        "dovelet.audio_processor.ihta_simovdl.IHTASimoVDL.delays",
+        new_callable=mocker.PropertyMock,
+        return_value=np.zeros((4,)),
+    )
+
     config = AuralizationEngineConfig(
         delay_processor_type="IHTASimoVDL",
         filter_processor_type="IHTAFilterBank",

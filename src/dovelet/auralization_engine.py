@@ -10,6 +10,8 @@ import pyfar as pf
 if TYPE_CHECKING:
     import xarray as xr
 
+from tqdm import tqdm
+
 import dovelet.audio_processor as ap
 from dovelet.haiopy.buffer import SignalBuffer
 
@@ -104,20 +106,22 @@ class AuralizationEngine:
             for pipeline, sr_pair in zip(auralization_pipelines, sr_pairs):
                 pipeline.process(input_block[source_id_input_channel_map[sr_pair[0]], :])
 
-        # TODO: tqdm?
-        for input_block, output_block, block_index in zip(
-            input_buffer, output_buffer, auralization_parameters_dataset["block"]
-        ):
-            block_slice = auralization_parameters_dataset.sel(block=block_index)
+        with tqdm(total=auralization_parameters_dataset["block"].size) as pbar:
+            for input_block, output_block, block_index in zip(
+                input_buffer, output_buffer, auralization_parameters_dataset["block"]
+            ):
+                block_slice = auralization_parameters_dataset.sel(block=block_index)
 
-            for i, (pipeline, sr_pair) in enumerate(zip(auralization_pipelines, sr_pairs)):
-                sr_block_slice = block_slice.where(
-                    (block_slice.sound_source_id == sr_pair[0]) & (block_slice.sound_receiver_id == sr_pair[1]),
-                    drop=True,
-                )
-                self._update_pipeline_parameters(pipeline, sr_block_slice)
+                for i, (pipeline, sr_pair) in enumerate(zip(auralization_pipelines, sr_pairs)):
+                    sr_block_slice = block_slice.where(
+                        (block_slice.sound_source_id == sr_pair[0]) & (block_slice.sound_receiver_id == sr_pair[1]),
+                        drop=True,
+                    )
+                    self._update_pipeline_parameters(pipeline, sr_block_slice)
 
-                output_block[i, :] = pipeline.process(input_block[source_id_input_channel_map[sr_pair[0]], :])
+                    output_block[i, :] = pipeline.process(input_block[source_id_input_channel_map[sr_pair[0]], :])
+
+                pbar.update()
 
         output_audio.time = output_audio.time[..., vdl_pre_fill_blocks * block_size :]
 
@@ -131,9 +135,9 @@ class AuralizationEngine:
 
             auralization_update[str(paths_id.values)] = ap.AuralizationParameters(
                 delay=float(path_slice["propagation_delay"].values),
-                gain=float(path_slice["spreading_loss"] * path_slice["diffraction_gain"]),
+                gain=float(path_slice["spreading_loss"].values * path_slice["diffraction_gain"].values),
                 filter=path_slice["air_attenuation_third_octaves"].values
-                * path_slice["object_interaction_third_octaves"],
+                * path_slice["object_interaction_third_octaves"].values,
             )
             # TODO: adapt to different filter representations
 

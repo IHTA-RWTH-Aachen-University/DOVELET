@@ -29,7 +29,11 @@ class DelayProcessor(AudioProcessor):
 
     @delays.setter
     def delays(self, delays: np.ndarray):
-        self._delays = delays
+        if len(delays) > len(self._delays):
+            self._delays = np.append(self._delays, np.zeros(len(delays) - len(self._delays)))
+
+        # when delays contains nans, don't update the previously set delays
+        self._delays[~np.isnan(delays)] = delays[~np.isnan(delays)]
 
 
 class FilterProcessor(AudioProcessor):

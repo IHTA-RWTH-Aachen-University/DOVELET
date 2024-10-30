@@ -1,0 +1,105 @@
+# SPDX-FileCopyrightText: 2024-present Pascal Palenda <ppa@akustik.rwth-aachen.de>
+#
+# SPDX-License-Identifier: Apache-2.0
+
+import numpy as np
+import pyfar as pf
+import pytest
+import scipy
+
+from dovelet.application.__main__ import DoveletConfig, main
+from dovelet.auralization_engine import AuralizationEngineConfig
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize(
+    ("filter_impl", "correlation_test", "mse_test", "block_size_factor_test"),
+    [
+        ("IHTAFilterBank", 0.99, 0.5e-3, 1),
+        ("IHTAConvolver", 0.9, 1e-2, 2),
+    ],
+)
+def test_main_app(resource_path_root, tmp_path, plt, filter_impl, correlation_test, mse_test, block_size_factor_test):
+    plt.saveas = f"main_app_test_scene_aura_{filter_impl}.png"
+    block_size = 256
+    engine_config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type=filter_impl,
+        gain_processor_type="IHTAStatefulSmoothedGain",
+    )
+    dovelet_config = DoveletConfig(
+        name="test_run",
+        input_audio=resource_path_root / "triangle_wave.wav",
+        output_audio=tmp_path / "auralization.wav",
+        block_size=block_size,
+        sample_rate=44100,
+        auralization_parameter_dataset=resource_path_root / "pynamic_test_scene.nc",
+        engine_config=engine_config,
+        vdl_pre_fill_blocks=10,
+    )
+
+    main(dovelet_config)
+
+    finished_auralization = pf.io.read_audio(dovelet_config.output_audio)
+    expected_auralization = pf.io.read_audio(resource_path_root / "auralization.wav")
+
+    finished_auralization = pf.dsp.normalize(finished_auralization)
+    expected_auralization = pf.dsp.normalize(expected_auralization)
+
+    correlation = scipy.signal.correlate(
+        finished_auralization.time[0, :], expected_auralization.time[0, :], mode="full"
+    )
+    normalization_factor = np.sqrt(
+        np.sum(finished_auralization.time[0, :] ** 2) * np.sum(finished_auralization.time[0, :] ** 2)
+    )
+    correlation_normalized = correlation / normalization_factor
+
+    correlation_max = np.max(np.abs(correlation_normalized))
+
+    correlation_max_index = np.argmax(correlation_normalized) - finished_auralization.n_samples + 1
+
+    expected_auralization = pf.dsp.time_shift(expected_auralization, correlation_max_index)
+
+    squared_error = (finished_auralization.time[0, :] - expected_auralization.time[0, :]) ** 2
+
+    fig, ax = plt.subplots(4, 1)
+    fig.set_size_inches(8, 8)
+
+    ax[0].plot(expected_auralization.time[0, :], label="Expected")
+    ax[0].plot(finished_auralization.time[0, :], label="Finished")
+    ax[0].legend()
+    ax[0].grid()
+    ax[0].set_xlabel("Sample [1]")
+    ax[0].set_ylabel("Amplitude [1]")
+
+    zoom_range = range(45500, 48000)
+    ax[1].plot(zoom_range, expected_auralization.time[0, zoom_range], label="Expected")
+    ax[1].plot(zoom_range, finished_auralization.time[0, zoom_range], label="Finished")
+    ax[1].legend()
+    ax[1].grid()
+    ax[1].set_xlabel("Sample [1]")
+    ax[1].set_ylabel("Amplitude [1]")
+
+    ax[2].plot(
+        np.arange(-expected_auralization.n_samples + 1, finished_auralization.n_samples),
+        correlation_normalized,
+        label="Correlation",
+    )
+    ax[2].grid()
+    ax[2].set_xlabel("Sample [1]")
+    ax[2].set_ylabel("Correlation [1]")
+
+    ax[3].plot(squared_error)
+    ax[3].grid()
+    ax[3].set_xlabel("Sample [1]")
+    ax[3].set_ylabel("Squared Error [1]")
+
+    assert correlation_max > correlation_test
+
+    assert expected_auralization.n_samples == finished_auralization.n_samples
+
+    assert block_size_factor_test * block_size > np.abs(correlation_max_index)
+
+    mse_error = np.mean(squared_error)
+
+    assert mse_error < mse_test

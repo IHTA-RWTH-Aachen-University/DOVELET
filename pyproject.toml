@@ -28,6 +28,8 @@ dependencies = [
     "numpy",
     "pyfar",
     "xarray",
+    "hydra-core",
+    "tqdm"
 ]
 
 [project.urls]
@@ -43,18 +45,27 @@ allow-direct-references = true
 
 [tool.hatch.envs.default]
 path = ".hatch"
-dependencies = ["coverage[toml]>=6.5", "pytest", "pytest-mock", "ruff", "pytest-plt"]
+dependencies = [
+    "coverage[toml]>=6.5",
+    "pytest",
+    "pytest-mock",
+    "ruff",
+    "pytest-resource-path",
+    "pytest-plt",
+]
 [tool.hatch.envs.default.scripts]
+"dovelet-app" = "py src/dovelet/application/__main__.py {args}"
 test = "pytest {args:tests}"
+test_full = "pytest --runslow {args:tests}"
 test-cov = "coverage run -m pytest {args:tests}"
 cov-report = ["- coverage combine", "coverage report"]
 cov-report-html = [
     "- coverage combine",
-    "coverage html -d {args:cov-report-html}",
+    "coverage html -d cov-report-html",
 ]
 cov = ["test-cov", "cov-report"]
 cov-html = ["test-cov", "cov-report-html"]
-ci-test = ["coverage run -m pytest --junitxml=report.xml {args:tests}", "cov-report", "coverage xml"]
+ci-test = ["coverage run -m pytest --junitxml=report.xml --runslow {args:tests}", "cov-report", "coverage xml"]
 
 [[tool.hatch.envs.test.matrix]]
 python = ["3.9", "3.10", "3.11", "3.12"]
@@ -116,3 +127,4 @@ exclude_lines = ["no cov", "if __name__ == .__main__.:", "if TYPE_CHECKING:"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["slow: marks tests as slow (deselect with '-m \"not slow\"')"]
