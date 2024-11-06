@@ -56,6 +56,7 @@ dependencies = [
 [tool.hatch.envs.default.scripts]
 dovelet-app = "py src/dovelet/application/__main__.py {args}"
 dovelet-json2nc = "py src/dovelet/application/json2nc.py {args}"
+dovelet-paths2nc = "py src/dovelet/application/paths2nc.py {args}"
 test = "pytest {args:tests}"
 test_full = "pytest --runslow {args:tests}"
 test-cov = "coverage run -m pytest {args:tests}"
