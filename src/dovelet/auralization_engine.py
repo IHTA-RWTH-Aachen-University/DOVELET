@@ -162,14 +162,16 @@ class AuralizationEngine:
                 object_interaction = self._access_dataset_variable(path_slice, "object_interaction")
                 object_interaction_phase = self._access_dataset_variable(path_slice, "object_interaction_phase")
 
-                air_attenuation_sig = pf.Signal(data=air_attenuation, domain="freq", sampling_rate=sample_rate)
-                air_attenuation_sig = pf.dsp.minimum_phase(air_attenuation_sig, truncate=False)
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    air_attenuation_sig = pf.Signal(data=air_attenuation, domain="freq", sampling_rate=sample_rate)
+                    air_attenuation_sig = pf.dsp.minimum_phase(air_attenuation_sig, truncate=False)
 
-                object_interaction_sig = pf.Signal(
-                    data=object_interaction * np.exp(1j * object_interaction_phase),
-                    domain="freq",
-                    sampling_rate=sample_rate,
-                )
+                    object_interaction_sig = pf.Signal(
+                        data=object_interaction * np.exp(1j * object_interaction_phase),
+                        domain="freq",
+                        sampling_rate=sample_rate,
+                    )
 
                 filter_spec = (air_attenuation_sig * object_interaction_sig).time[0, :]  # type: ignore
 
