@@ -6,6 +6,7 @@ import argparse
 import shutil
 import subprocess
 import warnings
+import tempfile
 from pathlib import Path
 
 from dovelet.application.json2nc import json2nc
@@ -14,9 +15,7 @@ from dovelet.application.json2nc import json2nc
 def paths2nc(input_dir: Path, output_file: Path):
     matlab_exe = shutil.which("matlab")
 
-    current_working_dir = Path.cwd()
-
-    temp_dir = current_working_dir / "temp"
+    temp_dir = Path(tempfile.gettempdir()) / "dovelet-path2nc"
     temp_dir.mkdir(exist_ok=True)
 
     if not matlab_exe:
