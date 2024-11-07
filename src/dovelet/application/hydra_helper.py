@@ -19,7 +19,7 @@ class GitChanges(hydra_callbacks.AnyRunCallback):
 
     def _on_anyrun_start(
         self,
-        config: DictConfig,
+        config: DictConfig,  # noqa: ARG002
         **kwargs: Any,  # noqa: ARG002
     ) -> None:
         repo = git.Repo(search_parent_directories=True)
