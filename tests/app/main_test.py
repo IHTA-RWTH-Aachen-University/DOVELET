@@ -20,7 +20,7 @@ from dovelet.auralization_engine import AuralizationEngineConfig
     ],
 )
 def test_main_app(resource_path_root, tmp_path, plt, filter_impl, correlation_test, mse_test, block_size_factor_test):
-    plt.saveas = f"main_app_test_scene_aura_{filter_impl}.png"
+    plt.saveas = f"main_app_test_scene_aura_{filter_impl}.svg"
     block_size = 256
     engine_config = AuralizationEngineConfig(
         delay_processor_type="IHTASimoVDL",
