@@ -15,3 +15,5 @@ hydra:
       clean: false
     runtime_perf:
       _target_: hydra_callbacks.RuntimePerformance
+    git_changes:
+      _target_: dovelet.application.hydra_helper.GitChanges
