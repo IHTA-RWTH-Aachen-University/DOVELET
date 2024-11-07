@@ -10,7 +10,7 @@ import git
 import hydra_callbacks
 from omegaconf import DictConfig
 
-log = logging.getLogger(__name__)
+log = logging.getLogger("dovelet-app")
 
 
 class GitChanges(hydra_callbacks.AnyRunCallback):

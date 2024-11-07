@@ -17,3 +17,11 @@ hydra:
       _target_: hydra_callbacks.RuntimePerformance
     git_changes:
       _target_: dovelet.application.hydra_helper.GitChanges
+  job_logging:
+    handlers:
+      console:
+        level: INFO
+      file:
+        level: DEBUG
+    root:
+      level: DEBUG
