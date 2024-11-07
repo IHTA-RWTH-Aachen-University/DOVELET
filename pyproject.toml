@@ -29,6 +29,7 @@ dependencies = [
     "pyfar",
     "xarray",
     "hydra-core",
+    "hydra-callbacks",
     "tqdm"
 ]
 
