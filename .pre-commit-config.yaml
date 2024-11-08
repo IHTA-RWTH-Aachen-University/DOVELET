@@ -1,0 +1,16 @@
+fail_fast: true
+repos:
+  - repo: local
+    hooks:
+      - id: format
+        name: hatch-fmt
+        entry: hatch fmt -f --check
+        language: system
+        always_run: true
+        stages: [pre-push]
+      - id: lint
+        name: hatch-lint
+        entry: hatch fmt -l --check
+        language: system
+        always_run: true
+        stages: [pre-push]
