@@ -115,7 +115,7 @@ unfixable = [
 keep-runtime-typing = true
 
 [tool.coverage.run]
-source_pkgs = ["dovelet", "tests"]
+source_pkgs = ["dovelet"]
 branch = true
 parallel = true
 omit = ["src/dovelet/__about__.py", "src/dovelet/haiopy/*"]
