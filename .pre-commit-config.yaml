@@ -1,4 +1,7 @@
 fail_fast: true
+default_install_hook_types:
+  - pre-commit
+  - pre-push
 repos:
   - repo: local
     hooks:
@@ -7,10 +10,24 @@ repos:
         entry: hatch fmt -f --check
         language: system
         files: \.py$
+        stages: [pre-commit]
+      - id: lint
+        name: hatch-lint
+        entry: hatch fmt -l --check
+        files: \.py$
+        language: system
+        stages: [pre-commit]
+      - id: format
+        name: hatch-fmt
+        entry: hatch fmt -f --check
+        language: system
+        files: \.py$
         always_run: true
+        stages: [pre-push]
       - id: lint
         name: hatch-lint
         entry: hatch fmt -l --check
         files: \.py$
         language: system
         always_run: true
+        stages: [pre-push]
