@@ -36,11 +36,10 @@ hatch run test --runslow --plots
 ## Pre-commit
 
 This repository uses pre-commit to check that the code is formatted and linted correctly.
-Currently, the hooks are configured to run pre-commit and pre-push.
 Make sure, that you have pre-commit installed and run the following command to install the hooks:
 
 ```bash
-pre-commit install -t pre-push -t pre-commit
+pre-commit install
 ```
 
 [^1]: [Dovelet: A small or immature dove.](https://www.merriam-webster.com/dictionary/dovelet)
