@@ -76,6 +76,19 @@ extra-dependencies = ["mypy>=1.0.0"]
 [tool.hatch.envs.types.scripts]
 check = "mypy --install-types --non-interactive {args:src/dovelet tests}"
 
+[tool.hatch.envs.docs]
+dependencies = [
+  "mkdocs",
+  "mkdocs-material",
+  "mkdocstrings[python]>=0.18",
+  "black",
+  "docstr-coverage"
+]
+[tool.hatch.envs.docs.scripts]
+build = "mkdocs build"
+serve = "mkdocs serve"
+build-artifacts = "mkdocs build --no-directory-urls"
+doc-cov = "docstr-coverage src/dovelet -b docs --skip-file-doc"
 
 [tool.ruff]
 target-version = "py39"
