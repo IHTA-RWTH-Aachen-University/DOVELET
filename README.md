@@ -27,7 +27,7 @@ The following options exist:
 
 For `--runslow`, the hatch script `test_full` can be used.
 
-Otherwise, the aruments can be passed to the `hatch` command as follows:
+Otherwise, the arguments can be passed to the `hatch` command as follows:
 
 ```bash
 hatch run test --runslow --plots
