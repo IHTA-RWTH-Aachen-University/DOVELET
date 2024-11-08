@@ -9,3 +9,19 @@ hydra:
     dir: outputs/${experiment.name}/${now:%Y-%m-%d_%H-%M-%S}
   sweep:
     dir: outputs/${experiment.name}/multi_${now:%Y-%m-%d_%H-%M-%S}
+  callbacks:
+    git_infos:
+      _target_: hydra_callbacks.GitInfo
+      clean: false
+    runtime_perf:
+      _target_: hydra_callbacks.RuntimePerformance
+    git_changes:
+      _target_: dovelet.application.hydra_helper.GitChanges
+  job_logging:
+    handlers:
+      console:
+        level: INFO
+      file:
+        level: DEBUG
+    root:
+      level: DEBUG
