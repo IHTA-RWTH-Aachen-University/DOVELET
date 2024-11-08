@@ -55,7 +55,9 @@ dependencies = [
     "pytest-plt",
 ]
 [tool.hatch.envs.default.scripts]
-"dovelet-app" = "py src/dovelet/application/__main__.py {args}"
+dovelet-app = "py src/dovelet/application/__main__.py {args}"
+dovelet-json2nc = "py src/dovelet/application/json2nc.py {args}"
+dovelet-paths2nc = "py src/dovelet/application/paths2nc.py {args}"
 test = "pytest tests {args}"
 test_full = "pytest --runslow tests {args}"
 test-cov = "coverage run -m pytest tests {args}"
@@ -114,7 +116,7 @@ unfixable = [
 keep-runtime-typing = true
 
 [tool.coverage.run]
-source_pkgs = ["dovelet", "tests"]
+source_pkgs = ["dovelet"]
 branch = true
 parallel = true
 omit = ["src/dovelet/__about__.py", "src/dovelet/haiopy/*"]
