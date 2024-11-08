@@ -139,3 +139,15 @@ doc-build:
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
       variables:
         ENV_NAME: "mr-$CI_MERGE_REQUEST_IID"
+
+pages:
+  stage: build
+  dependencies:
+    - doc-build
+  script:
+    - mv site public
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH
