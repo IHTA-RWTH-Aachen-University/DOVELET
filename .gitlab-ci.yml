@@ -23,6 +23,7 @@ before_script:
 stages:
   - pretest
   - test
+  - build
 
 .format-base:
   stage: pretest
@@ -118,3 +119,22 @@ coverage:
       junit: report.xml
     paths:
       - plots
+
+doc-build:
+  stage: build
+  script:
+    - hatch run docs:build-artifacts
+    - hatch run docs:doc-cov
+  artifacts:
+    paths:
+      - site/
+      - docs/docstr_coverage_badge.svg
+  variables:
+    ENV_NAME: "${CI_COMMIT_REF_NAME}" # default value is branch name
+  environment:
+    name: "${ENV_NAME}"
+    url: "https://$CI_PROJECT_NAMESPACE.pages.rwth-aachen.de/-/$CI_PROJECT_NAME/-/jobs/$CI_JOB_ID/artifacts/site/index.html"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+      variables:
+        ENV_NAME: "mr-$CI_MERGE_REQUEST_IID"
