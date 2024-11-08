@@ -123,8 +123,9 @@ coverage:
 doc-build:
   stage: build
   script:
-    - hatch run docs:build-artifacts
     - hatch run docs:doc-cov
+    - hatch run docs:build-artifacts
+    - if(!$?) { Exit $LASTEXITCODE }
   artifacts:
     paths:
       - site/
