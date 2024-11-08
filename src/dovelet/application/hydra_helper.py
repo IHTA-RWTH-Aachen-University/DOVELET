@@ -26,6 +26,7 @@ class GitChanges(hydra_callbacks.AnyRunCallback):
 
         if repo.is_dirty():
             repo.git.add("src/*", intent_to_add=True)
+            repo.git.add("dovelet_core/src/*", intent_to_add=True)
             self.changes = repo.git.diff()
             repo.git.reset(mixed=True)
 
