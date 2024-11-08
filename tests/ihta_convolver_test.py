@@ -134,7 +134,7 @@ def test_convolver_process_impulse_response_passed_correctly(mocker):
 
 def test_convolver_process_third_oct_passed_correctly(mocker, plt):
     # settings
-    plt.saveas = "third_oct_passed_correctly.png"
+    plt.saveas = "third_oct_passed_correctly.svg"
     filter_length = 128
 
     # setup convolver
@@ -234,7 +234,7 @@ def test_convolver_process_third_oct_passed_correctly(mocker, plt):
 
 def test_convolver_process_third_oct_passed_correctly_complex(mocker, plt):
     # settings
-    plt.saveas = "third_oct_passed_correctly_complex.png"
+    plt.saveas = "third_oct_passed_correctly_complex.svg"
     filter_length = 128
 
     # setup convolver
@@ -344,7 +344,7 @@ def test_convolver_process_third_oct_passed_correctly_complex(mocker, plt):
 
 def test_convolver_process_freq_passed_correctly(mocker, plt):
     # settings
-    plt.saveas = "freq_passed_correctly.png"
+    plt.saveas = "freq_passed_correctly.svg"
     filter_length = 128
 
     # setup convolver

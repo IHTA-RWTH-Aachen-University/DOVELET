@@ -3,6 +3,7 @@
 **D**SP for **O**utdoor **V**irtual **E**nvironments: **L**ayout and **E**valuation **T**estbed
 
 ![pipeline](https://git.rwth-aachen.de/ihta/auralization/dovelet/badges/main/pipeline.svg)
+![coverage](https://git.rwth-aachen.de/ihta/auralization/dovelet/badges/main/coverage.svg)
 
 ---
 
@@ -26,10 +27,19 @@ The following options exist:
 
 For `--runslow`, the hatch script `test_full` can be used.
 
-Otherwise, the aruments can be passed to the `hatch` command as follows:
+Otherwise, the arguments can be passed to the `hatch` command as follows:
 
 ```bash
 hatch run test --runslow --plots
+```
+
+## Pre-commit
+
+This repository uses pre-commit to check that the code is formatted and linted correctly.
+Make sure, that you have pre-commit installed and run the following command to install the hooks:
+
+```bash
+pre-commit install
 ```
 
 [^1]: [Dovelet: A small or immature dove.](https://www.merriam-webster.com/dictionary/dovelet)

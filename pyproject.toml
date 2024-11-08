@@ -29,6 +29,7 @@ dependencies = [
     "pyfar",
     "xarray",
     "hydra-core",
+    "hydra-callbacks",
     "tqdm"
 ]
 
@@ -55,9 +56,9 @@ dependencies = [
 ]
 [tool.hatch.envs.default.scripts]
 "dovelet-app" = "py src/dovelet/application/__main__.py {args}"
-test = "pytest {args:tests}"
-test_full = "pytest --runslow {args:tests}"
-test-cov = "coverage run -m pytest {args:tests}"
+test = "pytest tests {args}"
+test_full = "pytest --runslow tests {args}"
+test-cov = "coverage run -m pytest tests {args}"
 cov-report = ["- coverage combine", "coverage report"]
 cov-report-html = [
     "- coverage combine",
@@ -65,7 +66,7 @@ cov-report-html = [
 ]
 cov = ["test-cov", "cov-report"]
 cov-html = ["test-cov", "cov-report-html"]
-ci-test = ["coverage run -m pytest --junitxml=report.xml --runslow {args:tests}", "cov-report", "coverage xml"]
+ci-test = ["coverage run -m pytest --junitxml=report.xml --plots --runslow tests", "cov-report", "coverage xml"]
 
 [[tool.hatch.envs.test.matrix]]
 python = ["3.9", "3.10", "3.11", "3.12"]
