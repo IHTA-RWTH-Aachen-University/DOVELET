@@ -130,7 +130,6 @@ doc-build:
   artifacts:
     paths:
       - site/
-      - docs/docstr_coverage_badge.svg
   variables:
     ENV_NAME: "${CI_COMMIT_REF_NAME}" # default value is branch name
   environment:
