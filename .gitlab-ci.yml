@@ -124,8 +124,9 @@ doc-build:
   stage: build
   script:
     - hatch run docs:doc-cov
+    - if(!$?) { Exit $LASTEXITCODE }
     - hatch run docs:build-artifacts
-    - exit 0
+    - if(!$?) { Exit $LASTEXITCODE }
   artifacts:
     paths:
       - site/
