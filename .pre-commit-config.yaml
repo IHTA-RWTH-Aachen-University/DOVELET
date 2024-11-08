@@ -7,10 +7,22 @@ repos:
         entry: hatch fmt -f --check
         language: system
         files: \.py$
-        stages: [pre-commit, pre-push]
+        stages: [pre-commit]
       - id: lint
         name: hatch-lint
         entry: hatch fmt -l --check
         language: system
         files: \.py$
-        stages: [pre-commit, pre-push]
+        stages: [pre-commit]
+      - id: format_push
+        name: hatch-fmt-push
+        entry: hatch fmt -f --check
+        language: system
+        always_run: true
+        stages: [pre-push]
+      - id: lint_push
+        name: hatch-lint-push
+        entry: hatch fmt -l --check
+        language: system
+        always_run: true
+        stages: [pre-push]
