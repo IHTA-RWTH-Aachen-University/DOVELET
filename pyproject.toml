@@ -90,7 +90,7 @@ dependencies = [
 build = "mkdocs build"
 serve = "mkdocs serve"
 build-artifacts = "mkdocs build --no-directory-urls"
-doc-cov = "docstr-coverage src/dovelet -b docs --skip-file-doc"
+doc-cov = "docstr-coverage src/dovelet -b docs --skip-file-doc --skip-init"
 
 [tool.ruff]
 target-version = "py39"
