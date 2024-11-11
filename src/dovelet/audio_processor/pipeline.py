@@ -16,12 +16,47 @@ from dovelet.audio_processor.base import (
 
 @dataclass
 class AuralizationParameters:
+    """
+    Datastructure representing the auralization parameters of a single path.
+    """
+
     delay: float
+    """Delay of the path in seconds."""
     gain: float
+    """Gain of the path."""
     filter: np.ndarray
+    """Filter specification of the path."""
 
 
 class Pipeline(AudioProcessor):
+    """
+    Auralization pipeline that processes audio signals with multiple paths.
+
+    The pipeline consists of a delay processor, a filter processor, and a gain processor.
+    The processors are configurable and can be set to different types via the constructor.
+    The available types can be found [here](../audio_procs).
+
+    In theory, the pipeline is a single-input, multiple-output system.
+    Meaning, that a single audio signal is processed via multiple paths, each with its own delay, filter, and gain, to a single receiver.
+    By default however, all paths are combined into a single channel.
+    However, the [`process`][dovelet.audio_processor.pipeline.Pipeline.process] method has the option to disable this.
+
+    With this, the pipeline effectively simulates the sound propagation from a single source to a single receiver via multiple paths.
+
+    Args:
+        block_size: Block size for processing audio signals.
+        sample_rate: Sample rate of the audio signals.
+        delay_processor: Type of the delay processor.
+        filter_processor: Type of the filter processor.
+        gain_processor: Type of the gain processor.
+        delay_processor_kwargs: Keyword arguments for the delay processor.
+        filter_processor_kwargs: Keyword arguments for the filter processor.
+        gain_processor_kwargs: Keyword arguments for the gain processor.
+    """
+
+    sample_rate: int
+    """Sample rate of the audio signals."""
+
     def __init__(
         self,
         block_size: int,
@@ -82,6 +117,17 @@ class Pipeline(AudioProcessor):
         self._path_dsp_map: dict[str, tuple[FilterProcessor, GainProcessor]] = {}
 
     def set_parameters(self, parameters: dict[str, AuralizationParameters]):
+        """
+        Set the auralization parameters for the pipeline.
+
+        The [`AuralizationParameters`][dovelet.audio_processor.pipeline.AuralizationParameters] are passed as a dictionary with the path name as the key.
+        This allows the pipeline to keep track of the paths and their parameters.
+
+        In case a new path is added, the pipeline will create new filter and gain processors for the path.
+
+        Args:
+            parameters: Auralization parameters for each path.
+        """
         self._prev_auralization_parameters = self._auralization_parameters
         self._auralization_parameters = deepcopy(parameters)
 
@@ -98,6 +144,22 @@ class Pipeline(AudioProcessor):
                 )
 
     def process(self, audio: np.ndarray, *, combine: bool = True) -> np.ndarray:
+        """
+        Process audio signals with the auralization pipeline.
+
+        The audio signals are processed with the delay processor, filter processor, and gain processor.
+        The delay processor returns multiple signals, each representing a different path.
+        The filter and gain processors are then applied to each path with their own processors.
+        Last, the processed signals are combined into a single channel if combine is True.
+
+        Args:
+            audio: Audio signals to be processed.
+            combine: Whether to combine the processed signals from different paths.
+
+        Returns:
+            Processed audio signals.
+            If combine is True, the signals are combined into a single channel.
+        """
         self._apply_parameters()
 
         result = self._delay_processor.process(audio)
@@ -113,6 +175,11 @@ class Pipeline(AudioProcessor):
         return result
 
     def _apply_parameters(self):
+        """
+        Apply the auralization parameters to the delay, filter, and gain processors.
+
+        If a path is not in the auralization parameters, the gain processor is set to 0, thus muting the path.
+        """
         delays = np.zeros(len(self._path_order))
 
         for i, path in enumerate(self._path_order):
@@ -130,18 +197,27 @@ class Pipeline(AudioProcessor):
 
     @property
     def _delay_processor_kwargs(self) -> dict[str, Any]:
+        """
+        Keyword arguments for the delay processor.
+        """
         if self.__delay_processor_kwargs is None:
             return {}
         return self.__delay_processor_kwargs
 
     @property
     def _filter_processor_kwargs(self) -> dict[str, Any]:
+        """
+        Keyword arguments for the filter processor.
+        """
         if self.__filter_processor_kwargs is None:
             return {}
         return self.__filter_processor_kwargs
 
     @property
     def _gain_processor_kwargs(self) -> dict[str, Any]:
+        """
+        Keyword arguments for the gain processor.
+        """
         if self.__gain_processor_kwargs is None:
             return {}
         return self.__gain_processor_kwargs
