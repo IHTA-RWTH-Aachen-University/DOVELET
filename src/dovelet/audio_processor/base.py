@@ -11,10 +11,10 @@ import numpy as np
 class AudioProcessor(ABC):
     """
     Abstract base class for audio processors for dovelet.
-
-    Attributes:
-        block_size (int): The size of the audio block to be processed.
     """
+
+    block_size: int
+    """The size of the audio block to be processed."""
 
     def __init__(self, block_size: int):
         self.block_size = block_size
@@ -41,11 +41,10 @@ class DelayProcessor(AudioProcessor):
 
     Note:
         This is the only processor, that is intended to work in a SIMO configuration.
-
-    Attributes:
-        block_size (int): The size of the audio block to be processed.
-        sample_rate (int): The sample rate of the audio data.
     """
+
+    sample_rate: int
+    """The sample rate of the audio data."""
 
     def __init__(self, block_size: int, sample_rate: int):
         super().__init__(block_size)
@@ -73,11 +72,10 @@ class FilterProcessor(AudioProcessor):
     Audio processor for applying a filter to audio data.
 
     This processor is intended to apply filters/frequency dependent gains to audio data.
-
-    Attributes:
-        block_size (int): The size of the audio block to be processed.
-        sample_rate (int): The sample rate of the audio data.
     """
+
+    sample_rate: int
+    """The sample rate of the audio data."""
 
     def __init__(self, block_size: int, sample_rate: int):
         super().__init__(block_size)
@@ -102,9 +100,6 @@ class FilterProcessor(AudioProcessor):
 class GainProcessor(AudioProcessor):
     """
     Audio processor for applying a gain to audio data.
-
-    Attributes:
-        block_size (int): The size of the audio block to be processed.
     """
 
     def __init__(self, block_size: int):
