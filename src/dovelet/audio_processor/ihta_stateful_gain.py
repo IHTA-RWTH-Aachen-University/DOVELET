@@ -11,6 +11,19 @@ from dovelet_core import StatefulSmoothedGain
 
 
 class IHTAStatefulSmoothedGain(GainProcessor):
+    """
+    Audio processor implementing a stateful smoothed gain.
+
+    This audio processor wraps the `StatefulSmoothedGain` class from the `dovelet_core` package from ITADSP.
+
+    The gain can be set via the [`gain`][dovelet.audio_processor.ihta_stateful_gain.IHTAStatefulSmoothedGain.gain] attribute.
+    The stateful and smoothed part of the name means, that the gain is not applied immediately, but is smoothed over one audio block.
+
+    Args:
+        block_size: The size of the audio block to be processed.
+        fading_mode: The fading mode to be used. Must be one of 'linear', 'cosine_square'.
+    """
+
     def __init__(
         self,
         block_size: int,
@@ -29,6 +42,18 @@ class IHTAStatefulSmoothedGain(GainProcessor):
         self.gain_processor = StatefulSmoothedGain(fading_mode=fading)
 
     def process(self, audio: np.ndarray) -> np.ndarray:
+        """
+        Process the audio data with the filter bank.
+
+        Args:
+            audio: The audio data to be processed. Must be a 1D numpy array.
+
+        Returns:
+            The processed audio data.
+
+        Raises:
+            ValueError: If the audio data has more than one channel.
+        """
         if audio.ndim != 1 and audio.shape[0] != 1:
             msg = "Audio input must have exactly one channel."
             raise ValueError(msg)
