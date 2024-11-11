@@ -20,12 +20,21 @@ NUM_THIRD_OCTAVE_BANDS = 31
 
 @dataclass
 class AuralizationEngineConfig:
+    """Configuration for the auralization engine."""
+
     delay_processor_type: str
+    """The type of the delay processor."""
     filter_processor_type: str
+    """The type of the filter processor."""
     gain_processor_type: str
+    """The type of the gain processor."""
+
     delay_processor_kwargs: dict[str, Any] | None = None
+    """Keyword arguments to construct the delay processor with."""
     filter_processor_kwargs: dict[str, Any] | None = None
+    """Keyword arguments to construct the filter processor with."""
     gain_processor_kwargs: dict[str, Any] | None = None
+    """Keyword arguments to construct the gain processor with."""
 
     dataset_variable_mapping: dict[str, list[str]] = field(
         default_factory=lambda: {
@@ -34,13 +43,50 @@ class AuralizationEngineConfig:
             "object_interaction_phase": ["object_interaction_third_octaves_phase"],
         }
     )
+    """Mapping of variable names to alternative variable names in the dataset."""
 
 
 class AuralizationEngine:
+    """Auralization engine of DOVELET.
+
+    This class is intended to be the public interface for auralizations using DOVELET.
+    It handles the auralization of a given (multi-channel) input audio signal based on a given dataset of auralization parameters.
+    For this, it uses a [`Pipeline`][dovelet.audio_processor.Pipeline] for each source-receiver pair.
+
+    The auralization parameters dataset is an xarray dataset with at least the following dimensions and variables:
+    - Dimensions:
+        - `block`: The block index.
+        - `paths`: The paths index.
+        - `frequency`: The frequency of frequency dependant parameters.
+    - Variables:
+        - `sound_source_id`: The ID of the sound source.
+        - `sound_receiver_id`: The ID of the sound receiver.
+        - `spreading_loss`: The spreading loss.
+        - `diffraction_gain`: The diffraction gain.
+        - `propagation_delay`: The propagation delay.
+        - `air_attenuation`: The air attenuation.
+        - `object_interaction`: The object interaction.
+        - `object_interaction_phase`: The object interaction phase.
+
+    Optionally, the dataset can contain the following variables and dimensions:
+    - Dimensions:
+        - `vector`: 3D Cartesian vector ('x', 'y', 'z').
+    - Variables:
+        - `reflection_order`: The reflection order.
+        - `diffraction_order`: The diffraction order.
+        - `source_wavefront_normal`: The normal vector of the source wavefront.
+        - `receiver_wavefront_normal`: The normal vector of the receiver wavefront.
+        - `position`: The position of the sound receiver.
+
+    Args:
+        config: Configuration for the auralization engine.
+    """
+
     def __init__(self, config: AuralizationEngineConfig) -> None:
         self._config = config
 
         def find_class(class_name: str) -> type:
+            """Find a class in the audio_processor module based on the class name."""
             for name, obj in vars(ap).items():
                 if name.lower() == class_name.lower():
                     return obj
@@ -61,6 +107,31 @@ class AuralizationEngine:
         vdl_pre_fill_blocks: int = 10,
         # TODO: add block skip rate from Joao
     ) -> pf.Signal:
+        """
+        Auralize the input audio signal based on the given dataset of auralization parameters.
+
+        For auralizations with multiple sound sources and receivers, the input audio signal must have a `cshape` equal to the number of sound sources.
+        Also note, that `cdim` should be 1.
+        Otherwise, the input audio signal will be reshaped.
+
+        The `vdl_pre_fill_blocks` parameter specifies the number of blocks to pre-fill the delay line with.
+        This can be useful to avoid artifacts at the beginning of the auralization.
+        For example, if the source already emits sound before the first block of auralization parameters.
+        The pre-filled blocks are not included in the output audio signal.
+
+        Args:
+            input_audio: The (multi-channel) input audio signal.
+            auralization_parameters_dataset: The dataset of auralization parameters as described above.
+            block_size: The block size. This must match the block size of the auralization parameters dataset.
+            sample_rate: The sample rate of the final aurilization.
+            vdl_pre_fill_blocks: The number of blocks to pre-fill the delay line with.
+
+        Returns:
+            The auralized output audio signal.
+
+        Raises:
+            ValueError: If the number of sound sources does not match the number of input channels.
+        """
         if input_audio.cdim > 1:
             msg = "Input audio must have a cdim of 1. Reshaping."
             warnings.warn(msg, stacklevel=2)
@@ -138,6 +209,23 @@ class AuralizationEngine:
         return output_audio
 
     def _update_pipeline_parameters(self, pipeline: ap.Pipeline, block_slice: xr.Dataset, sample_rate: int) -> None:
+        """
+        Update the parameters of the given pipeline based on the given block slice of auralization parameters.
+
+        This method assembles an auralization update with [`AuralizationParameters`][dovelet.audio_processor.pipeline.AuralizationParameters] for each path in the block slice.
+
+        Note:
+            In its current implementation, if the auralization dataset does not contain third-octave bands and has phase information, the method assumes the filter specification to be a time-domain signal.
+
+        Args:
+            pipeline: The pipeline to update.
+            block_slice: The block slice of auralization parameters.
+            sample_rate: The sample rate of the auralization.
+
+        Todo:
+            - check if non third octave bands without phase are handled correctly
+            - Improve the logic with third octave bands and phase, this must be made more robust, probably add a similar parameter as the convolver with its `input_data_domain`
+        """
         auralization_update: dict[str, ap.AuralizationParameters] = {}
 
         freq_vector = block_slice["frequency"].values
@@ -185,6 +273,22 @@ class AuralizationEngine:
         pipeline.set_parameters(auralization_update)
 
     def _access_dataset_variable(self, dataset: xr.Dataset, variable_name: str) -> xr.DataArray:
+        """
+        Access a variable in the dataset based on the variable name.
+
+        This method first tries to access the variable directly.
+        If the variable is not found, it tries to access the variable based on the mapping in the configuration.
+
+        Args:
+            dataset: The dataset to access the variable from.
+            variable_name: The name of the variable to access.
+
+        Returns:
+            The accessed variable.
+
+        Raises:
+            ValueError: If the variable is not found in the dataset.
+        """
         if variable_name in dataset:
             return dataset[variable_name]
 
@@ -198,6 +302,19 @@ class AuralizationEngine:
         raise ValueError(msg)
 
     def _has_dataset_variable(self, dataset: xr.Dataset, variable_name: str) -> bool:
+        """
+        Check if a variable is in the dataset based on the variable name.
+
+        This method first checks if the variable is in the dataset.
+        If the variable is not found, it checks if the variable is in the dataset based on the mapping in the configuration.
+
+        Args:
+            dataset: The dataset to check the variable in.
+            variable_name: The name of the variable to check.
+
+        Returns:
+            True if the variable is in the dataset, False otherwise.
+        """
         if variable_name in dataset:
             return True
 
