@@ -37,14 +37,22 @@ div.doc-contents:not(.first) {
     --md-code-fg-color: var(--md-default-fg-color);
     --md-code-bg-color: var(--md-default-fg-color--lightest);
 
+    /* raw color shades */
+    --raw-color-orange-hsl: 6, 74%, 63%;
+    --raw-color-pink-hsl: 340, 83%, 66%;
+    --raw-color-purple-hsl: 291, 57%, 65%;
+    --raw-color-purple1-hsl: 250, 62%, 70%;
+    --raw-color-blue-hsl: 219, 66%, 64%;
+    --raw-color-green-hsl: 150, 58%, 44%;
+
     /* // Code highlighting color shades */
     --md-code-hl-color            : hsla(350, 74%, 60%, 0.15);
-    --md-code-hl-number-color     : hsla(6, 74%, 63%, 1);
-    --md-code-hl-special-color    : hsla(340, 83%, 66%, 1);
-    --md-code-hl-function-color   : hsla(291, 57%, 65%, 1);
-    --md-code-hl-constant-color   : hsla(250, 62%, 70%, 1);
-    --md-code-hl-keyword-color    : hsla(219, 66%, 64%, 1);
-    --md-code-hl-string-color     : hsla(150, 58%, 44%, 1);
+    --md-code-hl-number-color     : hsla(var(--raw-color-orange-hsl), 1);
+    --md-code-hl-special-color    : hsla(var(--raw-color-pink-hsl), 1);
+    --md-code-hl-function-color   : hsla(var(--raw-color-purple-hsl), 1);
+    --md-code-hl-constant-color   : hsla(var(--raw-color-purple1-hsl), 1);
+    --md-code-hl-keyword-color    : hsla(var(--raw-color-blue-hsl), 1);
+    --md-code-hl-string-color     : hsla(var(--raw-color-green-hsl), 1);
     --md-code-hl-name-color       : var(--md-code-fg-color);
     --md-code-hl-operator-color   : var(--md-default-fg-color--light);
     --md-code-hl-punctuation-color: var(--md-default-fg-color--light);
@@ -69,6 +77,27 @@ div.doc-contents:not(.first) {
 
     --md-admonition-bg-color : var(--md-default-bg-color);
     --md-admonition-fg-color : var(--md-default-fg-color);
+
+    /* mkdocstrings */
+    --doc-symbol-bg-alpha: 0.1;
+
+    --doc-symbol-class-fg-color: hsl(var(--raw-color-blue-hsl));
+    --doc-symbol-class-bg-color: hsla(var(--raw-color-blue-hsl), var(--doc-symbol-bg-alpha));
+
+    --doc-symbol-parameter-fg-color: hsl(var(--raw-color-purple-hsl));
+    --doc-symbol-parameter-bg-color: hsla(var(--raw-color-purple-hsl), var(--doc-symbol-bg-alpha));
+
+    --doc-symbol-attribute-fg-color: hsl(var(--raw-color-purple-hsl));
+    --doc-symbol-attribute-bg-color: hsla(var(--raw-color-purple-hsl), var(--doc-symbol-bg-alpha));
+
+    --doc-symbol-function-fg-color: hsl(var(--raw-color-green-hsl));
+    --doc-symbol-function-bg-color: hsla(var(--raw-color-green-hsl), var(--doc-symbol-bg-alpha));
+
+    --doc-symbol-method-fg-color: hsl(var(--raw-color-purple1-hsl));
+    --doc-symbol-method-bg-color: hsla(var(--raw-color-purple1-hsl), var(--doc-symbol-bg-alpha));
+
+    --doc-symbol-module-fg-color: hsl(var(--raw-color-orange-hsl));
+    --doc-symbol-module-bg-color: hsla(var(--raw-color-orange-hsl), var(--doc-symbol-bg-alpha));
 }
 
 [data-md-color-scheme="oldVA"] .md-button {
