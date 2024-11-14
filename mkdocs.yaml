@@ -34,6 +34,8 @@ repo_url: https://git.rwth-aachen.de/ihta/auralization/dovelet
 
 nav:
   - Home: index.md
+  - Auralization Parameter Dataset: auralization_param_dataset.md
+  - Creating Auralizations: creating_auralizations.md
   - API Reference:
     - api/index.md
     - Audio Processors: api/audio_processors.md
@@ -44,6 +46,7 @@ markdown_extensions:
   - footnotes
   - toc:
       toc_depth: 2
+  - attr_list
 
 plugins:
   - mkdocstrings:

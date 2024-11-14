@@ -1,0 +1,59 @@
+# Creating Auralizations
+
+The main purpose of DOVELET is to create auralizations.
+For this, DOVELET offers the `dovelet-app` application.
+This is a [`hydra`](https://hydra.cc/){target="_blank"} based application that can be supplied with the necessary input parameters to create a finished auralization.
+`hydra` is a powerful configuration system that allows for complex configurations to be defined in a structured way.
+Furthermore, `hydra` uses a well-defined output directory structure that makes it easy to find the results of the auralization.
+`dovelet-app` extends this system by also storing the current git commit hash as well as any un-committed changes in the repository.
+
+## Running the Application
+
+In order to run an auralization, the following files are required:
+
+1. A NetCDF dataset containing the auralization parameters. See [Auralization Parameters](auralization_param_dataset.md) for more information.
+2. An audio file containing the signal to be auralized.
+   This file should be longer than the auralization duration.
+   Furthermore, the number of channels in the audio file should match the number of sound sources in the auralization parameters.
+3. A configuration file for the auralization. In a specific folder, see below for more information.
+
+The configuration file is a YAML file that contains the necessary parameters for the auralization.
+An example configuration file can be found in the `examples` directory of the repository.
+The configuration file must contain the following parameters:
+
+```yaml
+input_audio: examples/pink_noise.wav
+auralization_parameter_dataset: examples/pynamic_test_scene.nc
+block_size: 256
+sample_rate: 44100
+```
+
+Please note, that the `block_size` as well as the `sample_rate` should match the values used in the auralization parameters dataset.
+Furthermore, it is recommended to set the `name` parameter in the configuration file.
+This will influence the output directory structure.
+
+The full list of parameters that can be set in the configuration file can be found in the API documentation of the [application](api/applications.md/#dovelet.application.__main__.DoveletConfig) as well as the [auralization engine](api/auralization_engine.md/#dovelet.auralization_engine.AuralizationEngineConfig).
+
+With a valid configuration file, the auralization can be started using the following command:
+
+```bash
+hatch run dovelet-app +experiment=<name of the experiment config>
+```
+
+This is the basic usage of the `dovelet-app` application where the entire configuration is supplied via the command line.
+In this case an experiment is intended to be a single auralization.
+
+The experiment config must be in a specific folder structure inside one of `hydra`s search paths.
+The current search paths can be found using the following command:
+
+```bash
+hatch run dovelet-app --info searchpath
+```
+
+Additional search paths can be added via
+
+```bash
+hatch run dovelet-app hydra.searchpath="extend_list(file://foo)"
+```
+
+Note, that this feature seems to need `hydra` version 2.0.0 or higher which is not yet released at the time of writing.
