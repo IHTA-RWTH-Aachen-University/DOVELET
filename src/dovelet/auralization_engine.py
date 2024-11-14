@@ -54,6 +54,7 @@ class AuralizationEngine:
     For this, it uses a [`Pipeline`][dovelet.audio_processor.Pipeline] for each source-receiver pair.
 
     The auralization parameters dataset is an xarray dataset with at least the following dimensions and variables:
+
     - Dimensions:
         - `block`: The block index.
         - `paths`: The paths index.
@@ -69,6 +70,7 @@ class AuralizationEngine:
         - `object_interaction_phase`: The object interaction phase.
 
     Optionally, the dataset can contain the following variables and dimensions:
+
     - Dimensions:
         - `vector`: 3D Cartesian vector ('x', 'y', 'z').
     - Variables:
