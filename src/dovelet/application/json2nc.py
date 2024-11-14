@@ -13,6 +13,52 @@ import xarray as xr
 
 
 def read_prop_parameters(auralization_path: Path) -> xr.Dataset:
+    """Read propagation parameters from JSON files in a directory.
+
+    This function reads propagation parameters from JSON files in a directory
+    and returns them as an xarray dataset. The JSON files must contain
+    propagation parameters for auralization updates.
+
+    The structure of the JSON files is as follows:
+    ```json
+    {
+        "sound_source_id": 0,
+        "sound_receiver_id": 0,
+        "freq_vec": [ ... ], # optional
+        "path_id_0": {
+            "reflection_order": 0,
+            "diffraction_order": 0,
+            "spreading_loss": 0.0,
+            "diffraction_gain": 0.0,
+            "propagation_delay": 0.0,
+            "air_attenuation_third_octaves": [ ... ], # list of floats, size of freq_vec or 31 for 1/3-octave bands
+            "object_interaction_third_octaves": [ ... ], # as "air_attenuation_third_octaves"
+            "object_interaction_third_octaves_phase": [ ... ], # optional, as "air_attenuation_third_octaves"
+            "source_wavefront_normal": [ ... ], # 3D vector
+            "receiver_wavefront_normal": [ ... ], # 3D vector
+            "position": [ ... ] # 3D vector
+        },
+        "path_id_1": {
+            ...
+        },
+        ...
+    }
+    ```
+    The `freq_vec` key is optional and contains the frequency vector for the frequency dependent parameters.
+    If not present, the frequency vector is generated from the 1/3-octave bands.
+    Despite their name, the `air_attenuation_third_octaves` and `object_interaction_third_octaves` keys can also contain
+    non 1/3-octave band data. The size of the list must match the size of the `freq_vec` key or be 31 for 1/3-octave bands.
+    Furthermore, the `object_interaction_third_octaves_phase` key is optional and contains the phase information for the
+    object interaction.
+    This structure is repeated for each path in the auralization update.
+    It also has to be noted, that the structure of the JSON files is still under development and subject to change.
+
+    Args:
+        auralization_path: Path to the directory containing the JSON files.
+
+    Returns:
+        xarray.Dataset: The propagation parameters as an xarray dataset, useable for auralization updates in dovelet.
+    """
     if not isinstance(auralization_path, Path):
         auralization_path = Path(auralization_path)
 
@@ -139,11 +185,18 @@ def read_prop_parameters(auralization_path: Path) -> xr.Dataset:
 
 
 def json2nc(auralization_path: Path, output_path: Path) -> None:
+    """Convert JSON auralization update files to a NetCDF form.
+
+    Args:
+        auralization_path: Path to the directory containing the JSON files.
+        output_path: Output NetCDF file path to store to.
+    """
     ds = read_prop_parameters(auralization_path)
     ds.to_netcdf(output_path)
 
 
 def main():
+    """Command line interface for json2nc."""
     parser = argparse.ArgumentParser(description="Convert JSON auralization update files to a NetCDF form.")
     parser.add_argument(
         "-i", "--input", type=Path, help="Path to the directory containing the JSON files.", required=True

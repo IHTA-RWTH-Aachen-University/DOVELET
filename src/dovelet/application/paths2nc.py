@@ -13,6 +13,18 @@ from dovelet.application.json2nc import json2nc
 
 
 def paths2nc(input_dir: Path, output_file: Path):
+    """
+    Convert JSON path lists to an auralization parameter NetCDF form.
+
+    Currently, the JSON files must follow the outdated path list format as returned by [`pigeon`](https://www.virtualacoustics.de/GA/iem/#pigeon)
+    The paths are read using Matlab and the auralization parameters are calculated using the [`ITA toolbox`](https://git.rwth-aachen.de/ita/toolbox).
+    As such, make sure both Matlab and the ITA toolbox are available on the system.
+    The resulting propagation parameters are stored in JSON files in a temporary directory and then converted to a NetCDF file via [`json2nc`][dovelet.application.json2nc].
+
+    Args:
+        input_dir: Path to the directory containing the JSON files.
+        output_file: Output NetCDF file path to store to.
+    """
     matlab_exe = shutil.which("matlab")
 
     temp_dir = Path(tempfile.gettempdir()) / "dovelet-path2nc"
@@ -47,6 +59,7 @@ def paths2nc(input_dir: Path, output_file: Path):
 
 
 def main():
+    """Command line interface for paths2nc."""
     parser = argparse.ArgumentParser(description="Convert JSON path lists to an auralization parameter NetCDF form.")
     parser.add_argument(
         "-i", "--input", type=Path, help="Path to the directory containing the JSON files.", required=True
