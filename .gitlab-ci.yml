@@ -22,6 +22,7 @@ before_script:
 
 stages:
   - pretest
+  - prepare
   - test
   - build
 
@@ -59,6 +60,15 @@ dovelet-lint:
     FOLDER: .
   extends: [.lint-base]
 
+dovelet-prepare:
+  stage: prepare
+  script:
+    hatch env create
+  artifacts:
+    paths:
+      - .hatch
+
+
 dovelet-core-test:
   variables:
     FOLDER: dovelet_core
@@ -79,6 +89,7 @@ dovelet-test:
   variables:
     FOLDER: .
   stage: test
+  needs: [dovelet-prepare]
   script:
     - cd $CI_PROJECT_DIR/$FOLDER
     - hatch run test:test
@@ -99,6 +110,7 @@ coverage:
   variables:
     FOLDER: .
   stage: test
+  needs: [dovelet-prepare]
   script:
     - cd $CI_PROJECT_DIR/$FOLDER
     - hatch run ci-test
@@ -122,6 +134,7 @@ coverage:
 
 doc-build:
   stage: build
+  needs: [dovelet-prepare]
   script:
     - |
       hatch run docs:doc-cov
@@ -144,8 +157,7 @@ doc-build:
 
 pages:
   stage: build
-  dependencies:
-    - doc-build
+  needs: [doc-build]
   script:
     - mv site public
   artifacts:
