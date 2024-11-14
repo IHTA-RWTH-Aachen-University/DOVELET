@@ -20,19 +20,40 @@ log = logging.getLogger("dovelet-app")
 
 @dataclass
 class DoveletConfig:
+    """Configuration for the dovelet application."""
+
     name: str
+    """Name of the configuration."""
     input_audio: Path
+    """Path to the input audio file."""
     output_audio: Path
+    """Path to the output audio file."""
     block_size: int
+    """Block size for the auralization in samples, musst align with the block size of the auralization parameters."""
     sample_rate: int
+    """Sample rate of the audio files, must align with the sample rate of the auralization parameters."""
     auralization_parameter_dataset: Path
+    """Path to the auralization parameters dataset NetCDF file."""
     engine_config: AuralizationEngineConfig
+    """Configuration for the auralization engine."""
     vdl_pre_fill_blocks: int
+    """Number of blocks to pre-fill the VDL with, see [`AuralizationEngine.auralize`][dovelet.auralization_engine.AuralizationEngine.auralize]."""
 
 
 @dataclass
 class BaseConfig:
+    """Hydra base configuration for the dovelet application.
+
+    The ``experiment`` field is used to store the actual configuration for the application.
+    Using this, the configuration can be easily changed via the command line.
+
+    ```
+    dovelet-app +experiment=experiment_name
+    ```
+    """
+
     experiment: DoveletConfig = MISSING
+    """The actual configuration for the auralization."""
 
 
 cs = ConfigStore.instance()
@@ -46,6 +67,13 @@ cs.store(name="base_config", node=BaseConfig)
     config_path="conf",
 )
 def hydra_main(cfg: BaseConfig) -> None:
+    """Main function for the dovelet application.
+
+    This function sets up the application and runs the main function with the provided configuration from hydra.
+
+    Args:
+        cfg: The hydra configuration for the application.
+    """
     OmegaConf.to_object(cfg)
     output_dir = hydra.core.hydra_config.HydraConfig.get().runtime.output_dir  # type: ignore
 
@@ -60,6 +88,14 @@ def hydra_main(cfg: BaseConfig) -> None:
 
 
 def main(config: DoveletConfig) -> None:
+    """Main function for the dovelet application.
+
+    This function reads the input audio file, the auralization parameters, and performs the auralization.
+    The output audio is written to the specified output file.
+
+    Args:
+        config: A dataclass containing the configuration for the auralization.
+    """
     engine = AuralizationEngine(config.engine_config)
 
     input_audio = pf.io.read_audio(config.input_audio)

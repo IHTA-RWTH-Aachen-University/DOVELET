@@ -14,6 +14,12 @@ log = logging.getLogger("dovelet-app")
 
 
 class GitChanges(hydra_callbacks.AnyRunCallback):
+    """Hydra callback to save changes to the git repository.
+
+    This callback saves the changes to the git repository to a patch file in the hydra run directory.
+    This is useful to keep track of "on-the-fly" changes to the codebase.
+    """
+
     def __init__(self):
         self.changes = None
 
@@ -22,6 +28,15 @@ class GitChanges(hydra_callbacks.AnyRunCallback):
         config: DictConfig,  # noqa: ARG002
         **kwargs: Any,  # noqa: ARG002
     ) -> None:
+        """Check for changes in the git repository on any start of a hydra run.
+
+        This method checks for changes in the git repository.
+        Also includes untracked files in the `src` and `dovelet_core/src` directories.
+        The patch file is saved to the hydra run directory at the end of the run via [`_on_anyrun_end`][hydra_callbacks.AnyRunCallback._on_anyrun_end].
+
+        Args:
+            config: The configuration for the hydra run.
+        """
         repo = git.Repo(search_parent_directories=True)
 
         if repo.is_dirty():
@@ -31,6 +46,14 @@ class GitChanges(hydra_callbacks.AnyRunCallback):
             repo.git.reset(mixed=True)
 
     def _on_anyrun_end(self, config: DictConfig, **kwargs: Any) -> None:  # noqa: ARG002
+        """Save the changes to a patch file in the hydra run directory.
+
+        This method saves the changes to a patch file in the hydra run directory.
+        The patch file is named `changes.patch`.
+
+        Args:
+            config: The configuration for the hydra run.
+        """
         if self.changes:
             patch_file = Path(config.hydra.run.dir) / "changes.patch"
 

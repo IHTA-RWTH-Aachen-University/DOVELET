@@ -23,6 +23,7 @@ before_script:
 stages:
   - pretest
   - test
+  - build
 
 .format-base:
   stage: pretest
@@ -118,3 +119,37 @@ coverage:
       junit: report.xml
     paths:
       - plots
+
+doc-build:
+  stage: build
+  script:
+    - |
+      echo $CI_PAGES_URL
+      hatch run docs:doc-cov
+      hatch run docs:build-artifacts
+      if(!$?) { Exit $LASTEXITCODE }
+  coverage: '/Total coverage: 100(?:\.0+)?\%|[1-9]?\d(?:\.\d+)?\%/'
+  artifacts:
+    paths:
+      - site/
+  variables:
+    ENV_NAME: "${CI_COMMIT_REF_NAME}" # default value is branch name
+  environment:
+    name: "${ENV_NAME}"
+    url: "https://ihta.pages.rwth-aachen.de/-/auralization/$CI_PROJECT_NAME/-/jobs/$CI_JOB_ID/artifacts/site/index.html"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+      variables:
+        ENV_NAME: "mr-$CI_MERGE_REQUEST_IID"
+
+pages:
+  stage: build
+  dependencies:
+    - doc-build
+  script:
+    - mv site public
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH

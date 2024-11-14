@@ -11,6 +11,20 @@ from dovelet_core import MagnitudeFilterBank, ThirdOctFilterBankRealization
 
 
 class IHTAFilterBank(FilterProcessor):
+    """
+    Audio processor implementing a third-octave filter bank.
+
+    This audio processor wraps the `MagnitudeFilterBank` class from the `dovelet_core` package from ITADSP.
+
+    The filter can be given as a third-octave band filter via the [`filter_spec`][dovelet.audio_processor.ihta_filter_bank.IHTAFilterBank.filter_spec].
+    This cannot include the phase information, only the magnitude information.
+
+    Args:
+        block_size: The size of the audio block to be processed.
+        sample_rate: The sample rate of the audio data.
+        filter_realization: The realization of the filter bank to be used. Must be one of 'IIR', 'FIR', 'Burg4', 'Burg10'.
+    """
+
     def __init__(
         self,
         block_size: int,
@@ -35,6 +49,20 @@ class IHTAFilterBank(FilterProcessor):
         self.filter_processor = MagnitudeFilterBank(sample_rate=sample_rate, block_size=block_size, method=realization)
 
     def process(self, audio: np.ndarray) -> np.ndarray:
+        """
+        Process the audio data with the filter bank.
+
+        Args:
+            audio: The audio data to be processed. Must be a 1D numpy array.
+
+        Returns:
+            The processed audio data.
+
+        Raises:
+            ValueError: If the audio data has more than one channel.
+            NotImplementedError: If the filter representation is not a numpy array.
+            NotImplementedError: If the filter array has an invalid shape.
+        """
         if audio.ndim != 1 and audio.shape[0] != 1:
             msg = "Audio input must have exactly one channel."
             raise ValueError(msg)

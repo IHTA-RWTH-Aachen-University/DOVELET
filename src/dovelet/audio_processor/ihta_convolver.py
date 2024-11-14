@@ -15,6 +15,23 @@ from dovelet_core import UPConvolution
 
 
 class IHTAConvolver(FilterProcessor):
+    """
+    Audio processor implementing an FFT-based FIR convolution.
+
+    This audio processor wraps the `UPConvolution` class from the `dovelet_core` package from ITAConvolution.
+
+    Depending on what `input_data_domain` is specified, the filter can be given in the time domain, frequency domain, or as a third-octave band filter via the [`filter_spec`][dovelet.audio_processor.ihta_convolver.IHTAConvolver.filter_spec].
+    Also see [`_update_filter`][dovelet.audio_processor.ihta_convolver.IHTAConvolver._update_filter] for more information.
+
+    Args:
+        block_size: The size of the audio block to be processed.
+        sample_rate: The sample rate of the audio data.
+        max_filter_length: The maximum length of the filter to be used in samples.
+        fading_length: The length of the fading window to be used in samples.
+        exchange_function: The exchange function to be used.
+        input_data_domain: The domain of the input data.
+    """
+
     def __init__(
         self,
         block_size: int,
@@ -51,6 +68,23 @@ class IHTAConvolver(FilterProcessor):
         self._max_filter_length = max_filter_length
 
     def process(self, audio: np.ndarray) -> np.ndarray:
+        """
+        Process the audio data with the filter.
+
+        Before filtering the input audio data, the filter must be set via the [`filter_spec`][dovelet.audio_processor.ihta_convolver.IHTAConvolver.filter_spec] property.
+        The current implementation updates the underlying `UPConvolution` instance with the filter representation before each processing step.
+
+        This method calls [`_update_filter`][dovelet.audio_processor.ihta_convolver.IHTAConvolver._update_filter] to update the internal representation.
+
+        Args:
+            audio: The audio data to be processed.
+
+        Returns:
+            The processed audio data.
+
+        Raises:
+            ValueError: If the input audio data has more than one channel.
+        """
         if audio.ndim != 1 and audio.shape[0] != 1:
             msg = "Audio input must have exactly one channel."
             raise ValueError(msg)
@@ -63,10 +97,16 @@ class IHTAConvolver(FilterProcessor):
 
     @property
     def fading_length(self) -> int:
+        """
+        The length of the fading window to be used in samples.
+        """
         return self.convolver.fading_length
 
     @property
     def exchange_function(self) -> Literal["switch", "linear", "cosine_square"]:
+        """
+        The exchange function to be used.
+        """
         exchange_func = self.convolver.filter_exchange_function
         if exchange_func == UPConvolution.ExchangeFunction.SWITCH:
             return "switch"
@@ -79,6 +119,25 @@ class IHTAConvolver(FilterProcessor):
         raise ValueError(msg)
 
     def _update_filter(self):
+        """
+        Update the filter representation in the `UPConvolution` instance.
+
+        Depending on the `input_data_domain`, the filter representation for the `UPConvolution` instance is updated.
+
+        If the `input_data_domain` is set to `"time"`, the filter representation is expected to be a numpy array containing the impulse response of the filter.
+
+        If the `input_data_domain` is set to `"frequency"`, the filter representation is expected to be a numpy array containing the frequency response of the filter.
+        This array must be complex-valued.
+
+        If the `input_data_domain` is set to `"third_octave"`, the filter representation is expected to be a numpy array containing the third-octave band filter.
+        The array must have shape `(1, 31)`.
+        If the array is complex-valued, the magnitude and phase are interpolated separately.
+        If the array is real-valued, it is interpolated and converted to a minimum-phase filter.
+
+        Raises:
+            ValueError: If the filter representation is not a numpy array.
+            NotImplementedError: If the filter representation is not a numpy array.
+        """
         # TODO: test if something changed to safe on resources
         if self.filter_spec is None:
             msg = "Filter must be set before processing."
