@@ -60,6 +60,10 @@ class IHTAStatefulSmoothedGain(GainProcessor):
         if audio.ndim == 2 and audio.shape[0] == 1:  # noqa: PLR2004
             audio = audio[0]
 
-        self.gain_processor.set_gain(self.gain)
+        actual_gain = self.gain
+        if actual_gain is np.nan:
+            actual_gain = 0.0
+
+        self.gain_processor.set_gain(actual_gain)
 
         return self.gain_processor.process(audio)  # type: ignore
