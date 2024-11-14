@@ -61,7 +61,7 @@ class IHTASimoVDL(DelayProcessor):
 
     def process(self, audio: np.ndarray) -> np.ndarray:
         """
-        Process the audio data with the filter bank.
+        Process the audio data with variable delay line.
 
         Args:
             audio: The audio data to be processed. Must be a 1D numpy array.
