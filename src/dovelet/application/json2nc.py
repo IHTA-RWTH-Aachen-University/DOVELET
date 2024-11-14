@@ -187,6 +187,8 @@ def read_prop_parameters(auralization_path: Path) -> xr.Dataset:
 def json2nc(auralization_path: Path, output_path: Path) -> None:
     """Convert JSON auralization update files to a NetCDF form.
 
+    The primary logic is implemented in [`read_prop_parameters`][dovelet.application.json2nc.read_prop_parameters].
+
     Args:
         auralization_path: Path to the directory containing the JSON files.
         output_path: Output NetCDF file path to store to.

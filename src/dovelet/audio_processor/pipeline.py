@@ -34,7 +34,7 @@ class Pipeline(AudioProcessor):
 
     The pipeline consists of a delay processor, a filter processor, and a gain processor.
     The processors are configurable and can be set to different types via the constructor.
-    The available types can be found [here](../audio_procs).
+    The available types can be found [here](../audio_processors/#concrete-classes).
 
     In theory, the pipeline is a single-input, multiple-output system.
     Meaning, that a single audio signal is processed via multiple paths, each with its own delay, filter, and gain, to a single receiver.

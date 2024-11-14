@@ -19,7 +19,7 @@ def paths2nc(input_dir: Path, output_file: Path):
     Currently, the JSON files must follow the outdated path list format as returned by [`pigeon`](https://www.virtualacoustics.de/GA/iem/#pigeon)
     The paths are read using Matlab and the auralization parameters are calculated using the [`ITA toolbox`](https://git.rwth-aachen.de/ita/toolbox).
     As such, make sure both Matlab and the ITA toolbox are available on the system.
-    The resulting propagation parameters are stored in JSON files in a temporary directory and then converted to a NetCDF file via [`json2nc`][dovelet.application.json2nc].
+    The resulting propagation parameters are stored in JSON files in a temporary directory and then converted to a NetCDF file via [`json2nc`][dovelet.application.json2nc.json2nc].
 
     Args:
         input_dir: Path to the directory containing the JSON files.
