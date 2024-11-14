@@ -88,12 +88,14 @@ class DoveletGain(GainProcessor):
         if audio.ndim == 2 and audio.shape[0] == 1:  # noqa: PLR2004
             audio = audio[0]
 
+        output = audio.copy()
+
         actual_gain = self.gain
 
         if actual_gain is np.nan and self._nan_switch:
-            audio *= 0.0
+            output *= 0.0
         elif self._prev_gain is np.nan and self._nan_switch:
-            audio *= actual_gain
+            output *= actual_gain
         else:
             if self._prev_gain is np.nan:
                 self._prev_gain = 0.0
@@ -107,8 +109,8 @@ class DoveletGain(GainProcessor):
                     for i in np.linspace(0, 1, self.block_size)
                 ]
             )
-            audio *= fade
+            output *= fade
 
-        self._prev_gain = actual_gain
+        self._prev_gain = self.gain
 
-        return audio  # type: ignore
+        return output
