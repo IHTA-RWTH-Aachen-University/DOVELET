@@ -124,7 +124,6 @@ doc-build:
   stage: build
   script:
     - |
-      echo $CI_PAGES_URL
       hatch run docs:doc-cov
       hatch run docs:build-artifacts
       if(!$?) { Exit $LASTEXITCODE }
@@ -141,6 +140,7 @@ doc-build:
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
       variables:
         ENV_NAME: "mr-$CI_MERGE_REQUEST_IID"
+    - if: $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH
 
 pages:
   stage: build
