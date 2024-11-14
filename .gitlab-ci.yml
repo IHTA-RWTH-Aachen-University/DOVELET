@@ -127,6 +127,7 @@ doc-build:
       hatch run docs:doc-cov
       hatch run docs:build-artifacts
       if(!$?) { Exit $LASTEXITCODE }
+  coverage: '/Total coverage: 100(?:\.0+)?\%|[1-9]?\d(?:\.\d+)?\%/'
   artifacts:
     paths:
       - site/
