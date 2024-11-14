@@ -5,9 +5,11 @@ theme:
   features:
     - navigation.path
     - navigation.indexes
+  palette:
+    - scheme: oldVA
 
 extra_css:
-- css/custom.css
+  - css/custom.css
 
 nav:
   - Home: index.md
