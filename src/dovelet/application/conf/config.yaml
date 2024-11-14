@@ -8,7 +8,8 @@ hydra:
   run:
     dir: outputs/${experiment.name}/${now:%Y-%m-%d_%H-%M-%S}
   sweep:
-    dir: outputs/${experiment.name}/multi_${now:%Y-%m-%d_%H-%M-%S}
+    dir: outputs/multi_${now:%Y-%m-%d_%H-%M-%S}
+    subdir: ${experiment.name}_${hydra.job.num}
   callbacks:
     git_infos:
       _target_: hydra_callbacks.GitInfo

@@ -45,6 +45,16 @@ class GitChanges(hydra_callbacks.AnyRunCallback):
             self.changes = repo.git.diff()
             repo.git.reset(mixed=True)
 
+    def on_run_start(self, config: DictConfig, **kwargs: None) -> None:
+        """Execute after a single run."""
+        self.patch_file = Path(config.hydra.run.dir) / "changes.patch"
+        self._on_anyrun_start(config, **kwargs)
+
+    def on_multirun_start(self, config: DictConfig, **kwargs: None) -> None:
+        """Execute after a multi run."""
+        self.patch_file = Path(config.hydra.sweep.dir) / "changes.patch"
+        self._on_anyrun_start(config, **kwargs)
+
     def _on_anyrun_end(self, config: DictConfig, **kwargs: Any) -> None:  # noqa: ARG002
         """Save the changes to a patch file in the hydra run directory.
 
@@ -55,9 +65,7 @@ class GitChanges(hydra_callbacks.AnyRunCallback):
             config: The configuration for the hydra run.
         """
         if self.changes:
-            patch_file = Path(config.hydra.run.dir) / "changes.patch"
+            log.info("Changes detected. Saving patch to %s", str(self.patch_file))
 
-            log.info("Changes detected. Saving patch to %s", str(patch_file))
-
-            with open(patch_file, "w") as f:
+            with open(self.patch_file, "w") as f:
                 f.write(self.changes)
