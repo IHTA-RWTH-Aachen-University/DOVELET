@@ -5,11 +5,32 @@ theme:
   features:
     - navigation.path
     - navigation.indexes
+    - search.suggest
+    - search.highlight
+    - navigation.top
   palette:
     - scheme: oldVA
+  logo: assets/dovelet.svg
+  favicon: assets/dovelet.svg
+  icon:
+    repo: fontawesome/brands/gitlab
 
 extra_css:
   - css/custom.css
+
+copyright: Copyright &copy; 2024-present Pascal Palenda & Institute for Hearing Technology and Acoustics (IHTA), RWTH Aachen University
+
+extra:
+  social:
+    - icon: fontawesome/solid/globe
+      link: http://www.akustik.rwth-aachen.de
+      name: IHTA website
+    - icon: fontawesome/brands/gitlab
+      link: https://git.rwth-aachen.de/ihta/auralization/dovelet
+      name: IHTA gitlab repositories
+
+repo_name: DOVELET
+repo_url: https://git.rwth-aachen.de/ihta/auralization/dovelet
 
 nav:
   - Home: index.md
@@ -21,6 +42,8 @@ nav:
 
 markdown_extensions:
   - footnotes
+  - toc:
+      toc_depth: 2
 
 plugins:
   - mkdocstrings:
@@ -44,3 +67,4 @@ plugins:
             signature_crossrefs: true
             summary: true
             unwrap_annotated: true
+  - search

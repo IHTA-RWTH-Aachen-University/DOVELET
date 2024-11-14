@@ -112,10 +112,6 @@ div.doc-contents:not(.first) {
     background-color: var(--md-accent-bg-color);
 }
 
-[data-md-color-scheme="oldVA"] .md-nav--primary .md-nav__title[for="__drawer"] {
-    background-color: var(--md-accent-bg-color);
-}
-
 [data-md-color-scheme="oldVA"] .dropdown .dropdown__menu {
     background-color: var(--md-accent-bg-color);
 }
