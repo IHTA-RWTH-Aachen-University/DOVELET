@@ -80,6 +80,7 @@ extra-dependencies = ["mypy>=1.0.0"]
 check = "mypy --install-types --non-interactive {args:src/dovelet tests}"
 
 [tool.hatch.envs.docs]
+detached = true
 dependencies = [
   "mkdocs",
   "mkdocs-material",

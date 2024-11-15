@@ -63,7 +63,7 @@ dovelet-lint:
 dovelet-prepare:
   stage: prepare
   script:
-    - hatch env create docs
+    - hatch env create
   artifacts:
     paths:
       - .hatch
