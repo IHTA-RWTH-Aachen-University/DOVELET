@@ -60,6 +60,7 @@ dovelet-json2nc = "py src/dovelet/application/json2nc.py {args}"
 dovelet-paths2nc = "py src/dovelet/application/paths2nc.py {args}"
 test = "pytest tests {args}"
 test_full = "pytest --runslow tests {args}"
+test_core = "pytest dovelet_core/tests {args}"
 test-cov = "coverage run -m pytest tests {args}"
 cov-report = ["- coverage combine", "coverage report"]
 cov-report-html = [
