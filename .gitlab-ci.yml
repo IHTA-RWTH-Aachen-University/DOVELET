@@ -63,7 +63,6 @@ dovelet-lint:
 dovelet-prepare:
   stage: prepare
   script:
-    - hatch env create
     - hatch env create docs
   artifacts:
     paths:
@@ -139,7 +138,6 @@ doc-build:
   needs: [dovelet-prepare]
   script:
     - |
-      hatch env create docs
       hatch run docs:doc-cov
       hatch run docs:build-artifacts
       if(!$?) { Exit $LASTEXITCODE }
