@@ -65,5 +65,5 @@ Below are some commands that can be useful when working with the `dovelet-app` a
 Sweep different pipeline configurations with the same auralization parameters:
 
 ```bash
-hatch run dovelet-app --multirun +experiment=dovelet_gain_nonan-tri,dovelet_gain-tri,ihta_gain-tri +experiment.auralization_parameter_dataset=dataset.nc
+hatch run dovelet-app --multirun +experiment=dovelet_gain_no_nan-tri,dovelet_gain-tri,ihta_gain-tri +experiment.auralization_parameter_dataset=dataset.nc
 ```
