@@ -6,9 +6,9 @@ hydra:
   searchpath:
     - file://examples
   run:
-    dir: outputs/${experiment.name}/${now:%Y-%m-%d_%H-%M-%S}
+    dir: outputs/${now:%Y-%m-%d_%H-%M-%S}_${experiment.name}
   sweep:
-    dir: outputs/multi_${now:%Y-%m-%d_%H-%M-%S}
+    dir: outputs/${now:%Y-%m-%d_%H-%M-%S}_multi
     subdir: ${experiment.name}_${hydra.job.num}
   callbacks:
     git_infos:
