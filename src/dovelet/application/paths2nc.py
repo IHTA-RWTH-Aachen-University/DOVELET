@@ -25,6 +25,7 @@ def paths2nc(input_dir: Path, output_file: Path, parameter_dir: Path | None = No
     Args:
         input_dir: Path to the directory containing the JSON files.
         output_file: Output NetCDF file path to store to.
+        parameter_dir: Directory to store the intermediate JSON files. If not given, a temporary directory is used.
     """
     matlab_exe = shutil.which("matlab")
 
