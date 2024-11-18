@@ -16,7 +16,7 @@ class DoveletGain(GainProcessor):
 
     Args:
         block_size: Number of samples per block.
-        fading_mode: Fading mode to be used for the gain application.
+        fading_function: Fading mode to be used for the gain application.
     """
 
     _fading_function: FadingFunction
