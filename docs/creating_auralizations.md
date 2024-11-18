@@ -57,3 +57,13 @@ hatch run dovelet-app hydra.searchpath="extend_list(file://foo)"
 ```
 
 Note, that this feature seems to need `hydra` version 2.0.0 or higher which is not yet released at the time of writing.
+
+### Useful command examples
+
+Below are some commands that can be useful when working with the `dovelet-app` application.
+
+Sweep different pipeline configurations with the same auralization parameters:
+
+```bash
+hatch run dovelet-app --multirun +experiment=dovelet_gain_no_nan-tri,dovelet_gain-tri,ihta_gain-tri +experiment.auralization_parameter_dataset=dataset.nc
+```

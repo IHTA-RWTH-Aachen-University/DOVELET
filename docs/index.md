@@ -4,7 +4,7 @@
 
 ![pipeline](https://git.rwth-aachen.de/ihta/auralization/dovelet/badges/main/pipeline.svg)
 ![coverage](https://git.rwth-aachen.de/ihta/auralization/dovelet/badges/main/coverage.svg)
-![Image title](docstr_coverage_badge.svg)
+![doc-coverage](docstr_coverage_badge.svg)
 
 ---
 

@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2024-present Pascal Palenda <ppa@akustik.rwth-aachen.de>
 #
 # SPDX-License-Identifier: Apache-2.0
+from __future__ import annotations
 
 import argparse
 import shutil
@@ -12,7 +13,7 @@ from pathlib import Path
 from dovelet.application.json2nc import json2nc
 
 
-def paths2nc(input_dir: Path, output_file: Path):
+def paths2nc(input_dir: Path, output_file: Path, parameter_dir: Path | None = None):
     """
     Convert JSON path lists to an auralization parameter NetCDF form.
 
@@ -27,7 +28,12 @@ def paths2nc(input_dir: Path, output_file: Path):
     """
     matlab_exe = shutil.which("matlab")
 
-    temp_dir = Path(tempfile.gettempdir()) / "dovelet-path2nc"
+    if not parameter_dir:
+        temp_dir = Path(tempfile.gettempdir()) / "dovelet-path2nc"
+    else:
+        temp_dir = parameter_dir
+        temp_dir = temp_dir.resolve()
+
     temp_dir.mkdir(exist_ok=True)
 
     if not matlab_exe:
@@ -55,7 +61,8 @@ def paths2nc(input_dir: Path, output_file: Path):
 
     json2nc(temp_dir, output_file)
 
-    shutil.rmtree(temp_dir)
+    if not parameter_dir:
+        shutil.rmtree(temp_dir)
 
 
 def main():
@@ -66,6 +73,13 @@ def main():
     )
     parser.add_argument("-o", "--output", type=Path, help="Output NetCDF file.", default="propagation_parameters.nc")
     parser.add_argument("-f", "--force", action="store_true", help="Overwrite the output file if it exists.")
+    parser.add_argument(
+        "-p",
+        "--parameter-dir",
+        type=Path,
+        help="Directory to store the intermediate JSON files.",
+        default=None,
+    )
     args = parser.parse_args()
 
     if args.output.is_dir():
@@ -86,7 +100,7 @@ def main():
         msg = f"Output file already exists: {args.output}. Use -f to overwrite."
         raise FileExistsError(msg)
 
-    paths2nc(args.input, args.output)
+    paths2nc(args.input, args.output, args.parameter_dir)
 
 
 if __name__ == "__main__":

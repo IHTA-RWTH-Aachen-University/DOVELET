@@ -191,7 +191,7 @@ class Pipeline(AudioProcessor):
             else:
                 delays[i] = np.nan
                 # don't update filter_processor to keep the prev filter
-                gain_processor.gain = 0
+                gain_processor.gain = np.nan
 
         self._delay_processor.delays = delays
 
