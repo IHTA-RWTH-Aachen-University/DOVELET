@@ -79,7 +79,10 @@ def hydra_main(cfg: BaseConfig) -> None:
 
     config = cfg.experiment
 
-    config.auralization_parameter_dataset = get_original_cwd() / config.auralization_parameter_dataset
+    if not config.auralization_parameter_dataset.is_absolute():
+        log.info("Converting relative paths to absolute paths.")
+        config.auralization_parameter_dataset = get_original_cwd() / config.auralization_parameter_dataset
+
     config.output_audio = output_dir / config.output_audio
 
     log.debug("Setup complete. Running main with config")
