@@ -36,7 +36,7 @@ def run_main_app(
         engine_config=engine_config,
         vdl_pre_fill_blocks=10,
         store_raw_auralization_parameters=False,
-        working_dir=None,
+        working_dir=tmp_path,
     )
 
     main(dovelet_config)
