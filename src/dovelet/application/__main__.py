@@ -1,10 +1,11 @@
 # SPDX-FileCopyrightText: 2024-present Pascal Palenda <ppa@akustik.rwth-aachen.de>
 #
 # SPDX-License-Identifier: Apache-2.0
+from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path  # noqa: TCH003
 
 import hydra
 import pyfar as pf
@@ -33,11 +34,20 @@ class DoveletConfig:
     sample_rate: int
     """Sample rate of the audio files, must align with the sample rate of the auralization parameters."""
     auralization_parameter_dataset: Path
-    """Path to the auralization parameters dataset NetCDF file."""
+    """Path to the auralization parameters dataset.
+
+    This can either be a NetCDF file or a directory containing json files.
+    If a directory is provided, the application checks if the files contain sound paths or auralization parameters.
+    The files are then loaded accordingly and converted to a NetCDF file using [`json2nc`][dovelet.application.json2nc.json2nc] or [`paths2nc`][dovelet.application.paths2nc.paths2nc].
+    """
     engine_config: AuralizationEngineConfig
     """Configuration for the auralization engine."""
     vdl_pre_fill_blocks: int
     """Number of blocks to pre-fill the VDL with, see [`AuralizationEngine.auralize`][dovelet.auralization_engine.AuralizationEngine.auralize]."""
+    working_dir: Path | None
+    """Working directory for the auralization engine. Any additional files will be placed here."""
+    store_raw_auralization_parameters: bool
+    """Store the raw auralization parameters in the working directory."""
 
 
 @dataclass
@@ -84,6 +94,8 @@ def hydra_main(cfg: BaseConfig) -> None:
         config.auralization_parameter_dataset = get_original_cwd() / config.auralization_parameter_dataset
 
     config.output_audio = output_dir / config.output_audio
+    if not config.working_dir:
+        config.working_dir = output_dir
 
     log.debug("Setup complete. Running main with config")
 

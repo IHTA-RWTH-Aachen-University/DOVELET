@@ -5,6 +5,8 @@ defaults:
 name: "baseline"
 output_audio: auralization.wav
 vdl_pre_fill_blocks: 10
+store_raw_auralization_parameters: false
+working_dir: null
 engine_config:
   delay_processor_type: "IHTASimoVDL"
   filter_processor_type: "IHTAFilterBank"
