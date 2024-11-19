@@ -265,3 +265,29 @@ def test_main_app_input_directory(mocker, tmp_path, json_data, store_raw):
     else:
         assert json2nc_mock.called
         json2nc_mock.assert_called_with(tmp_path, tmp_path / "propagation_parameters.nc")
+
+
+def test_main_working_dir_none(mocker):
+    config = DoveletConfig(
+        name="test_run",
+        input_audio=Path("input.wav"),
+        output_audio=Path("output.wav"),
+        block_size=256,
+        sample_rate=44100,
+        auralization_parameter_dataset=Path("auralization_parameters.nc"),
+        engine_config=AuralizationEngineConfig(
+            delay_processor_type="IHTASimoVDL",
+            filter_processor_type="IHTAFilterBank",
+            gain_processor_type="IHTAStatefulSmoothedGain",
+        ),
+        vdl_pre_fill_blocks=10,
+        store_raw_auralization_parameters=False,
+        working_dir=None,
+    )
+
+    mocker.patch(
+        "dovelet.application.__main__.pf.io.read_audio", return_value=pf.Signal(np.zeros(1000), sampling_rate=44100)
+    )
+
+    with pytest.raises(ValueError, match="Working directory must be specified."):
+        main(config)

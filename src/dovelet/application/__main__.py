@@ -152,6 +152,10 @@ def main(config: DoveletConfig) -> None:
 
     log.debug("Read input audio file.")
 
+    if not config.working_dir:
+        msg = "Working directory must be specified."
+        raise ValueError(msg)
+
     if config.auralization_parameter_dataset.is_dir():
         log.debug("Got directory as auralization parameters. Converting to NetCDF.")
         config.auralization_parameter_dataset = convert_to_nc(
