@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 from __future__ import annotations
 
+import json
 import logging
 from dataclasses import dataclass
 from pathlib import Path  # noqa: TCH003
@@ -14,9 +15,39 @@ from hydra.core.config_store import ConfigStore
 from hydra.utils import get_original_cwd
 from omegaconf import MISSING, OmegaConf
 
+from dovelet.application.json2nc import json2nc
+from dovelet.application.paths2nc import paths2nc
 from dovelet.auralization_engine import AuralizationEngine, AuralizationEngineConfig
 
 log = logging.getLogger("dovelet-app")
+
+
+def convert_to_nc(input_path: Path, working_dir: Path, store_raw) -> Path:
+    """Convert a directory of json files to a NetCDF file.
+
+    This function reads the files in the input directory and converts them to a NetCDF file.
+    Depending on the content of the files, the function uses either [`json2nc`][dovelet.application.json2nc.json2nc] or [`paths2nc`][dovelet.application.paths2nc.paths2nc] to convert the files.
+    The check is done by reading the first file in the directory, which is assumed to be representative for all other files.
+    If the file contains "propagation_paths", the function assumes that the files contain sound paths and calls [`paths2nc`][dovelet.application.paths2nc.paths2nc].
+
+    Args:
+        input_path: Path to the directory containing the json files.
+        working_dir: Working directory to store additional files in.
+        store_raw: Store the raw auralization parameters in the working directory.
+    """
+    with open(sorted(input_path.glob("*.json"))[0]) as f:
+        data = json.load(f)
+
+    output_file = working_dir / "propagation_parameters.nc"
+
+    if "propagation_paths" in data:
+        log.info("Converting propagation paths to NetCDF.")
+        paths2nc(input_path, output_file, working_dir / "aura_updates" if store_raw else None)
+    else:
+        log.info("Converting auralization parameters to NetCDF.")
+        json2nc(input_path, output_file)
+
+    return output_file
 
 
 @dataclass
@@ -120,6 +151,12 @@ def main(config: DoveletConfig) -> None:
         raise ValueError(msg)
 
     log.debug("Read input audio file.")
+
+    if config.auralization_parameter_dataset.is_dir():
+        log.debug("Got directory as auralization parameters. Converting to NetCDF.")
+        config.auralization_parameter_dataset = convert_to_nc(
+            config.auralization_parameter_dataset, config.working_dir, config.store_raw_auralization_parameters
+        )
 
     auralization_parameters_dataset = xr.open_dataset(config.auralization_parameter_dataset)
 
