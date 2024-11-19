@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+from pathlib import Path
+
 import numpy as np
 import pyfar as pf
 import pytest
@@ -33,6 +35,8 @@ def run_main_app(
         auralization_parameter_dataset=resource_path_root / input_dataset,
         engine_config=engine_config,
         vdl_pre_fill_blocks=10,
+        store_raw_auralization_parameters=False,
+        working_dir=None,
     )
 
     main(dovelet_config)
@@ -190,3 +194,74 @@ def test_main_app_fir_with_phase(resource_path_root, tmp_path, plt):
         input_dataset="pynamic_test_scene_w_phase.nc",
         engine_config=engine_config,
     )
+
+
+def test_main_app_input_audio_not_found(mocker):
+    config = DoveletConfig(
+        name="test_run",
+        input_audio=Path("non_existing_file.wav"),
+        output_audio=Path("output.wav"),
+        block_size=256,
+        sample_rate=44100,
+        auralization_parameter_dataset=Path("auralization_parameters.nc"),
+        engine_config=AuralizationEngineConfig(
+            delay_processor_type="IHTASimoVDL",
+            filter_processor_type="IHTAFilterBank",
+            gain_processor_type="IHTAStatefulSmoothedGain",
+        ),
+        vdl_pre_fill_blocks=10,
+        store_raw_auralization_parameters=False,
+        working_dir=None,
+    )
+
+    mocker.patch("dovelet.application.__main__.pf.io.read_audio", return_value=None)
+
+    with pytest.raises(ValueError, match="Could not read audio file"):
+        main(config)
+
+
+@pytest.mark.parametrize(
+    ("json_data", "store_raw"),
+    [({"propagation_paths": []}, True), ({"propagation_paths": []}, False), ({"foo": "bar"}, True)],
+)
+def test_main_app_input_directory(mocker, tmp_path, json_data, store_raw):
+    config = DoveletConfig(
+        name="test_run",
+        input_audio=Path("input.wav"),
+        output_audio=Path("output.wav"),
+        block_size=256,
+        sample_rate=44100,
+        auralization_parameter_dataset=tmp_path,
+        engine_config=AuralizationEngineConfig(
+            delay_processor_type="IHTASimoVDL",
+            filter_processor_type="IHTAFilterBank",
+            gain_processor_type="IHTAStatefulSmoothedGain",
+        ),
+        vdl_pre_fill_blocks=10,
+        store_raw_auralization_parameters=store_raw,
+        working_dir=tmp_path,
+    )
+
+    (tmp_path / "test_file.json").touch()
+
+    mocker.patch(
+        "dovelet.application.__main__.pf.io.read_audio", return_value=pf.Signal(np.zeros(1000), sampling_rate=44100)
+    )
+
+    json2nc_mock = mocker.patch("dovelet.application.__main__.json2nc")
+    paths2nc_mock = mocker.patch("dovelet.application.__main__.paths2nc")
+    mocker.patch("dovelet.application.__main__.json.load", return_value=json_data)
+    mocker.patch("dovelet.application.__main__.xr.open_dataset", side_effect=Exception("test"))
+
+    with pytest.raises(Exception, match="test"):
+        main(config)
+
+    if "propagation_paths" in json_data and store_raw:
+        assert paths2nc_mock.called
+        paths2nc_mock.assert_called_with(tmp_path, tmp_path / "propagation_parameters.nc", tmp_path / "aura_updates")
+    elif "propagation_paths" in json_data and not store_raw:
+        assert paths2nc_mock.called
+        paths2nc_mock.assert_called_with(tmp_path, tmp_path / "propagation_parameters.nc", None)
+    else:
+        assert json2nc_mock.called
+        json2nc_mock.assert_called_with(tmp_path, tmp_path / "propagation_parameters.nc")
