@@ -75,7 +75,7 @@ ci-test = ["coverage run -m pytest --junitxml=report.xml --plots --runslow tests
 python = ["3.9", "3.10", "3.11", "3.12"]
 
 [tool.hatch.envs.types]
-extra-dependencies = ["mypy>=1.0.0"]
+extra-dependencies = ["mypy>=1.0.0", "scipy-stubs"]
 [tool.hatch.envs.types.scripts]
 check = "mypy --install-types --non-interactive {args:src/dovelet tests}"
 
@@ -146,3 +146,11 @@ exclude_lines = ["no cov", "if __name__ == .__main__.:", "if TYPE_CHECKING:"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["slow: marks tests as slow (deselect with '-m \"not slow\"')"]
+
+[[tool.mypy.overrides]]
+module = [
+    "pyfar",
+    "netCDF4",
+    "hydra_callbacks",
+]
+ignore_missing_imports = true

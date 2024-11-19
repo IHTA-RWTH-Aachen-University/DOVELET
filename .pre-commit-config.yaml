@@ -31,3 +31,10 @@ repos:
         language: system
         always_run: true
         stages: [pre-push]
+      - id: mypy
+        name: python-type-check
+        entry: hatch run types:check
+        files: \.py$
+        language: system
+        always_run: true
+        stages: [pre-push]

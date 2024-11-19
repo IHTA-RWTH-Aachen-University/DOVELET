@@ -248,8 +248,8 @@ class AuralizationEngine:
 
                 filter_spec = air_attenuation * object_interaction
             else:
-                air_attenuation = self._access_dataset_variable(path_slice, "air_attenuation")
-                object_interaction = self._access_dataset_variable(path_slice, "object_interaction")
+                air_attenuation = self._access_dataset_variable(path_slice, "air_attenuation").values
+                object_interaction = self._access_dataset_variable(path_slice, "object_interaction").values
                 object_interaction_phase = self._access_dataset_variable(path_slice, "object_interaction_phase")
 
                 with warnings.catch_warnings():
