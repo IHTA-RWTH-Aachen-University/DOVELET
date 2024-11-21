@@ -180,3 +180,22 @@ def test_limit_order_with_other_data():
     )
 
     xr.testing.assert_equal(result, expected)
+
+
+def test_limit_order_combined_pre_calculated():
+    ds = xr.Dataset(
+        {
+            "reflection_order": xr.DataArray([[1, 2, 3], [4, 5, 6]], dims=("x", "y")),
+            "diffraction_order": xr.DataArray([[7, 8, 9], [10, 11, 12]], dims=("x", "y")),
+            "combined_order": xr.DataArray([[8, 10, 12], [14, 16, 18]], dims=("x", "y")),
+        }
+    )
+    result = limit_order(ds, combined_order=12)
+    expected = xr.Dataset(
+        {
+            "reflection_order": xr.DataArray([[1, 2, 3]], dims=("x", "y")),
+            "diffraction_order": xr.DataArray([[7, 8, 9]], dims=("x", "y")),
+            "combined_order": xr.DataArray([[8, 10, 12]], dims=("x", "y")),
+        }
+    )
+    xr.testing.assert_equal(result, expected)
