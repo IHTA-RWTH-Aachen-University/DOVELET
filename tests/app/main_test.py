@@ -8,6 +8,7 @@ import numpy as np
 import pyfar as pf
 import pytest
 import scipy
+import xarray as xr
 
 from dovelet.application.__main__ import DoveletConfig, main
 from dovelet.auralization_engine import AuralizationEngineConfig
@@ -303,3 +304,53 @@ def test_main_working_dir_none(mocker):
 
     with pytest.raises(ValueError, match="Working directory must be specified."):
         main(config)
+
+
+def test_main_app_order_limiting(mocker, dummy_dataset, tmp_path):
+    dummy_dataset["reflection_order"] = xr.DataArray(
+        np.array([[1, 0, 1, 0], [1, 1, 1, 1], [0, 0, 0, 0], [2, 2, 2, 2]]), dims=["paths", "block"]
+    )
+    dummy_dataset["diffraction_order"] = xr.DataArray(
+        np.array([[0, 1, 0, 1], [np.nan, np.nan, np.nan, np.nan], [1, 1, 1, 1], [0, 0, 0, 0]]), dims=["paths", "block"]
+    )
+
+    config = DoveletConfig(
+        name="test_run",
+        input_audio=Path("input.wav"),
+        output_audio=Path("output.wav"),
+        block_size=256,
+        sample_rate=44100,
+        auralization_parameter_dataset=Path("auralization_parameters.nc"),
+        engine_config=AuralizationEngineConfig(
+            delay_processor_type="IHTASimoVDL",
+            filter_processor_type="IHTAFilterBank",
+            gain_processor_type="IHTAStatefulSmoothedGain",
+        ),
+        vdl_pre_fill_blocks=10,
+        store_raw_auralization_parameters=False,
+        working_dir=tmp_path,
+        reflection_order=2,
+        diffraction_order=0,
+        combined_order=1,
+    )
+
+    mocker.patch(
+        "dovelet.application.__main__.pf.io.read_audio", return_value=pf.Signal(np.zeros(1000), sampling_rate=44100)
+    )
+    mocker.patch("dovelet.application.__main__.xr.open_dataset", return_value=dummy_dataset)
+    auralize_mock = mocker.patch(
+        "dovelet.application.__main__.AuralizationEngine.auralize",
+        return_value=pf.Signal(np.zeros(1000), sampling_rate=44100),
+    )
+    mocker.patch("dovelet.application.__main__.pf.io.write_audio")
+
+    main(config)
+
+    assert auralize_mock.called
+    call_dataset: xr.Dataset = auralize_mock.call_args[1]["auralization_parameters_dataset"]
+
+    assert call_dataset["propagation_delay"].shape == (2, 4)
+    np.testing.assert_array_equal(call_dataset["reflection_order"], np.array([[1, np.nan, 1, np.nan], [1, 1, 1, 1]]))
+    np.testing.assert_array_equal(
+        call_dataset["combined_order"], np.array([[1, np.nan, 1, np.nan], [np.nan, np.nan, np.nan, np.nan]])
+    )
