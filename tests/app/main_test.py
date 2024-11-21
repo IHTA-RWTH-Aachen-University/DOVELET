@@ -37,6 +37,9 @@ def run_main_app(
         vdl_pre_fill_blocks=10,
         store_raw_auralization_parameters=False,
         working_dir=tmp_path,
+        reflection_order=None,
+        diffraction_order=None,
+        combined_order=None,
     )
 
     main(dovelet_config)
@@ -212,6 +215,9 @@ def test_main_app_input_audio_not_found(mocker):
         vdl_pre_fill_blocks=10,
         store_raw_auralization_parameters=False,
         working_dir=None,
+        reflection_order=None,
+        diffraction_order=None,
+        combined_order=None,
     )
 
     mocker.patch("dovelet.application.__main__.pf.io.read_audio", return_value=None)
@@ -240,6 +246,9 @@ def test_main_app_input_directory(mocker, tmp_path, json_data, store_raw):
         vdl_pre_fill_blocks=10,
         store_raw_auralization_parameters=store_raw,
         working_dir=tmp_path,
+        reflection_order=None,
+        diffraction_order=None,
+        combined_order=None,
     )
 
     (tmp_path / "test_file.json").touch()
@@ -283,6 +292,9 @@ def test_main_working_dir_none(mocker):
         vdl_pre_fill_blocks=10,
         store_raw_auralization_parameters=False,
         working_dir=None,
+        reflection_order=None,
+        diffraction_order=None,
+        combined_order=None,
     )
 
     mocker.patch(
