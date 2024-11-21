@@ -15,6 +15,7 @@ from hydra.core.config_store import ConfigStore
 from hydra.utils import get_original_cwd
 from omegaconf import MISSING, OmegaConf
 
+from dovelet._helpers.order_functions import limit_order
 from dovelet.application.json2nc import json2nc
 from dovelet.application.paths2nc import paths2nc
 from dovelet.auralization_engine import AuralizationEngine, AuralizationEngineConfig
@@ -79,6 +80,13 @@ class DoveletConfig:
     """Working directory for the auralization engine. Any additional files will be placed here."""
     store_raw_auralization_parameters: bool
     """Store the raw auralization parameters in the working directory."""
+
+    reflection_order: int | None
+    """The maximum reflection order to consider."""
+    diffraction_order: int | None
+    """The maximum diffraction order to consider."""
+    combined_order: int | None
+    """The maximum combined order to consider."""
 
 
 @dataclass
@@ -163,6 +171,13 @@ def main(config: DoveletConfig) -> None:
         )
 
     auralization_parameters_dataset = xr.open_dataset(config.auralization_parameter_dataset)
+
+    auralization_parameters_dataset = limit_order(
+        auralization_parameters_dataset,
+        reflection_order=config.reflection_order,
+        diffraction_order=config.diffraction_order,
+        combined_order=config.combined_order,
+    )
 
     log.debug("Read auralization parameters. Starting auralization.")
 
