@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import dataclass
-from pathlib import Path  # noqa: TCH003
+from pathlib import Path
 
 import hydra
 import pyfar as pf
@@ -124,7 +124,7 @@ def hydra_main(cfg: BaseConfig) -> None:
         cfg: The hydra configuration for the application.
     """
     OmegaConf.to_object(cfg)
-    output_dir = hydra.core.hydra_config.HydraConfig.get().runtime.output_dir  # type: ignore
+    output_dir = Path(hydra.core.hydra_config.HydraConfig.get().runtime.output_dir)  # type: ignore
 
     config = cfg.experiment
 

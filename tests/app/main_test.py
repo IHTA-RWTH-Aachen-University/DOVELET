@@ -347,7 +347,7 @@ def test_main_app_order_limiting(mocker, dummy_dataset, tmp_path):
     main(config)
 
     assert auralize_mock.called
-    call_dataset: xr.Dataset = auralize_mock.call_args[1]["auralization_parameters_dataset"]
+    call_dataset: xr.Dataset = auralize_mock.call_args[1]["auralization_parameters_dataset"]  # type: ignore
 
     assert call_dataset["propagation_delay"].shape == (2, 4)
     np.testing.assert_array_equal(call_dataset["reflection_order"], np.array([[1, np.nan, 1, np.nan], [1, 1, 1, 1]]))
