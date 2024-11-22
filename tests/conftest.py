@@ -44,6 +44,14 @@ def dummy_dataset() -> xr.Dataset:
                 ["paths", "block", "frequency"],
                 np.ones((4, 4, 31)),
             ),
+            "reflection_order": (
+                ["paths", "block"],
+                np.array([[1, 0, 1, 0], [1, 1, 1, 1], [0, 0, 0, 0], [2, 2, 2, 2]]),
+            ),
+            "diffraction_order": (
+                ["paths", "block"],
+                np.array([[0, 1, 0, 1], [np.nan, np.nan, np.nan, np.nan], [1, 1, 1, 1], [0, 0, 0, 0]]),
+            ),
         },
         coords={
             "frequency": np.linspace(20, 20000, 31),

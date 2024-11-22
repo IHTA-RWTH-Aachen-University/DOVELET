@@ -3,12 +3,15 @@
 # SPDX-License-Identifier: Apache-2.0
 
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pyfar as pf
 import pytest
 import scipy
-import xarray as xr
+
+if TYPE_CHECKING:
+    import xarray as xr
 
 from dovelet.application.__main__ import DoveletConfig, main
 from dovelet.auralization_engine import AuralizationEngineConfig
@@ -41,6 +44,7 @@ def run_main_app(
         reflection_order=None,
         diffraction_order=None,
         combined_order=None,
+        path_exclusion_regex=None,
     )
 
     main(dovelet_config)
@@ -219,6 +223,7 @@ def test_main_app_input_audio_not_found(mocker):
         reflection_order=None,
         diffraction_order=None,
         combined_order=None,
+        path_exclusion_regex=None,
     )
 
     mocker.patch("dovelet.application.__main__.pf.io.read_audio", return_value=None)
@@ -250,6 +255,7 @@ def test_main_app_input_directory(mocker, tmp_path, json_data, store_raw):
         reflection_order=None,
         diffraction_order=None,
         combined_order=None,
+        path_exclusion_regex=None,
     )
 
     (tmp_path / "test_file.json").touch()
@@ -296,6 +302,7 @@ def test_main_working_dir_none(mocker):
         reflection_order=None,
         diffraction_order=None,
         combined_order=None,
+        path_exclusion_regex=None,
     )
 
     mocker.patch(
@@ -307,13 +314,6 @@ def test_main_working_dir_none(mocker):
 
 
 def test_main_app_order_limiting(mocker, dummy_dataset, tmp_path):
-    dummy_dataset["reflection_order"] = xr.DataArray(
-        np.array([[1, 0, 1, 0], [1, 1, 1, 1], [0, 0, 0, 0], [2, 2, 2, 2]]), dims=["paths", "block"]
-    )
-    dummy_dataset["diffraction_order"] = xr.DataArray(
-        np.array([[0, 1, 0, 1], [np.nan, np.nan, np.nan, np.nan], [1, 1, 1, 1], [0, 0, 0, 0]]), dims=["paths", "block"]
-    )
-
     config = DoveletConfig(
         name="test_run",
         input_audio=Path("input.wav"),
@@ -332,6 +332,7 @@ def test_main_app_order_limiting(mocker, dummy_dataset, tmp_path):
         reflection_order=2,
         diffraction_order=0,
         combined_order=1,
+        path_exclusion_regex=None,
     )
 
     mocker.patch(
