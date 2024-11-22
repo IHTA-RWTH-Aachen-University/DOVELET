@@ -41,10 +41,10 @@ def exclude_paths(ds: xr.Dataset, *, exclude_regex: list[str]) -> xr.Dataset:
         msg = "The paths must be strings."
         raise TypeError(msg)
 
-    indices = set()
+    indices_set: set[int] = set()
     for regex in exclude_regex:
-        indices.update(i for i, path in enumerate(path_names) if re.match(regex, path))
-    indices = sorted(indices)
+        indices_set.update(i for i, path in enumerate(path_names) if re.match(regex, path))
+    indices = sorted(indices_set)
 
     if indices:
         ds = ds.drop_isel(paths=indices)
