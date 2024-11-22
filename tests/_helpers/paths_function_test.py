@@ -54,6 +54,16 @@ def test_exclude_paths_actual_regex():
     assert len(result["paths"]) == 2
 
 
+def test_exclude_paths_empty_regex():
+    ds = xr.Dataset(
+        {"data": (("paths", "block"), [[1, 2, 3], [4, 5, 6], [7, 8, 9]])},
+        coords={"paths": ["path1", "exclude_me", "also_exclude"], "block": [0, 1, 2]},
+    )
+    exclude_regex = []
+    result = exclude_paths(ds, exclude_regex=exclude_regex)
+    assert len(result["paths"]) == 3
+
+
 def test_exclude_paths_invalid_regex_list():
     ds = xr.Dataset(
         {"data": (("paths", "block"), [[1, 2, 3], [4, 5, 6], [7, 8, 9]])},
