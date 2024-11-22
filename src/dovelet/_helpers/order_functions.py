@@ -9,16 +9,27 @@ import xarray as xr  # noqa TCH002
 
 
 def calculate_combined_order(ds: xr.Dataset) -> xr.Dataset:
-    # check that the dataset has the necessary variables reflection_order and diffraction_order
+    """Calculate the combined order of reflection and diffraction.
+
+    The combined order is the sum of the reflection and diffraction order.
+    If the dataset already contains the variable 'combined_order', the function does nothing.s
+
+    Args:
+        ds: Dataset containing the variables 'reflection_order' and 'diffraction_order'.
+
+    Returns:
+        Dataset with the additional variable 'combined_order'.
+
+    Raises:
+        ValueError: If the dataset does not contain the necessary variables 'reflection_order' and 'diffraction_order'."""
+
     if "reflection_order" not in ds or "diffraction_order" not in ds:
         msg = "The dataset does not contain the necessary variables 'reflection_order' and 'diffraction_order'."
         raise ValueError(msg)
 
-    # check if 'combined_order' already exists in the dataset
     if "combined_order" in ds:
         return ds
 
-    # calculate the combined order
     ds["combined_order"] = ds["reflection_order"] + ds["diffraction_order"]
 
     return ds
@@ -31,6 +42,25 @@ def limit_order(
     diffraction_order: int | None = None,
     combined_order: int | None = None,
 ) -> xr.Dataset:
+    """Limit the order of reflection, diffraction, and combined order.
+
+    The function limits the order of reflection, diffraction, and combined order in the dataset.
+    The function removes all paths with an order higher than the specified limit.
+    If the dataset does not contain the combined order, the function calculates it.
+
+    Args:
+        ds: Dataset containing the variables 'reflection_order' and 'diffraction_order'.
+        reflection_order: Maximum reflection order.
+        diffraction_order: Maximum diffraction order.
+        combined_order: Maximum combined order.
+
+    Returns:
+        Dataset with the orders limited.
+
+    Raises:
+        ValueError: If the dataset does not contain the necessary variables 'reflection_order' and 'diffraction_order'.
+    """
+
     if "reflection_order" not in ds or "diffraction_order" not in ds:
         msg = "The dataset does not contain the necessary variables 'reflection_order' and 'diffraction_order'."
         raise ValueError(msg)
