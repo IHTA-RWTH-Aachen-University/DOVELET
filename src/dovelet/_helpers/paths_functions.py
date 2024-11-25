@@ -4,10 +4,13 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import Iterable
 
 import xarray as xr  # noqa TCH002
+
+log = logging.getLogger("dovelet-app")
 
 
 def exclude_paths(ds: xr.Dataset, *, exclude_regex: list[str]) -> xr.Dataset:
@@ -48,6 +51,9 @@ def exclude_paths(ds: xr.Dataset, *, exclude_regex: list[str]) -> xr.Dataset:
     indices = sorted(indices_set)
 
     if indices:
+        log_msg = f"Excluded paths: {', '.join([path_names[i] for i in indices])}"
+        log.info(log_msg)
+
         ds = ds.drop_isel(paths=indices)
 
     return ds
