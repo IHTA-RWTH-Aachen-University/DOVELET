@@ -48,6 +48,8 @@ class IHTAFilterBank(FilterProcessor):
 
         self.filter_processor = MagnitudeFilterBank(sample_rate=sample_rate, block_size=block_size, method=realization)
 
+        self._input_data_domain = "third_octave"
+
     def process(self, audio: np.ndarray) -> np.ndarray:
         """
         Process the audio data with the filter bank.

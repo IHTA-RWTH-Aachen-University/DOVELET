@@ -64,7 +64,7 @@ class IHTAConvolver(FilterProcessor):
         self.convolver.filter_exchange_function = exchange_func
         self.convolver.fading_length = fading_length
 
-        self.input_data_domain = input_data_domain
+        self._input_data_domain = input_data_domain
         self._max_filter_length = max_filter_length
 
     def process(self, audio: np.ndarray) -> np.ndarray:
