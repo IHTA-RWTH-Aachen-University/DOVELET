@@ -7,12 +7,13 @@ import json
 import logging
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import hydra
 import pyfar as pf
 import xarray as xr
 from hydra.core.config_store import ConfigStore
-from hydra.utils import get_original_cwd
+from hydra.utils import get_original_cwd, instantiate
 from omegaconf import MISSING, OmegaConf
 
 from dovelet._helpers.order_functions import limit_order
@@ -108,6 +109,9 @@ class BaseConfig:
     experiment: DoveletConfig = MISSING
     """The actual configuration for the auralization."""
 
+    post_processing: dict[str, Any] | None = None
+    """Optional post-processing steps to apply to the output audio."""
+
 
 cs = ConfigStore.instance()
 cs.store(name="dovelet_config_schema", node=DoveletConfig, group="experiment")
@@ -143,6 +147,18 @@ def hydra_main(cfg: BaseConfig) -> None:
     log.debug("Setup complete. Running main with config")
 
     main(config=config)
+
+    if cfg.post_processing:
+        log.info("Running post processing steps.")
+
+        auralization = pf.io.read_audio(config.output_audio)
+
+        for step in cfg.post_processing:
+            log.debug("Running post processing step %s", step)
+
+            post_processing = instantiate(cfg.post_processing[step])
+
+            post_processing.process(auralization, config)  # type: ignore
 
 
 def main(config: DoveletConfig) -> None:
