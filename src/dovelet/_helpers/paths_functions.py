@@ -27,7 +27,7 @@ def exclude_paths(ds: xr.Dataset, *, exclude_regex: list[str]) -> xr.Dataset:
         ValueError: If the exclude_regex is not a list of strings or the dataset does not contain the necessary variable 'paths'.
         TypeError: If the exclude_regex is not a list of strings or the dataset does not contain the necessary variable 'paths' of type string.
     """
-    if not isinstance(exclude_regex, Iterable):
+    if not isinstance(exclude_regex, Iterable) or isinstance(exclude_regex, str):
         msg = "The exclude_regex must be a list of strings."
         raise TypeError(msg)
 
