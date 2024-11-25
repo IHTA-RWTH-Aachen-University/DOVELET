@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 
 import xarray as xr  # noqa TCH002
 
@@ -23,7 +24,7 @@ def exclude_paths(ds: xr.Dataset, *, exclude_regex: list[str]) -> xr.Dataset:
         ValueError: If the exclude_regex is not a list of strings or the dataset does not contain the necessary variable 'paths'.
         TypeError: If the exclude_regex is not a list of strings or the dataset does not contain the necessary variable 'paths' of type string.
     """
-    if not isinstance(exclude_regex, list):
+    if not isinstance(exclude_regex, Iterable):
         msg = "The exclude_regex must be a list of strings."
         raise TypeError(msg)
 
