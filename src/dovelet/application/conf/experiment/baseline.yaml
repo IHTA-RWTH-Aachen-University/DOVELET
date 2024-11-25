@@ -10,6 +10,7 @@ working_dir: null
 reflection_order: null
 diffraction_order: null
 combined_order: null
+path_exclusion_regex: null
 engine_config:
   delay_processor_type: "IHTASimoVDL"
   filter_processor_type: "IHTAFilterBank"
