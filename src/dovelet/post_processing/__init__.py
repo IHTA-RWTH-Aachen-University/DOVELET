@@ -2,6 +2,6 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-from dovelet.post_processing.plotting import Time
+from dovelet.post_processing.plotting import Spectrogram, Time
 
-__all__ = ["Time"]
+__all__ = ["Time", "Spectrogram"]
