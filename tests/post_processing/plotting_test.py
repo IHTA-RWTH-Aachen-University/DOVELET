@@ -75,7 +75,7 @@ def test_time_process_multiple_channels():
     output_filename = Path("output.png")
     plot_arguments = {"color": "blue"}
 
-    time_plot = Time(output_filename, plot_arguments, normalize=False)
+    time_plot = Time(output_filename, plot_arguments, normalize=True)
 
     with (
         mock.patch("pyfar.plot.time") as mock_plot_time,
