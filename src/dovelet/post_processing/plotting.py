@@ -20,11 +20,8 @@ if TYPE_CHECKING:
 log = logging.getLogger("post_processing.plot")
 
 
-class Time(PostProcessingStep):
-    """Post processing step to plot the time signal.
-
-    This post processing step plots the time signal of the auralization.
-    """
+class PlottingBase(PostProcessingStep):
+    """Base class for plotting post processing steps."""
 
     output_filename: Path
     """Path to the output file."""
@@ -39,6 +36,16 @@ class Time(PostProcessingStep):
         self.plot_arguments = plot_arguments or {}
 
         self.normalize = normalize
+
+
+class Time(PlottingBase):
+    """Post processing step to plot the time signal.
+
+    This post processing step plots the time signal of the auralization.
+    """
+
+    def __init__(self, output_filename: Path, plot_arguments: dict | None, *, normalize: bool):
+        super().__init__(output_filename, plot_arguments, normalize=normalize)
 
     def process(self, auralization: pf.Signal, config: DoveletConfig, **kwargs):  # noqa: ARG002
         """Plot the time signal.
