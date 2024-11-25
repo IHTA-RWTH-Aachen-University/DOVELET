@@ -348,3 +348,126 @@ def test_freq_input_data_with_phase_and_not_oct(mocker, plt):
     ax[2].set_xscale("log")
 
     np.allclose(actual.time[0], desired.time[0])
+
+
+def test_determine_input_data_domain_time():
+    ds = xr.Dataset(None, coords={"time": np.linspace(0, 1, 100)})
+
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+    )
+    engine = AuralizationEngine(config)
+
+    assert engine._determine_input_data_domain(ds) == "time"
+
+
+def test_determine_input_data_domain_sample():
+    ds = xr.Dataset(None, coords={"sample": np.linspace(0, 1, 100)})
+
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+    )
+    engine = AuralizationEngine(config)
+
+    assert engine._determine_input_data_domain(ds) == "time"
+
+
+def test_determine_input_data_domain_frequency():
+    ds = xr.Dataset(None, coords={"frequency": np.linspace(0, 20000, 128)})
+
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+    )
+    engine = AuralizationEngine(config)
+
+    assert engine._determine_input_data_domain(ds) == "frequency"
+
+
+def test_determine_input_data_domain_frequency_with_alias():
+    ds = xr.Dataset(None, coords={"freq": np.linspace(0, 20000, 128)})
+
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+        dataset_variable_mapping={"frequency": ["freq"]},
+    )
+    engine = AuralizationEngine(config)
+
+    assert engine._determine_input_data_domain(ds) == "frequency"
+
+
+def test_determine_input_data_domain_third_octave():
+    center_nominal, _ = pf.dsp.filter.fractional_octave_frequencies(  # type: ignore
+        num_fractions=3, frequency_range=(20, 20e3)
+    )
+    center_nominal = np.insert(center_nominal, 0, 20, axis=0)  # type: ignore
+    ds = xr.Dataset(None, coords={"frequency": center_nominal})
+
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+    )
+    engine = AuralizationEngine(config)
+
+    assert engine._determine_input_data_domain(ds) == "third_octave"
+
+
+def test_determine_input_data_domain_invalid_frequency():
+    ds = xr.Dataset(None, coords={"frequency": np.array([10, 30, 40, 50, 60, 70, 80, 90, 100])})
+
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+    )
+    engine = AuralizationEngine(config)
+
+    with pytest.raises(
+        ValueError,
+        match="The input data domain is not valid. Found a frequency domain, however, the frequency values are not linearly spaced or do not match the third-octave bands.",
+    ):
+        engine._determine_input_data_domain(ds)
+
+
+def test_determine_input_data_domain_third_octave_missing_band():
+    center_nominal, _ = pf.dsp.filter.fractional_octave_frequencies(  # type: ignore
+        num_fractions=3, frequency_range=(20, 20e3)
+    )
+    ds = xr.Dataset(None, coords={"frequency": center_nominal})
+
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+    )
+    engine = AuralizationEngine(config)
+
+    with pytest.raises(
+        ValueError,
+        match="The input data domain is not valid. Found a frequency domain, however, the frequency values are not linearly spaced or do not match the third-octave bands.",
+    ):
+        engine._determine_input_data_domain(ds)
+
+
+def test_determine_input_data_domain_invalid_no_dimension():
+    ds = xr.Dataset(None, coords={"foo": np.linspace(0, 1, 100)})
+
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+    )
+    engine = AuralizationEngine(config)
+
+    with pytest.raises(
+        ValueError, match="The input data domain is not valid. No dimension with a suitable name was found."
+    ):
+        engine._determine_input_data_domain(ds)
