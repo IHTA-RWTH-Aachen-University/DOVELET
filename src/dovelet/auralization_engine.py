@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 import pyfar as pf
@@ -84,6 +84,17 @@ class AuralizationEngine:
         config: Configuration for the auralization engine.
     """
 
+    input_data_domain: Literal["time", "frequency", "third_octave"]
+    """The data domain in which the frequency dependent parameters are given.
+
+    This can be either 'time', 'frequency', or 'third_octave'.
+    If 'time', the filter specification is given in the time domain as impulse responses.
+    If 'frequency', the filter specification is given in the frequency domain as (complex) transfer functions with linear frequency supporting points.
+    If 'third_octave', the filter specification is given as third-octave band filters and the support points are the center frequencies of the third-octave bands.
+    This assumes that there will be 31 third-octave bands with center frequencies from 20 Hz to 20 kHz.
+
+    Note, that the dimensions will be checked in the [`AuralizationEngine`][dovelet.auralization_engine.AuralizationEngine] class."""
+
     def __init__(self, config: AuralizationEngineConfig) -> None:
         self._config = config
 
@@ -138,6 +149,8 @@ class AuralizationEngine:
             msg = "Input audio must have a cdim of 1. Reshaping."
             warnings.warn(msg, stacklevel=2)
             input_audio = input_audio.reshape(-1)
+
+        self.input_data_domain = self._determine_input_data_domain(auralization_parameters_dataset)
 
         source_ids = np.unique(self._access_dataset_variable(auralization_parameters_dataset, "sound_source_id"))
         source_ids = source_ids[~np.isnan(source_ids)]
@@ -274,7 +287,7 @@ class AuralizationEngine:
 
         pipeline.set_parameters(auralization_update)
 
-    def _access_dataset_variable(self, dataset: xr.Dataset, variable_name: str) -> xr.DataArray:
+    def _access_dataset_variable(self, dataset: xr.Dataset | xr.Coordinates, variable_name: str) -> xr.DataArray:
         """
         Access a variable in the dataset based on the variable name.
 
@@ -303,7 +316,7 @@ class AuralizationEngine:
         msg = f"Variable '{variable_name}' not found in dataset. Consider using `dataset_variable_mapping`."
         raise ValueError(msg)
 
-    def _has_dataset_variable(self, dataset: xr.Dataset, variable_name: str) -> bool:
+    def _has_dataset_variable(self, dataset: xr.Dataset | xr.Coordinates, variable_name: str) -> bool:
         """
         Check if a variable is in the dataset based on the variable name.
 
@@ -327,3 +340,47 @@ class AuralizationEngine:
                     return True
 
         return False
+
+    def _determine_input_data_domain(self, ds: xr.Dataset) -> Literal["time", "frequency", "third_octave"]:
+        """
+        Determine the input data domain of the dataset.
+
+        This method checks what the input data domain of the dataset is.
+        The input data domain can be either 'time', 'frequency', or 'third_octave'.
+        If 'time', the filter specification is given in the time domain as impulse responses.
+        If 'frequency', the filter specification is given in the frequency domain as (complex) transfer functions with linear frequency supporting points.
+        If 'third_octave', the filter specification is given as third-octave band filters and the support points are the center frequencies of the third-octave bands.
+        This assumes that there will be 31 third-octave bands with center frequencies from 20 Hz to 20 kHz.
+
+        Args:
+            ds: The dataset to validate.
+
+        Raises:
+            ValueError: If the input data domain is not valid.
+        """
+
+        coordinates = ds.coords
+
+        if self._has_dataset_variable(coordinates, "frequency"):
+            freq = self._access_dataset_variable(coordinates, "frequency").values
+
+            if not np.allclose(np.diff(freq), np.diff(freq)[0]):
+                if freq.size == NUM_THIRD_OCTAVE_BANDS and freq[0] > 0:
+                    center_nominal, _ = pf.dsp.filter.fractional_octave_frequencies(  # type: ignore
+                        num_fractions=3, frequency_range=(20, 20e3)
+                    )
+                    center_nominal = np.insert(center_nominal, 0, 20, axis=0)  # type: ignore
+
+                    if np.allclose(freq, center_nominal, rtol=0.05):
+                        return "third_octave"
+
+                msg = "The input data domain is not valid. Found a frequency domain, however, the frequency values are not linearly spaced or do not match the third-octave bands."
+                raise ValueError(msg)
+
+            return "frequency"
+
+        if self._has_dataset_variable(coordinates, "sample") or self._has_dataset_variable(coordinates, "time"):
+            return "time"
+
+        msg = "The input data domain is not valid. No dimension with a suitable name was found."
+        raise ValueError(msg)
