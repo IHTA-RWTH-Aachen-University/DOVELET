@@ -47,7 +47,12 @@ class Time(PlottingBase):
     def __init__(self, output_filename: Path, plot_arguments: dict | None, *, normalize: bool):
         super().__init__(output_filename, plot_arguments, normalize=normalize)
 
-    def process(self, auralization: pf.Signal, config: DoveletConfig, **kwargs):  # noqa: ARG002
+    def process(
+        self,
+        auralization: pf.Signal,
+        config: DoveletConfig,
+        **kwargs,  # noqa: ARG002
+    ):
         """Plot the time signal.
 
         Args:
