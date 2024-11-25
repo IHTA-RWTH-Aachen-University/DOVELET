@@ -136,7 +136,7 @@ class AuralizationEngine:
             input_audio: The (multi-channel) input audio signal.
             auralization_parameters_dataset: The dataset of auralization parameters as described above.
             block_size: The block size. This must match the block size of the auralization parameters dataset.
-            sample_rate: The sample rate of the final aurilization.
+            sample_rate: The sample rate of the final auralization.
             vdl_pre_fill_blocks: The number of blocks to pre-fill the delay line with.
 
         Returns:
