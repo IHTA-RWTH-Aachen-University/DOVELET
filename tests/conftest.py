@@ -4,6 +4,7 @@
 
 import netCDF4  # this needs to be imported first  # noqa: F401
 import numpy as np
+import pyfar as pf
 import pytest
 import xarray as xr
 
@@ -23,6 +24,11 @@ def pytest_collection_modifyitems(config, items):
 
 @pytest.fixture
 def dummy_dataset() -> xr.Dataset:
+    third_oct_center_frequencies, _ = pf.dsp.filter.fractional_octave_frequencies(  # type: ignore
+        num_fractions=3, frequency_range=(20, 20e3)
+    )
+    third_oct_center_frequencies = np.insert(third_oct_center_frequencies, 0, 20, axis=0)  # type: ignore
+
     return xr.Dataset(
         {
             "sound_source_id": (["paths", "block"], np.ones((4, 4))),
@@ -54,7 +60,7 @@ def dummy_dataset() -> xr.Dataset:
             ),
         },
         coords={
-            "frequency": np.linspace(20, 20000, 31),
+            "frequency": third_oct_center_frequencies,
             "vector": ["x", "y", "z"],
             "paths": ["s1r1_1", "s1r1_2", "s1r2_1", "s1r2_2"],
         },
