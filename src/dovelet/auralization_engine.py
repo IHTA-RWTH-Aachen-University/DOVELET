@@ -298,7 +298,7 @@ class AuralizationEngine:
                 air_attenuation_sig = pf.Signal(data=air_attenuation, domain="freq", sampling_rate=sample_rate)
                 air_attenuation_sig = pf.dsp.minimum_phase(air_attenuation_sig, truncate=False)
 
-                if object_interaction_phase:
+                if object_interaction_phase is not None:
                     object_interaction_sig = pf.Signal(
                         data=object_interaction * np.exp(1j * object_interaction_phase),
                         domain="freq",
