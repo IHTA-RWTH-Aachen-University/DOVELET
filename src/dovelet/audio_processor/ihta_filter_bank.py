@@ -25,6 +25,8 @@ class IHTAFilterBank(FilterProcessor):
         filter_realization: The realization of the filter bank to be used. Must be one of 'IIR', 'FIR', 'Burg4', 'Burg10'.
     """
 
+    _input_data_domain = "third_octave"
+
     def __init__(
         self,
         block_size: int,
@@ -47,8 +49,6 @@ class IHTAFilterBank(FilterProcessor):
             raise ValueError(msg)
 
         self.filter_processor = MagnitudeFilterBank(sample_rate=sample_rate, block_size=block_size, method=realization)
-
-        self._input_data_domain = "third_octave"
 
     def process(self, audio: np.ndarray) -> np.ndarray:
         """
