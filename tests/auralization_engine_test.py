@@ -306,11 +306,13 @@ def test_freq_input_data_with_phase_and_not_oct(mocker, plt):
             ),
         },
         coords={
-            "frequency": np.linspace(20, 22050, 65),
+            "frequency": np.linspace(0, 22050, 65),
             "vector": ["x", "y", "z"],
             "paths": ["s1r1_1"],
         },
     )
+
+    engine.input_data_domain = "frequency"
 
     engine._update_pipeline_parameters(pipeline_mock, ds, 44100)
 
