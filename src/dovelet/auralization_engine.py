@@ -257,12 +257,8 @@ class AuralizationEngine:
 
         Todo:
             - check if non third octave bands without phase are handled correctly
-            - Improve the logic with third octave bands and phase, this must be made more robust, probably add a similar parameter as the convolver with its `input_data_domain`
         """
         auralization_update: dict[str, ap.AuralizationParameters] = {}
-
-        freq_vector = block_slice["frequency"].values
-        third_octaves = freq_vector.size == NUM_THIRD_OCTAVE_BANDS and freq_vector[0] > 0
 
         for paths_id in block_slice["paths"]:
             path_slice = block_slice.sel(paths=paths_id)
@@ -273,28 +269,75 @@ class AuralizationEngine:
                 * self._access_dataset_variable(path_slice, "diffraction_gain")
             )
 
-            if third_octaves and not self._has_dataset_variable(path_slice, "object_interaction_phase"):
-                air_attenuation = self._access_dataset_variable(path_slice, "air_attenuation").values
-                object_interaction = self._access_dataset_variable(path_slice, "object_interaction").values
+            air_attenuation = self._access_dataset_variable(path_slice, "air_attenuation").values
+            object_interaction = self._access_dataset_variable(path_slice, "object_interaction").values
 
+            phase_is_given = self._has_dataset_variable(path_slice, "object_interaction_phase")
+            object_interaction_phase = (
+                self._access_dataset_variable(path_slice, "object_interaction_phase") if phase_is_given else None
+            )
+
+            if self.input_data_domain == "third_octave" and self.filter_processor_input_data_domain == "third_octave":
                 filter_spec = air_attenuation * object_interaction
-            else:
-                air_attenuation = self._access_dataset_variable(path_slice, "air_attenuation").values
-                object_interaction = self._access_dataset_variable(path_slice, "object_interaction").values
-                object_interaction_phase = self._access_dataset_variable(path_slice, "object_interaction_phase")
 
-                with warnings.catch_warnings():
-                    warnings.simplefilter("ignore")
-                    air_attenuation_sig = pf.Signal(data=air_attenuation, domain="freq", sampling_rate=sample_rate)
-                    air_attenuation_sig = pf.dsp.minimum_phase(air_attenuation_sig, truncate=False)
+            elif self.input_data_domain == "time" and self.filter_processor_input_data_domain in ["time", "frequency"]:
+                air_attenuation_sig = pf.Signal(data=air_attenuation, domain="time", sampling_rate=sample_rate)
+                object_interaction_sig = pf.Signal(data=object_interaction, domain="time", sampling_rate=sample_rate)
 
+                filter_spec_sig: pf.Signal = air_attenuation_sig * object_interaction_sig  # type: ignore
+
+                if self.filter_processor_input_data_domain == "time":
+                    filter_spec = filter_spec_sig.time[0, :]
+                else:
+                    filter_spec = filter_spec_sig.freq[0, :]
+
+            elif self.input_data_domain == "frequency" and self.filter_processor_input_data_domain in [
+                "time",
+                "frequency",
+            ]:
+                air_attenuation_sig = pf.Signal(data=air_attenuation, domain="freq", sampling_rate=sample_rate)
+                air_attenuation_sig = pf.dsp.minimum_phase(air_attenuation_sig, truncate=False)
+
+                if object_interaction_phase:
                     object_interaction_sig = pf.Signal(
                         data=object_interaction * np.exp(1j * object_interaction_phase),
                         domain="freq",
                         sampling_rate=sample_rate,
                     )
+                else:
+                    object_interaction_sig = pf.Signal(
+                        data=object_interaction, domain="freq", sampling_rate=sample_rate
+                    )
+                    object_interaction_sig = pf.dsp.minimum_phase(object_interaction_sig, truncate=False)
 
-                filter_spec = (air_attenuation_sig * object_interaction_sig).time[0, :]  # type: ignore
+                filter_spec_sig: pf.Signal = air_attenuation_sig * object_interaction_sig  # type: ignore
+
+                if self.filter_processor_input_data_domain == "time":
+                    filter_spec = filter_spec_sig.time[0, :]
+                else:
+                    filter_spec = filter_spec_sig.freq[0, :]
+
+            else:
+                msg = f"""The combination of supplied input data domain and required filter processor input data domain is not supported.
+                Input data domain: {self.input_data_domain}
+                Filter processor input data domain: {self.filter_processor_input_data_domain}"""
+                raise NotImplementedError(msg)
+
+            # if not object_interaction_phase:
+            #     filter_spec = air_attenuation * object_interaction
+            # else:
+            #     with warnings.catch_warnings():
+            #         warnings.simplefilter("ignore")
+            #         air_attenuation_sig = pf.Signal(data=air_attenuation, domain="freq", sampling_rate=sample_rate)
+            #         air_attenuation_sig = pf.dsp.minimum_phase(air_attenuation_sig, truncate=False)
+
+            #         object_interaction_sig = pf.Signal(
+            #             data=object_interaction * np.exp(1j * object_interaction_phase),
+            #             domain="freq",
+            #             sampling_rate=sample_rate,
+            #         )
+
+            #     filter_spec = (air_attenuation_sig * object_interaction_sig).time[0, :]  # type: ignore
 
             auralization_update[str(paths_id.values)] = ap.AuralizationParameters(
                 delay=delay,
