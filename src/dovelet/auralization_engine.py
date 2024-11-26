@@ -285,35 +285,28 @@ class AuralizationEngine:
         if self.input_data_domain == "third_octave" and self.filter_processor_input_data_domain == "third_octave":
             filter_spec = air_attenuation * object_interaction
 
-        elif self.input_data_domain == "time" and self.filter_processor_input_data_domain in ["time", "frequency"]:
-            air_attenuation_sig = pf.Signal(data=air_attenuation, domain="time", sampling_rate=sample_rate)
-            object_interaction_sig = pf.Signal(data=object_interaction, domain="time", sampling_rate=sample_rate)
-
-            filter_spec_sig: pf.Signal = pf.dsp.convolve(
-                air_attenuation_sig, object_interaction_sig, mode="cut", method="fft"
-            )  # type: ignore
-
-            if self.filter_processor_input_data_domain == "time":
-                filter_spec = filter_spec_sig.time[0, :]
-            else:
-                filter_spec = filter_spec_sig.freq[0, :]
-
-        elif self.input_data_domain == "frequency" and self.filter_processor_input_data_domain in [
+        elif self.input_data_domain in ["time", "frequency"] and self.filter_processor_input_data_domain in [
             "time",
             "frequency",
         ]:
-            air_attenuation_sig = pf.Signal(data=air_attenuation, domain="freq", sampling_rate=sample_rate)
-            air_attenuation_sig = pf.dsp.minimum_phase(air_attenuation_sig, truncate=False)
-
-            if object_interaction_phase is not None:
-                object_interaction_sig = pf.Signal(
-                    data=object_interaction * np.exp(1j * object_interaction_phase),
-                    domain="freq",
-                    sampling_rate=sample_rate,
-                )
+            if self.input_data_domain == "time":
+                air_attenuation_sig = pf.Signal(data=air_attenuation, domain="time", sampling_rate=sample_rate)
+                object_interaction_sig = pf.Signal(data=object_interaction, domain="time", sampling_rate=sample_rate)
             else:
-                object_interaction_sig = pf.Signal(data=object_interaction, domain="freq", sampling_rate=sample_rate)
-                object_interaction_sig = pf.dsp.minimum_phase(object_interaction_sig, truncate=False)
+                air_attenuation_sig = pf.Signal(data=air_attenuation, domain="freq", sampling_rate=sample_rate)
+                air_attenuation_sig = pf.dsp.minimum_phase(air_attenuation_sig, truncate=False)
+
+                if object_interaction_phase is not None:
+                    object_interaction_sig = pf.Signal(
+                        data=object_interaction * np.exp(1j * object_interaction_phase),
+                        domain="freq",
+                        sampling_rate=sample_rate,
+                    )
+                else:
+                    object_interaction_sig = pf.Signal(
+                        data=object_interaction, domain="freq", sampling_rate=sample_rate
+                    )
+                    object_interaction_sig = pf.dsp.minimum_phase(object_interaction_sig, truncate=False)
 
             filter_spec_sig: pf.Signal = pf.dsp.convolve(
                 air_attenuation_sig, object_interaction_sig, mode="cut", method="fft"
