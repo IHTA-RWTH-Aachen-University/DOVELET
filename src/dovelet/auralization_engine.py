@@ -263,90 +263,74 @@ class AuralizationEngine:
         for paths_id in block_slice["paths"]:
             path_slice = block_slice.sel(paths=paths_id)
 
-            delay = float(self._access_dataset_variable(path_slice, "propagation_delay"))
-            gain = float(
-                self._access_dataset_variable(path_slice, "spreading_loss")
-                * self._access_dataset_variable(path_slice, "diffraction_gain")
-            )
-
-            air_attenuation = self._access_dataset_variable(path_slice, "air_attenuation").values
-            object_interaction = self._access_dataset_variable(path_slice, "object_interaction").values
-
-            phase_is_given = self._has_dataset_variable(path_slice, "object_interaction_phase")
-            object_interaction_phase = (
-                self._access_dataset_variable(path_slice, "object_interaction_phase") if phase_is_given else None
-            )
-
-            if self.input_data_domain == "third_octave" and self.filter_processor_input_data_domain == "third_octave":
-                filter_spec = air_attenuation * object_interaction
-
-            elif self.input_data_domain == "time" and self.filter_processor_input_data_domain in ["time", "frequency"]:
-                air_attenuation_sig = pf.Signal(data=air_attenuation, domain="time", sampling_rate=sample_rate)
-                object_interaction_sig = pf.Signal(data=object_interaction, domain="time", sampling_rate=sample_rate)
-
-                filter_spec_sig: pf.Signal = air_attenuation_sig * object_interaction_sig  # type: ignore
-
-                if self.filter_processor_input_data_domain == "time":
-                    filter_spec = filter_spec_sig.time[0, :]
-                else:
-                    filter_spec = filter_spec_sig.freq[0, :]
-
-            elif self.input_data_domain == "frequency" and self.filter_processor_input_data_domain in [
-                "time",
-                "frequency",
-            ]:
-                air_attenuation_sig = pf.Signal(data=air_attenuation, domain="freq", sampling_rate=sample_rate)
-                air_attenuation_sig = pf.dsp.minimum_phase(air_attenuation_sig, truncate=False)
-
-                if object_interaction_phase is not None:
-                    object_interaction_sig = pf.Signal(
-                        data=object_interaction * np.exp(1j * object_interaction_phase),
-                        domain="freq",
-                        sampling_rate=sample_rate,
-                    )
-                else:
-                    object_interaction_sig = pf.Signal(
-                        data=object_interaction, domain="freq", sampling_rate=sample_rate
-                    )
-                    object_interaction_sig = pf.dsp.minimum_phase(object_interaction_sig, truncate=False)
-
-                filter_spec_sig: pf.Signal = air_attenuation_sig * object_interaction_sig  # type: ignore
-
-                if self.filter_processor_input_data_domain == "time":
-                    filter_spec = filter_spec_sig.time[0, :]
-                else:
-                    filter_spec = filter_spec_sig.freq[0, :]
-
-            else:
-                msg = f"""The combination of supplied input data domain and required filter processor input data domain is not supported.
-                Input data domain: {self.input_data_domain}
-                Filter processor input data domain: {self.filter_processor_input_data_domain}"""
-                raise NotImplementedError(msg)
-
-            # if not object_interaction_phase:
-            #     filter_spec = air_attenuation * object_interaction
-            # else:
-            #     with warnings.catch_warnings():
-            #         warnings.simplefilter("ignore")
-            #         air_attenuation_sig = pf.Signal(data=air_attenuation, domain="freq", sampling_rate=sample_rate)
-            #         air_attenuation_sig = pf.dsp.minimum_phase(air_attenuation_sig, truncate=False)
-
-            #         object_interaction_sig = pf.Signal(
-            #             data=object_interaction * np.exp(1j * object_interaction_phase),
-            #             domain="freq",
-            #             sampling_rate=sample_rate,
-            #         )
-
-            #     filter_spec = (air_attenuation_sig * object_interaction_sig).time[0, :]  # type: ignore
-
-            auralization_update[str(paths_id.values)] = ap.AuralizationParameters(
-                delay=delay,
-                gain=gain,
-                filter=filter_spec,
-            )
-            # TODO: adapt to different filter representations
+            auralization_update[str(paths_id.values)] = self._create_auralization_parameters(path_slice, sample_rate)
 
         pipeline.set_parameters(auralization_update)
+
+    def _create_auralization_parameters(self, path_slice: xr.Dataset, sample_rate: int) -> ap.AuralizationParameters:
+        delay = float(self._access_dataset_variable(path_slice, "propagation_delay"))
+        gain = float(
+            self._access_dataset_variable(path_slice, "spreading_loss")
+            * self._access_dataset_variable(path_slice, "diffraction_gain")
+        )
+
+        air_attenuation = self._access_dataset_variable(path_slice, "air_attenuation").values
+        object_interaction = self._access_dataset_variable(path_slice, "object_interaction").values
+
+        phase_is_given = self._has_dataset_variable(path_slice, "object_interaction_phase")
+        object_interaction_phase = (
+            self._access_dataset_variable(path_slice, "object_interaction_phase") if phase_is_given else None
+        )
+
+        if self.input_data_domain == "third_octave" and self.filter_processor_input_data_domain == "third_octave":
+            filter_spec = air_attenuation * object_interaction
+
+        elif self.input_data_domain == "time" and self.filter_processor_input_data_domain in ["time", "frequency"]:
+            air_attenuation_sig = pf.Signal(data=air_attenuation, domain="time", sampling_rate=sample_rate)
+            object_interaction_sig = pf.Signal(data=object_interaction, domain="time", sampling_rate=sample_rate)
+
+            filter_spec_sig: pf.Signal = air_attenuation_sig * object_interaction_sig  # type: ignore
+
+            if self.filter_processor_input_data_domain == "time":
+                filter_spec = filter_spec_sig.time[0, :]
+            else:
+                filter_spec = filter_spec_sig.freq[0, :]
+
+        elif self.input_data_domain == "frequency" and self.filter_processor_input_data_domain in [
+            "time",
+            "frequency",
+        ]:
+            air_attenuation_sig = pf.Signal(data=air_attenuation, domain="freq", sampling_rate=sample_rate)
+            air_attenuation_sig = pf.dsp.minimum_phase(air_attenuation_sig, truncate=False)
+
+            if object_interaction_phase is not None:
+                object_interaction_sig = pf.Signal(
+                    data=object_interaction * np.exp(1j * object_interaction_phase),
+                    domain="freq",
+                    sampling_rate=sample_rate,
+                )
+            else:
+                object_interaction_sig = pf.Signal(data=object_interaction, domain="freq", sampling_rate=sample_rate)
+                object_interaction_sig = pf.dsp.minimum_phase(object_interaction_sig, truncate=False)
+
+            filter_spec_sig: pf.Signal = air_attenuation_sig * object_interaction_sig  # type: ignore
+
+            if self.filter_processor_input_data_domain == "time":
+                filter_spec = filter_spec_sig.time[0, :]
+            else:
+                filter_spec = filter_spec_sig.freq[0, :]
+
+        else:
+            msg = f"""The combination of supplied input data domain and required filter processor input data domain is not supported.
+            Input data domain: {self.input_data_domain}
+            Filter processor input data domain: {self.filter_processor_input_data_domain}"""
+            raise NotImplementedError(msg)
+
+        return ap.AuralizationParameters(
+            delay=delay,
+            gain=gain,
+            filter=filter_spec,
+        )
 
     def _access_dataset_variable(self, dataset: xr.Dataset | xr.Coordinates, variable_name: str) -> xr.DataArray:
         """
