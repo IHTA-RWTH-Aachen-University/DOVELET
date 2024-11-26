@@ -45,7 +45,7 @@ The format is based on [Keep a Changelog]"""
 
 def main():
     parser = argparse.ArgumentParser(description="Advance the changelog file based on 'Keep a Changelog'")
-    parser.add_argument("version", help="The version to advance the changelog to", default=None)
+    parser.add_argument("--version", help="The version to advance the changelog to", default=None)
     parser.add_argument("--file", help="The path to the changelog file", default="CHANGELOG.md")
 
     args = parser.parse_args()
