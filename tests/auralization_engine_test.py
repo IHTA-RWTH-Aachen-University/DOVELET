@@ -473,3 +473,49 @@ def test_determine_input_data_domain_invalid_no_dimension():
         ValueError, match="The input data domain is not valid. No dimension with a suitable name was found."
     ):
         engine._determine_input_data_domain(ds)
+
+
+def test_auralization_engine_ctor_filter_cannot_be_instantiated(mocker):
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+    )
+
+    mocker.patch("dovelet.auralization_engine.ap.IHTAFilterBank.__init__", side_effect=TypeError)
+
+    with pytest.raises(TypeError, match="The type 'IHTAFilterBank' cannot be instantiated."):
+        AuralizationEngine(config)
+
+
+def test_auralization_engine_unsupported_input_domains(dummy_dataset):
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAConvolver",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+        filter_processor_kwargs={"input_data_domain": "time"},
+    )
+
+    engine = AuralizationEngine(config)
+
+    with pytest.raises(
+        NotImplementedError,
+        match="The combination of supplied input data domain and required filter processor input data domain is not supported.",
+    ):
+        engine.auralize(pf.Signal(np.ones((1, 1024)), 44100), dummy_dataset, 256, 44100, vdl_pre_fill_blocks=0)
+
+
+def test_auralization_engine_sample_rate_change(dummy_dataset, mocker):
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAConvolver",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+    )
+
+    engine = AuralizationEngine(config)
+
+    setter_mock = mocker.patch("dovelet.haiopy.buffer.SignalBuffer.sampling_rate", new_callable=mocker.PropertyMock)
+
+    engine.auralize(pf.Signal(np.ones((1, 1024)), 44100), dummy_dataset, 256, 48000, vdl_pre_fill_blocks=0)
+
+    setter_mock.assert_called_once_with(48000)
