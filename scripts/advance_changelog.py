@@ -56,13 +56,13 @@ def main():
 
     changelog_file = Path.cwd() / args.file
 
-    print(f"Advancing changelog in {changelog_file} to version {args.version}")
+    print(f"Advancing changelog in {changelog_file} to version {version}")
 
     if not changelog_file.exists():
         msg = "Changelog file not found in the current directory"
         raise FileNotFoundError(msg)
 
-    if not advance_changelog(changelog_file, args.version):
+    if not advance_changelog(changelog_file, version):
         msg = "Failed to advance the changelog"
         raise ValueError(msg)
 
