@@ -11,9 +11,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial project setup with OSS files
 - Add python bindings from IHTA C++ code to Python in `dovelet_core` (!1, !3)
-  - `SIMOVDL`
-  - `fading_function`
-  - `MagnitudeFilterBank`
-  - `StatefulSmoothedGain`
+    - `SIMOVDL`
+    - `fading_function`
+    - `MagnitudeFilterBank`
+    - `StatefulSmoothedGain`
 - Add pipeline badge to `README.md` (!2, !3)
 - Add `dovelet` implementation (!4)
+- Pass kwargs to processors in pipeline (!5)
+- Implement the auralization engine for creating auralizations from propagation parameters (NetCDF) (!6)
+- Coverage config (!7)
+- Continuous integration (!7)
+- Main application based on hydra (!8)
+- Auralization engine: VDL prefill (!9)
+- `dovelet_core` ITAConvolver (!9)
+- Add possibility to include phase in the auralization (!10)
+- MISC todos (!11, #1)
+- Documentation (!12)
+- Native python gain with `nan_switch` (!13)
+- Supply auralization parameters as path lists or propagation updates (!14)
+- Add `mypy` type checking (!15)
+- Option to limit the order of the paths in the auralization (!16)
+- Option to exclude paths from the auralization (!17)
+- Add post-processing pipeline with plotting (!18)
+- Improve the input data domain handling (!19)
