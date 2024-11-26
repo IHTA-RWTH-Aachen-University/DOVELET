@@ -279,7 +279,7 @@ class AuralizationEngine:
 
         phase_is_given = self._has_dataset_variable(path_slice, "object_interaction_phase")
         object_interaction_phase = (
-            self._access_dataset_variable(path_slice, "object_interaction_phase") if phase_is_given else None
+            self._access_dataset_variable(path_slice, "object_interaction_phase").values if phase_is_given else None
         )
 
         if self.input_data_domain == "third_octave" and self.filter_processor_input_data_domain == "third_octave":
