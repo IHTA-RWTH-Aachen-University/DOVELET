@@ -519,3 +519,132 @@ def test_auralization_engine_sample_rate_change(dummy_dataset, mocker):
     engine.auralize(pf.Signal(np.ones((1, 1024)), 44100), dummy_dataset, 256, 48000, vdl_pre_fill_blocks=0)
 
     setter_mock.assert_called_once_with(48000)
+
+
+def test_create_auralization_parameters_third_octave(dummy_dataset, mocker):
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+    )
+    engine = AuralizationEngine(config)
+    engine.input_data_domain = "third_octave"
+    engine.filter_processor_input_data_domain = "third_octave"
+
+    path_slice = dummy_dataset.sel(paths="s1r1_1", block=0)
+    sample_rate = 44100
+
+    mocker.patch.object(engine, "_has_dataset_variable", return_value=False)
+
+    params = engine._create_auralization_parameters(path_slice, sample_rate)
+
+    assert params.delay == float(path_slice["propagation_delay"])
+    assert params.gain == float(path_slice["spreading_loss"] * path_slice["diffraction_gain"])
+    assert_allclose(params.filter, np.ones((31,)))
+
+
+def test_create_auralization_parameters_time(dummy_dataset, mocker):
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+    )
+    engine = AuralizationEngine(config)
+    engine.input_data_domain = "time"
+    engine.filter_processor_input_data_domain = "time"
+
+    path_slice = dummy_dataset.sel(paths="s1r1_1", block=0)
+    sample_rate = 44100
+
+    mocker.patch.object(engine, "_has_dataset_variable", return_value=False)
+
+    params = engine._create_auralization_parameters(path_slice, sample_rate)
+
+    assert params.delay == float(path_slice["propagation_delay"])
+    assert params.gain == float(path_slice["spreading_loss"] * path_slice["diffraction_gain"])
+    assert_allclose(params.filter, np.linspace(1, 31, 31))
+
+
+def test_create_auralization_parameters_time_freq_output(dummy_dataset, mocker):
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+    )
+    engine = AuralizationEngine(config)
+    engine.input_data_domain = "time"
+    engine.filter_processor_input_data_domain = "frequency"
+
+    path_slice = dummy_dataset.sel(paths="s1r1_1", block=0)
+    sample_rate = 44100
+
+    mocker.patch.object(engine, "_has_dataset_variable", return_value=False)
+
+    params = engine._create_auralization_parameters(path_slice, sample_rate)
+
+    expected = pf.Signal(data=np.linspace(1, 31, 31), domain="time", sampling_rate=44100)
+
+    assert params.delay == float(path_slice["propagation_delay"])
+    assert params.gain == float(path_slice["spreading_loss"] * path_slice["diffraction_gain"])
+    assert_allclose(params.filter, expected.freq[0, :])  # type: ignore
+
+
+def test_create_auralization_parameters_frequency(dummy_dataset, mocker):
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+    )
+    engine = AuralizationEngine(config)
+    engine.input_data_domain = "frequency"
+    engine.filter_processor_input_data_domain = "frequency"
+
+    path_slice = dummy_dataset.sel(paths="s1r1_1", block=0)
+    sample_rate = 44100
+
+    mocker.patch.object(engine, "_has_dataset_variable", return_value=False)
+
+    params = engine._create_auralization_parameters(path_slice, sample_rate)
+
+    assert params.delay == float(path_slice["propagation_delay"])
+    assert params.gain == float(path_slice["spreading_loss"] * path_slice["diffraction_gain"])
+    assert_allclose(params.filter, np.ones((31,)))
+
+
+def test_create_auralization_parameters_frequency_with_phase(dummy_dataset, mocker):
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+    )
+    engine = AuralizationEngine(config)
+    engine.input_data_domain = "frequency"
+    engine.filter_processor_input_data_domain = "frequency"
+
+    path_slice = dummy_dataset.sel(paths="s1r1_1", block=0)
+    path_slice["object_interaction_phase"] = np.arange(31) * np.pi
+    sample_rate = 44100
+
+    mocker.patch.object(engine, "_has_dataset_variable", return_value=True)
+
+    params = engine._create_auralization_parameters(path_slice, sample_rate)
+
+    air_attenuation_sig = pf.Signal(
+        data=path_slice["air_attenuation_third_octaves"], domain="freq", sampling_rate=sample_rate
+    )
+    air_attenuation_sig = pf.dsp.minimum_phase(air_attenuation_sig, truncate=False)
+
+    object_interaction_raw = path_slice["object_interaction_third_octaves"].values * np.exp(
+        1j * path_slice["object_interaction_phase"].values
+    )
+    object_interaction_sig = pf.Signal(
+        data=object_interaction_raw,
+        domain="freq",
+        sampling_rate=sample_rate,
+    )
+    filter_spec_sig = pf.multiply((air_attenuation_sig, object_interaction_sig))
+
+    assert params.delay == float(path_slice["propagation_delay"])
+    assert params.gain == float(path_slice["spreading_loss"] * path_slice["diffraction_gain"])
+    assert_allclose(params.filter, filter_spec_sig.freq[0, :])  # type: ignore
+    assert_allclose(params.filter, pf.signals.impulse(60, delay=30, sampling_rate=44100).freq[0, :])  # type: ignore
