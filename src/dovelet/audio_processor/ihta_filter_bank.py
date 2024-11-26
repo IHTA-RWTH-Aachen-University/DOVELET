@@ -25,6 +25,8 @@ class IHTAFilterBank(FilterProcessor):
         filter_realization: The realization of the filter bank to be used. Must be one of 'IIR', 'FIR', 'Burg4', 'Burg10'.
     """
 
+    _input_data_domain = "third_octave"
+
     def __init__(
         self,
         block_size: int,

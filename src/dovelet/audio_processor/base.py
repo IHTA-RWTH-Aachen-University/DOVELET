@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 from abc import ABC, abstractmethod
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 
@@ -88,6 +88,11 @@ class FilterProcessor(AudioProcessor):
     sample_rate: int
     """The sample rate of the audio data."""
 
+    _input_data_domain: Literal["time", "frequency", "third_octave"]
+    """The domain of the input data.
+
+    See [`input_data_domain`][dovelet.auralization_engine.AuralizationEngine.input_data_domain] of the `AuralizationEngine` for more information."""
+
     def __init__(self, block_size: int, sample_rate: int):
         super().__init__(block_size)
         self.sample_rate: int = sample_rate
@@ -106,6 +111,13 @@ class FilterProcessor(AudioProcessor):
     @filter_spec.setter
     def filter_spec(self, filter_spec: Any):
         self._filter = filter_spec
+
+    @property
+    def input_data_domain(self) -> Literal["time", "frequency", "third_octave"]:
+        """
+        The domain of the input data.
+        """
+        return self._input_data_domain
 
 
 class GainProcessor(AudioProcessor):

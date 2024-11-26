@@ -2,13 +2,15 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 import pyfar as pf
 
 if TYPE_CHECKING:
     import xarray as xr
+
+    from dovelet.audio_processor.base import FilterProcessor
 
 from tqdm import tqdm
 
@@ -84,6 +86,23 @@ class AuralizationEngine:
         config: Configuration for the auralization engine.
     """
 
+    input_data_domain: Literal["time", "frequency", "third_octave"]
+    """The data domain in which the frequency dependent parameters are given.
+
+    This can be either 'time', 'frequency', or 'third_octave'.
+    If 'time', the filter specification is given in the time domain as impulse responses.
+    If 'frequency', the filter specification is given in the frequency domain as (complex) transfer functions with linear frequency supporting points.
+    If 'third_octave', the filter specification is given as third-octave band filters and the support points are the center frequencies of the third-octave bands.
+    This assumes that there will be 31 third-octave bands with center frequencies from 20 Hz to 20 kHz.
+
+    Note, that the dimensions will be checked in the [`AuralizationEngine`][dovelet.auralization_engine.AuralizationEngine] class."""
+
+    filter_processor_input_data_domain: Literal["time", "frequency", "third_octave"]
+    """The data domain that the filter processor expects.
+
+    This can be either 'time', 'frequency', or 'third_octave'.
+    For further information, see the [`input_data_domain`][dovelet.auralization_engine.AuralizationEngine.input_data_domain] attribute."""
+
     def __init__(self, config: AuralizationEngineConfig) -> None:
         self._config = config
 
@@ -98,6 +117,16 @@ class AuralizationEngine:
         self._delay_processor = find_class(config.delay_processor_type)
         self._filter_processor = find_class(config.filter_processor_type)
         self._gain_processor = find_class(config.gain_processor_type)
+
+        try:
+            dummy_filter_processor: FilterProcessor = self._filter_processor(
+                512, 44100, **self._config.filter_processor_kwargs or {}
+            )
+
+            self.filter_processor_input_data_domain = dummy_filter_processor.input_data_domain
+        except TypeError as e:
+            msg = f"The type '{self._filter_processor.__name__}' cannot be instantiated."
+            raise TypeError(msg) from e
 
     def auralize(
         self,
@@ -125,7 +154,7 @@ class AuralizationEngine:
             input_audio: The (multi-channel) input audio signal.
             auralization_parameters_dataset: The dataset of auralization parameters as described above.
             block_size: The block size. This must match the block size of the auralization parameters dataset.
-            sample_rate: The sample rate of the final aurilization.
+            sample_rate: The sample rate of the final auralization.
             vdl_pre_fill_blocks: The number of blocks to pre-fill the delay line with.
 
         Returns:
@@ -138,6 +167,8 @@ class AuralizationEngine:
             msg = "Input audio must have a cdim of 1. Reshaping."
             warnings.warn(msg, stacklevel=2)
             input_audio = input_audio.reshape(-1)
+
+        self.input_data_domain = self._determine_input_data_domain(auralization_parameters_dataset)
 
         source_ids = np.unique(self._access_dataset_variable(auralization_parameters_dataset, "sound_source_id"))
         source_ids = source_ids[~np.isnan(source_ids)]
@@ -226,55 +257,93 @@ class AuralizationEngine:
 
         Todo:
             - check if non third octave bands without phase are handled correctly
-            - Improve the logic with third octave bands and phase, this must be made more robust, probably add a similar parameter as the convolver with its `input_data_domain`
         """
         auralization_update: dict[str, ap.AuralizationParameters] = {}
-
-        freq_vector = block_slice["frequency"].values
-        third_octaves = freq_vector.size == NUM_THIRD_OCTAVE_BANDS and freq_vector[0] > 0
 
         for paths_id in block_slice["paths"]:
             path_slice = block_slice.sel(paths=paths_id)
 
-            delay = float(self._access_dataset_variable(path_slice, "propagation_delay"))
-            gain = float(
-                self._access_dataset_variable(path_slice, "spreading_loss")
-                * self._access_dataset_variable(path_slice, "diffraction_gain")
-            )
-
-            if third_octaves and not self._has_dataset_variable(path_slice, "object_interaction_phase"):
-                air_attenuation = self._access_dataset_variable(path_slice, "air_attenuation").values
-                object_interaction = self._access_dataset_variable(path_slice, "object_interaction").values
-
-                filter_spec = air_attenuation * object_interaction
-            else:
-                air_attenuation = self._access_dataset_variable(path_slice, "air_attenuation").values
-                object_interaction = self._access_dataset_variable(path_slice, "object_interaction").values
-                object_interaction_phase = self._access_dataset_variable(path_slice, "object_interaction_phase")
-
-                with warnings.catch_warnings():
-                    warnings.simplefilter("ignore")
-                    air_attenuation_sig = pf.Signal(data=air_attenuation, domain="freq", sampling_rate=sample_rate)
-                    air_attenuation_sig = pf.dsp.minimum_phase(air_attenuation_sig, truncate=False)
-
-                    object_interaction_sig = pf.Signal(
-                        data=object_interaction * np.exp(1j * object_interaction_phase),
-                        domain="freq",
-                        sampling_rate=sample_rate,
-                    )
-
-                filter_spec = (air_attenuation_sig * object_interaction_sig).time[0, :]  # type: ignore
-
-            auralization_update[str(paths_id.values)] = ap.AuralizationParameters(
-                delay=delay,
-                gain=gain,
-                filter=filter_spec,
-            )
-            # TODO: adapt to different filter representations
+            auralization_update[str(paths_id.values)] = self._create_auralization_parameters(path_slice, sample_rate)
 
         pipeline.set_parameters(auralization_update)
 
-    def _access_dataset_variable(self, dataset: xr.Dataset, variable_name: str) -> xr.DataArray:
+    def _create_auralization_parameters(self, path_slice: xr.Dataset, sample_rate: int) -> ap.AuralizationParameters:
+        """
+        Create a [`AuralizationParameters`][dovelet.audio_processor.pipeline.AuralizationParameters] object based on the given path slice of auralization parameters.
+
+        Args:
+            path_slice: The path slice of auralization parameters.
+            sample_rate: The sample rate of the auralization.
+
+        Returns:
+            The auralization parameters.
+        """
+        delay = float(self._access_dataset_variable(path_slice, "propagation_delay"))
+        gain = float(
+            self._access_dataset_variable(path_slice, "spreading_loss")
+            * self._access_dataset_variable(path_slice, "diffraction_gain")
+        )
+
+        air_attenuation = self._access_dataset_variable(path_slice, "air_attenuation").values
+        object_interaction = self._access_dataset_variable(path_slice, "object_interaction").values
+
+        phase_is_given = self._has_dataset_variable(path_slice, "object_interaction_phase")
+        object_interaction_phase = (
+            self._access_dataset_variable(path_slice, "object_interaction_phase").values if phase_is_given else None
+        )
+
+        if self.input_data_domain == "third_octave" and self.filter_processor_input_data_domain == "third_octave":
+            filter_spec = air_attenuation * object_interaction
+
+        elif self.input_data_domain in ["time", "frequency"] and self.filter_processor_input_data_domain in [
+            "time",
+            "frequency",
+        ]:
+            if self.input_data_domain == "time":
+                air_attenuation_sig = pf.Signal(data=air_attenuation, domain="time", sampling_rate=sample_rate)
+                object_interaction_sig = pf.Signal(data=object_interaction, domain="time", sampling_rate=sample_rate)
+            else:
+                with warnings.catch_warnings():
+                    warnings.filterwarnings(
+                        "ignore", category=UserWarning, message="Number of samples not given, assuming"
+                    )
+                    air_attenuation_sig = pf.Signal(data=air_attenuation, domain="freq", sampling_rate=sample_rate)
+                    air_attenuation_sig = pf.dsp.minimum_phase(air_attenuation_sig, truncate=False)
+
+                    if object_interaction_phase is not None:
+                        object_interaction_sig = pf.Signal(
+                            data=object_interaction * np.exp(1j * object_interaction_phase),
+                            domain="freq",
+                            sampling_rate=sample_rate,
+                        )
+                    else:
+                        object_interaction_sig = pf.Signal(
+                            data=object_interaction, domain="freq", sampling_rate=sample_rate
+                        )
+                        object_interaction_sig = pf.dsp.minimum_phase(object_interaction_sig, truncate=False)
+
+            filter_spec_sig: pf.Signal = pf.dsp.convolve(
+                air_attenuation_sig, object_interaction_sig, mode="cut", method="fft"
+            )  # type: ignore
+
+            if self.filter_processor_input_data_domain == "time":
+                filter_spec = filter_spec_sig.time[0, :]
+            else:
+                filter_spec = filter_spec_sig.freq[0, :]
+
+        else:
+            msg = f"""The combination of supplied input data domain and required filter processor input data domain is not supported.
+            Input data domain: {self.input_data_domain}
+            Filter processor input data domain: {self.filter_processor_input_data_domain}"""
+            raise NotImplementedError(msg)
+
+        return ap.AuralizationParameters(
+            delay=delay,
+            gain=gain,
+            filter=filter_spec,
+        )
+
+    def _access_dataset_variable(self, dataset: xr.Dataset | xr.Coordinates, variable_name: str) -> xr.DataArray:
         """
         Access a variable in the dataset based on the variable name.
 
@@ -303,7 +372,7 @@ class AuralizationEngine:
         msg = f"Variable '{variable_name}' not found in dataset. Consider using `dataset_variable_mapping`."
         raise ValueError(msg)
 
-    def _has_dataset_variable(self, dataset: xr.Dataset, variable_name: str) -> bool:
+    def _has_dataset_variable(self, dataset: xr.Dataset | xr.Coordinates, variable_name: str) -> bool:
         """
         Check if a variable is in the dataset based on the variable name.
 
@@ -327,3 +396,47 @@ class AuralizationEngine:
                     return True
 
         return False
+
+    def _determine_input_data_domain(self, ds: xr.Dataset) -> Literal["time", "frequency", "third_octave"]:
+        """
+        Determine the input data domain of the dataset.
+
+        This method checks what the input data domain of the dataset is.
+        The input data domain can be either 'time', 'frequency', or 'third_octave'.
+        If 'time', the filter specification is given in the time domain as impulse responses.
+        If 'frequency', the filter specification is given in the frequency domain as (complex) transfer functions with linear frequency supporting points.
+        If 'third_octave', the filter specification is given as third-octave band filters and the support points are the center frequencies of the third-octave bands.
+        This assumes that there will be 31 third-octave bands with center frequencies from 20 Hz to 20 kHz.
+
+        Args:
+            ds: The dataset to validate.
+
+        Raises:
+            ValueError: If the input data domain is not valid.
+        """
+
+        coordinates = ds.coords
+
+        if self._has_dataset_variable(coordinates, "frequency"):
+            freq = self._access_dataset_variable(coordinates, "frequency").values
+
+            if not np.allclose(np.diff(freq), np.diff(freq)[0]):
+                if freq.size == NUM_THIRD_OCTAVE_BANDS and freq[0] > 0:
+                    center_nominal, _ = pf.dsp.filter.fractional_octave_frequencies(  # type: ignore
+                        num_fractions=3, frequency_range=(20, 20e3)
+                    )
+                    center_nominal = np.insert(center_nominal, 0, 20, axis=0)  # type: ignore
+
+                    if np.allclose(freq, center_nominal, rtol=0.05):
+                        return "third_octave"
+
+                msg = "The input data domain is not valid. Found a frequency domain, however, the frequency values are not linearly spaced or do not match the third-octave bands."
+                raise ValueError(msg)
+
+            return "frequency"
+
+        if self._has_dataset_variable(coordinates, "sample") or self._has_dataset_variable(coordinates, "time"):
+            return "time"
+
+        msg = "The input data domain is not valid. No dimension with a suitable name was found."
+        raise ValueError(msg)

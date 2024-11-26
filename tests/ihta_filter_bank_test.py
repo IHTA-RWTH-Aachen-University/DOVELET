@@ -23,6 +23,8 @@ def test_ihta_filterbank():
 
     filter_processor = IHTAFilterBank(block_size, sample_rate, filter_realization="IIR")
 
+    assert filter_processor.input_data_domain == "third_octave"
+
     magnitudes = np.zeros((6, 31))
     magnitudes[:3] = np.ones((3, 31))
 
@@ -65,3 +67,13 @@ def test_ihta_filter_bank_kwargs_errors():
         ValueError, match="Invalid filter realization 'Invalid', must be one of 'IIR', 'FIR', 'Burg4', 'Burg10'."
     ):
         IHTAFilterBank(128, 44100, "Invalid")  # type: ignore
+
+
+def test_ihta_filter_bank_input_data_domain_is_ro():
+    block_size = 128
+    sample_rate = 44100
+
+    filter_processor = IHTAFilterBank(block_size, sample_rate, filter_realization="IIR")
+
+    with pytest.raises(AttributeError):
+        filter_processor.input_data_domain = "time"  # type: ignore
