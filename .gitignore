@@ -6,3 +6,4 @@ dovelet_core/.hatch/*
 outputs/*
 plots/*
 docs/docstr_coverage_badge.svg
+**/dist/*
