@@ -179,7 +179,7 @@ message = "Bump version: {current_version} → {new_version}"
 commit_args = ""
 setup_hooks = []
 post_commit_hooks = []
-pre_commit_hooks = ["hatch run py scripts/bump_version.py $BVHOOK_NEW_VERSION"]
+pre_commit_hooks = ["hatch run py scripts/bump_version.py"]
 
 [[tool.bumpversion.files]]
 filename = "src/dovelet/__about__.py"

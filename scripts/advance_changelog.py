@@ -1,5 +1,6 @@
 import argparse
 import datetime
+import os
 import re
 from pathlib import Path
 
@@ -44,10 +45,14 @@ The format is based on [Keep a Changelog]"""
 
 def main():
     parser = argparse.ArgumentParser(description="Advance the changelog file based on 'Keep a Changelog'")
-    parser.add_argument("version", help="The version to advance the changelog to")
+    parser.add_argument("version", help="The version to advance the changelog to", default=None)
     parser.add_argument("--file", help="The path to the changelog file", default="CHANGELOG.md")
 
     args = parser.parse_args()
+
+    version = args.version
+    if not version:
+        version = os.environ["BVHOOK_NEW_VERSION"]
 
     changelog_file = Path.cwd() / args.file
 
