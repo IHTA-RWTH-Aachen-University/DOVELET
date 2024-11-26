@@ -289,7 +289,9 @@ class AuralizationEngine:
             air_attenuation_sig = pf.Signal(data=air_attenuation, domain="time", sampling_rate=sample_rate)
             object_interaction_sig = pf.Signal(data=object_interaction, domain="time", sampling_rate=sample_rate)
 
-            filter_spec_sig: pf.Signal = air_attenuation_sig * object_interaction_sig  # type: ignore
+            filter_spec_sig: pf.Signal = pf.dsp.convolve(
+                air_attenuation_sig, object_interaction_sig, mode="cut", method="fft"
+            )  # type: ignore
 
             if self.filter_processor_input_data_domain == "time":
                 filter_spec = filter_spec_sig.time[0, :]
@@ -313,7 +315,9 @@ class AuralizationEngine:
                 object_interaction_sig = pf.Signal(data=object_interaction, domain="freq", sampling_rate=sample_rate)
                 object_interaction_sig = pf.dsp.minimum_phase(object_interaction_sig, truncate=False)
 
-            filter_spec_sig: pf.Signal = air_attenuation_sig * object_interaction_sig  # type: ignore
+            filter_spec_sig: pf.Signal = pf.dsp.convolve(
+                air_attenuation_sig, object_interaction_sig, mode="cut", method="fft"
+            )  # type: ignore
 
             if self.filter_processor_input_data_domain == "time":
                 filter_spec = filter_spec_sig.time[0, :]
