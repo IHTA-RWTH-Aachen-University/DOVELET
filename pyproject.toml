@@ -24,7 +24,7 @@ classifiers = [
     "Programming Language :: Python :: Implementation :: PyPy",
 ]
 dependencies = [
-    "dovelet_core @ {root:uri}/dovelet_core",
+    "dovelet_core", # TODO maybe add a remote ref here https://hatch.pypa.io/dev/config/dependency/#remote
     "numpy",
     "pyfar",
     "xarray",
@@ -46,6 +46,9 @@ allow-direct-references = true
 
 [tool.hatch.envs.default]
 path = ".hatch"
+pre-install-commands = [
+    "pip install dovelet_core/",
+]
 dependencies = [
     "coverage[toml]>=6.5",
     "pytest",
