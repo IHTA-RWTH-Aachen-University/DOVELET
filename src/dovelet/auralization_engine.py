@@ -10,6 +10,8 @@ import pyfar as pf
 if TYPE_CHECKING:
     import xarray as xr
 
+    from dovelet.audio_processor.base import FilterProcessor
+
 from tqdm import tqdm
 
 import dovelet.audio_processor as ap
@@ -95,6 +97,12 @@ class AuralizationEngine:
 
     Note, that the dimensions will be checked in the [`AuralizationEngine`][dovelet.auralization_engine.AuralizationEngine] class."""
 
+    filter_processor_input_data_domain: Literal["time", "frequency", "third_octave"]
+    """The data domain that the filter processor expects.
+
+    This can be either 'time', 'frequency', or 'third_octave'.
+    For further information, see the [`input_data_domain`][dovelet.auralization_engine.AuralizationEngine.input_data_domain] attribute."""
+
     def __init__(self, config: AuralizationEngineConfig) -> None:
         self._config = config
 
@@ -109,6 +117,16 @@ class AuralizationEngine:
         self._delay_processor = find_class(config.delay_processor_type)
         self._filter_processor = find_class(config.filter_processor_type)
         self._gain_processor = find_class(config.gain_processor_type)
+
+        try:
+            dummy_filter_processor: FilterProcessor = self._filter_processor(
+                512, 44100, **self._config.filter_processor_kwargs or {}
+            )
+
+            self.filter_processor_input_data_domain = dummy_filter_processor.input_data_domain
+        except TypeError as e:
+            msg = f"The type '{self._filter_processor.__name__}' cannot be instantiated."
+            raise TypeError(msg) from e
 
     def auralize(
         self,
