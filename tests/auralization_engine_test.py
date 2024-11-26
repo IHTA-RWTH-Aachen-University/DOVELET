@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+import warnings
+
 import numpy as np
 import pyfar as pf
 import pytest
@@ -629,20 +631,22 @@ def test_create_auralization_parameters_frequency_with_phase(dummy_dataset, mock
 
     params = engine._create_auralization_parameters(path_slice, sample_rate)
 
-    air_attenuation_sig = pf.Signal(
-        data=path_slice["air_attenuation_third_octaves"], domain="freq", sampling_rate=sample_rate
-    )
-    air_attenuation_sig = pf.dsp.minimum_phase(air_attenuation_sig, truncate=False)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        air_attenuation_sig = pf.Signal(
+            data=path_slice["air_attenuation_third_octaves"], domain="freq", sampling_rate=sample_rate
+        )
+        air_attenuation_sig = pf.dsp.minimum_phase(air_attenuation_sig, truncate=False)
 
-    object_interaction_raw = path_slice["object_interaction_third_octaves"].values * np.exp(
-        1j * path_slice["object_interaction_phase"].values
-    )
-    object_interaction_sig = pf.Signal(
-        data=object_interaction_raw,
-        domain="freq",
-        sampling_rate=sample_rate,
-    )
-    filter_spec_sig = pf.multiply((air_attenuation_sig, object_interaction_sig))
+        object_interaction_raw = path_slice["object_interaction_third_octaves"].values * np.exp(
+            1j * path_slice["object_interaction_phase"].values
+        )
+        object_interaction_sig = pf.Signal(
+            data=object_interaction_raw,
+            domain="freq",
+            sampling_rate=sample_rate,
+        )
+        filter_spec_sig = pf.multiply((air_attenuation_sig, object_interaction_sig))
 
     assert params.delay == float(path_slice["propagation_delay"])
     assert params.gain == float(path_slice["spreading_loss"] * path_slice["diffraction_gain"])

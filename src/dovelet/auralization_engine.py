@@ -293,20 +293,24 @@ class AuralizationEngine:
                 air_attenuation_sig = pf.Signal(data=air_attenuation, domain="time", sampling_rate=sample_rate)
                 object_interaction_sig = pf.Signal(data=object_interaction, domain="time", sampling_rate=sample_rate)
             else:
-                air_attenuation_sig = pf.Signal(data=air_attenuation, domain="freq", sampling_rate=sample_rate)
-                air_attenuation_sig = pf.dsp.minimum_phase(air_attenuation_sig, truncate=False)
+                with warnings.catch_warnings():
+                    warnings.filterwarnings(
+                        "ignore", category=UserWarning, message="Number of samples not given, assuming"
+                    )
+                    air_attenuation_sig = pf.Signal(data=air_attenuation, domain="freq", sampling_rate=sample_rate)
+                    air_attenuation_sig = pf.dsp.minimum_phase(air_attenuation_sig, truncate=False)
 
-                if object_interaction_phase is not None:
-                    object_interaction_sig = pf.Signal(
-                        data=object_interaction * np.exp(1j * object_interaction_phase),
-                        domain="freq",
-                        sampling_rate=sample_rate,
-                    )
-                else:
-                    object_interaction_sig = pf.Signal(
-                        data=object_interaction, domain="freq", sampling_rate=sample_rate
-                    )
-                    object_interaction_sig = pf.dsp.minimum_phase(object_interaction_sig, truncate=False)
+                    if object_interaction_phase is not None:
+                        object_interaction_sig = pf.Signal(
+                            data=object_interaction * np.exp(1j * object_interaction_phase),
+                            domain="freq",
+                            sampling_rate=sample_rate,
+                        )
+                    else:
+                        object_interaction_sig = pf.Signal(
+                            data=object_interaction, domain="freq", sampling_rate=sample_rate
+                        )
+                        object_interaction_sig = pf.dsp.minimum_phase(object_interaction_sig, truncate=False)
 
             filter_spec_sig: pf.Signal = pf.dsp.convolve(
                 air_attenuation_sig, object_interaction_sig, mode="cut", method="fft"
