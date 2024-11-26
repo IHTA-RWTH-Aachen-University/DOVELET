@@ -1,5 +1,6 @@
 defaults:
   - experiment/baseline
+  - post_processing/all
   - _self_
 
 hydra:

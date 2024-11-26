@@ -1,0 +1,11 @@
+time_plot:
+  _target_: dovelet.post_processing.Time
+  output_filename: time_plot.svg
+  plot_arguments: null
+  normalize: true
+spectrogram:
+  _target_: dovelet.post_processing.Spectrogram
+  output_filename: spectrogram.svg
+  plot_arguments: null
+  normalize: true
+  freq_scale: log

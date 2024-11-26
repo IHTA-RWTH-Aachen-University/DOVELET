@@ -1,0 +1,221 @@
+# SPDX-FileCopyrightText: 2024-present Pascal Palenda <ppa@akustik.rwth-aachen.de>
+#
+# SPDX-License-Identifier: Apache-2.0
+
+from pathlib import Path
+
+import pyfar as pf
+import pytest
+
+from dovelet.application.__main__ import DoveletConfig
+from dovelet.post_processing.plotting import Spectrogram, Time
+
+
+def test_time_process_normalize(mocker):
+    auralization = pf.Signal([1, 2, 3], 44100)
+    config = mocker.Mock(spec=DoveletConfig)
+    config.working_dir = Path("/tmp")  # noqa: S108
+    output_filename = Path("output.png")
+    plot_arguments = {"color": "blue"}
+
+    time_plot = Time(output_filename, plot_arguments, normalize=True)
+
+    mock_plot_time = mocker.patch("pyfar.plot.time")
+    mock_subplots = mocker.patch("matplotlib.pyplot.subplots")
+    mock_figure = mocker.patch("matplotlib.figure.Figure")
+    mock_axes = mocker.patch("matplotlib.axes.Axes")
+    mock_normalize = mocker.patch("pyfar.dsp.normalize")
+
+    mock_subplots.return_value = (mock_figure, mock_axes)
+
+    time_plot.process(auralization, config)
+
+    mock_plot_time.assert_called_once()
+    mock_figure.savefig.assert_called_once_with(config.working_dir / output_filename)
+    _, kwargs = mock_plot_time.call_args
+    assert kwargs["ax"] == mock_axes
+    assert kwargs["color"] == "blue"
+    mock_normalize.assert_called_once()
+
+
+def test_time_process_no_normalize(mocker):
+    auralization = pf.Signal([1, 2, 3], 44100)
+    config = mocker.Mock(spec=DoveletConfig)
+    config.working_dir = Path("/tmp")  # noqa: S108
+    output_filename = Path("output.png")
+    plot_arguments = {"color": "blue"}
+
+    time_plot = Time(output_filename, plot_arguments, normalize=False)
+
+    mock_plot_time = mocker.patch("pyfar.plot.time")
+    mock_subplots = mocker.patch("matplotlib.pyplot.subplots")
+    mock_figure = mocker.patch("matplotlib.figure.Figure")
+    mock_axes = mocker.patch("matplotlib.axes.Axes")
+    mock_normalize = mocker.patch("pyfar.dsp.normalize")
+
+    mock_subplots.return_value = (mock_figure, mock_axes)
+
+    time_plot.process(auralization, config)
+
+    mock_plot_time.assert_called_once()
+    mock_figure.savefig.assert_called_once_with(config.working_dir / output_filename)
+    _, kwargs = mock_plot_time.call_args
+    assert kwargs["ax"] == mock_axes
+    assert kwargs["color"] == "blue"
+    mock_normalize.assert_not_called()
+
+
+def test_time_process_multiple_channels(mocker):
+    auralization = pf.Signal([[1, 2, 3], [4, 5, 6]], 44100)
+    config = mocker.Mock(spec=DoveletConfig)
+    config.working_dir = Path("/tmp")  # noqa: S108
+    output_filename = Path("output.png")
+    plot_arguments = {"color": "blue"}
+
+    time_plot = Time(output_filename, plot_arguments, normalize=True)
+
+    mock_plot_time = mocker.patch("pyfar.plot.time")
+    mock_subplots = mocker.patch("matplotlib.pyplot.subplots")
+    mock_figure = mocker.patch("matplotlib.figure.Figure")
+    mock_axes = mocker.patch("matplotlib.axes.Axes")
+    mock_normalize = mocker.patch("pyfar.dsp.normalize")
+
+    mock_subplots.return_value = (mock_figure, [mock_axes] * 2)
+
+    time_plot.process(auralization, config)
+
+    mock_plot_time.assert_called()
+    assert mock_plot_time.call_count == 2
+    mock_figure.savefig.assert_called_once_with(config.working_dir / output_filename)
+    _, kwargs = mock_plot_time.call_args
+    assert kwargs["ax"] == mock_axes
+    assert kwargs["color"] == "blue"
+    mock_normalize.assert_called()
+    assert mock_normalize.call_count == 1
+
+
+def test_time_process_no_working_dir(mocker):
+    auralization = pf.Signal([1, 2, 3], 44100)
+    config = mocker.Mock(spec=DoveletConfig)
+    config.working_dir = None
+    output_filename = Path("output.png")
+    plot_arguments = {"color": "blue"}
+
+    time_plot = Time(output_filename, plot_arguments, normalize=False)
+
+    with pytest.raises(ValueError, match="Working directory is not set."):
+        time_plot.process(auralization, config)
+
+
+def test_spectrogram_process_normalize(mocker):
+    auralization = pf.Signal([1, 2, 3], 44100)
+    config = mocker.Mock(spec=DoveletConfig)
+    config.working_dir = Path("/tmp")  # noqa: S108
+    output_filename = Path("output.png")
+    plot_arguments = {"cmap": "viridis"}
+
+    spectrogram_plot = Spectrogram(output_filename, plot_arguments, normalize=True)
+
+    mock_plot_spectrogram = mocker.patch("pyfar.plot.spectrogram")
+    mock_subplots = mocker.patch("matplotlib.pyplot.subplots")
+    mock_figure = mocker.patch("matplotlib.figure.Figure")
+    mock_axes = mocker.patch("matplotlib.axes.Axes")
+    mock_normalize = mocker.patch("pyfar.dsp.normalize")
+
+    mock_subplots.return_value = (mock_figure, mock_axes)
+    mock_plot_spectrogram.return_value = mock_axes, mocker.Mock(), mocker.Mock()
+    spectrogram_plot.process(auralization, config)
+
+    mock_plot_spectrogram.assert_called_once()
+    mock_figure.savefig.assert_called_once_with(config.working_dir / output_filename)
+    _, kwargs = mock_plot_spectrogram.call_args
+    assert kwargs["ax"] == mock_axes
+    assert kwargs["cmap"] == "viridis"
+    mock_normalize.assert_called_once()
+
+
+def test_spectrogram_process_custom_ctor(mocker):
+    auralization = pf.Signal([1, 2, 3], 44100)
+    config = mocker.Mock(spec=DoveletConfig)
+    config.working_dir = Path("/tmp")  # noqa: S108
+    output_filename = Path("output.png")
+    plot_arguments = {"cmap": "viridis"}
+    freq_scale = "log"
+    window_size = 1024
+    overlap = 0.5
+    clim = (-120, -20)
+
+    spectrogram_plot = Spectrogram(
+        output_filename,
+        plot_arguments,
+        normalize=False,
+        freq_scale=freq_scale,
+        window_length=window_size,
+        overlap=overlap,
+        clim=clim,
+    )
+
+    mock_plot_spectrogram = mocker.patch("pyfar.plot.spectrogram")
+    mock_subplots = mocker.patch("matplotlib.pyplot.subplots")
+    mock_figure = mocker.patch("matplotlib.figure.Figure")
+    mock_axes = mocker.patch("matplotlib.axes.Axes")
+    mock_normalize = mocker.patch("pyfar.dsp.normalize")
+
+    mock_subplots.return_value = (mock_figure, mock_axes)
+    mock_plot_spectrogram.return_value = mock_axes, mocker.Mock(), mocker.Mock()
+
+    spectrogram_plot.process(auralization, config)
+
+    mock_plot_spectrogram.assert_called_once()
+    mock_figure.savefig.assert_called_once_with(config.working_dir / output_filename)
+    _, kwargs = mock_plot_spectrogram.call_args
+    assert kwargs["ax"] == mock_axes
+    assert kwargs["cmap"] == "viridis"
+    assert kwargs["freq_scale"] == freq_scale
+    assert kwargs["window_length"] == window_size
+    assert kwargs["window_overlap_fct"] == overlap
+    mock_normalize.assert_not_called()
+    assert spectrogram_plot.clim == clim
+
+
+def test_spectrogram_process_multiple_channels(mocker):
+    auralization = pf.Signal([[1, 2, 3], [4, 5, 6]], 44100)
+    config = mocker.Mock(spec=DoveletConfig)
+    config.working_dir = Path("/tmp")  # noqa: S108
+    output_filename = Path("output.png")
+    plot_arguments = {"cmap": "viridis"}
+
+    spectrogram_plot = Spectrogram(output_filename, plot_arguments, normalize=True)
+
+    mock_plot_spectrogram = mocker.patch("pyfar.plot.spectrogram")
+    mock_subplots = mocker.patch("matplotlib.pyplot.subplots")
+    mock_figure = mocker.patch("matplotlib.figure.Figure")
+    mock_axes = mocker.patch("matplotlib.axes.Axes")
+    mock_normalize = mocker.patch("pyfar.dsp.normalize")
+
+    mock_subplots.return_value = (mock_figure, [mock_axes] * 2)
+    mock_plot_spectrogram.return_value = mock_axes, mocker.Mock(), mocker.Mock()
+
+    spectrogram_plot.process(auralization, config)
+
+    mock_plot_spectrogram.assert_called()
+    assert mock_plot_spectrogram.call_count == 2
+    mock_figure.savefig.assert_called_once_with(config.working_dir / output_filename)
+    _, kwargs = mock_plot_spectrogram.call_args
+    assert kwargs["ax"] == mock_axes
+    assert kwargs["cmap"] == "viridis"
+    mock_normalize.assert_called()
+    assert mock_normalize.call_count == 1
+
+
+def test_spectrogram_process_no_working_dir(mocker):
+    auralization = pf.Signal([1, 2, 3], 44100)
+    config = mocker.Mock(spec=DoveletConfig)
+    config.working_dir = None
+    output_filename = Path("output.png")
+    plot_arguments = {"cmap": "viridis"}
+
+    spectrogram_plot = Spectrogram(output_filename, plot_arguments, normalize=False)
+
+    with pytest.raises(ValueError, match="Working directory is not set."):
+        spectrogram_plot.process(auralization, config)
