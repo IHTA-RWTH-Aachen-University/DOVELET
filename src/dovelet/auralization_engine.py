@@ -268,6 +268,16 @@ class AuralizationEngine:
         pipeline.set_parameters(auralization_update)
 
     def _create_auralization_parameters(self, path_slice: xr.Dataset, sample_rate: int) -> ap.AuralizationParameters:
+        """
+        Create a [`AuralizationParameters`][dovelet.audio_processor.pipeline.AuralizationParameters] object based on the given path slice of auralization parameters.
+
+        Args:
+            path_slice: The path slice of auralization parameters.
+            sample_rate: The sample rate of the auralization.
+
+        Returns:
+            The auralization parameters.
+        """
         delay = float(self._access_dataset_variable(path_slice, "propagation_delay"))
         gain = float(
             self._access_dataset_variable(path_slice, "spreading_loss")
