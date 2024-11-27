@@ -6,6 +6,7 @@ defaults:
 hydra:
   searchpath:
     - file://examples
+    - file://user_configs
   run:
     dir: outputs/${now:%Y-%m-%d_%H-%M-%S}_${experiment.name}
   sweep:
