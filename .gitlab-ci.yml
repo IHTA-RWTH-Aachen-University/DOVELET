@@ -188,7 +188,7 @@ changelog-updated:
     - |
       git fetch origin $CI_MERGE_REQUEST_TARGET_BRANCH_NAME
       git diff --exit-code origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME CHANGELOG.md
-      if ($LASTEXITCODE -ne 0) {
+      if ($LASTEXITCODE -eq 0) {
         echo "CHANGELOG.md was not updated"
         exit 1
       }
