@@ -17,3 +17,5 @@ Their documentation can be found here:
 - [dovelet-app](applications.md#dovelet-app): For running the DOVELET applications.
 - [dovelet-json2nc](applications.md#dovelet-json2nc): For converting JSON files to NetCDF files containing auralization parameters for DOVELET.
 - [dovelet-paths2nc](applications.md#dovelet-paths2nc): For converting json path lists to NetCDF files containing auralization parameters for DOVELET.
+
+For developers, the [developer section](../reference/reference.md) is available.

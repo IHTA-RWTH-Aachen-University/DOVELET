@@ -89,6 +89,7 @@ dependencies = [
   "mkdocs",
   "mkdocs-material",
   "mkdocstrings[python]>=0.18",
+  "mkdocs-gen-files",
   "black",
   "docstr-coverage"
 ]
