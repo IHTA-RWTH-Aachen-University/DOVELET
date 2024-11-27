@@ -22,8 +22,8 @@ An example configuration file can be found in the `examples` directory of the re
 The configuration file must contain the following parameters:
 
 ```yaml
-input_audio: examples/pink_noise.wav
-auralization_parameter_dataset: examples/pynamic_test_scene.nc
+input_audio: data/pink_noise.wav
+auralization_parameter_dataset: data/pynamic_test_scene.nc
 block_size: 256
 sample_rate: 44100
 ```
