@@ -1,0 +1,8 @@
+delay_processor_type: IHTASimoVDL
+filter_processor_type: IHTAConvolver
+filter_processor_kwargs:
+  input_data_domain: frequency
+gain_processor_type: DoveletGain
+gain_processor_kwargs:
+  nan_switch: False
+  fading_function: cosine_square

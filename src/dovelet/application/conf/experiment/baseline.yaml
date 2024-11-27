@@ -1,5 +1,6 @@
 defaults:
   - dovelet_config_schema
+  - engine_config/dovelet_sota
   - _self_
 
 name: "baseline"
@@ -11,7 +12,3 @@ reflection_order: null
 diffraction_order: null
 combined_order: null
 path_exclusion_regex: null
-engine_config:
-  delay_processor_type: "IHTASimoVDL"
-  filter_processor_type: "IHTAFilterBank"
-  gain_processor_type: "IHTAStatefulSmoothedGain"
