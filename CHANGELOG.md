@@ -34,3 +34,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Option to exclude paths from the auralization (!17)
 - Add post-processing pipeline with plotting (!18)
 - Improve the input data domain handling (!19)
+- Add CI job to check if the CHANGELOG was updated in a merge request (!21)
