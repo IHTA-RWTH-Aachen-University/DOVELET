@@ -192,5 +192,8 @@ changelog-updated:
         echo "CHANGELOG.md was not updated"
         exit 1
       }
+      else {
+        echo "CHANGELOG.md was updated"
+      }
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
