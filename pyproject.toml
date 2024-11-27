@@ -161,6 +161,7 @@ module = [
     "pyfar",
     "netCDF4",
     "hydra_callbacks",
+    "mkdocs_gen_files",
 ]
 ignore_missing_imports = true
 
