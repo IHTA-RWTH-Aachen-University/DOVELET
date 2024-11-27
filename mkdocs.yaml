@@ -48,6 +48,9 @@ markdown_extensions:
   - toc:
       toc_depth: 2
   - attr_list
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences
 
 plugins:
   - gen-files:

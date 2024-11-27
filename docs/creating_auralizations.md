@@ -37,8 +37,16 @@ The full list of parameters that can be set in the configuration file can be fou
 With a valid configuration file, the auralization can be started using the following command:
 
 ```bash
-hatch run dovelet-app +experiment=<name of the experiment config>
+dovelet-app +experiment=<name of the experiment config>
 ```
+
+!!! warning
+    When developing DOVELET, `hatch` should be used to call the `dovelet-app` application.
+    As such, the command should be:
+
+    ```bash
+    hatch run dovelet-app +experiment=<name of the experiment config>
+    ```
 
 This is the basic usage of the `dovelet-app` application where the entire configuration is supplied via the command line.
 In this case an experiment is intended to be a single auralization.
@@ -47,13 +55,13 @@ The experiment config must be in a specific folder structure inside one of `hydr
 The current search paths can be found using the following command:
 
 ```bash
-hatch run dovelet-app --info searchpath
+dovelet-app --info searchpath
 ```
 
 Additional search paths can be added via
 
 ```bash
-hatch run dovelet-app hydra.searchpath="extend_list(file://foo)"
+dovelet-app hydra.searchpath="extend_list(file://foo)"
 ```
 
 Note, that this feature seems to need `hydra` version 2.0.0 or higher which is not yet released at the time of writing.
@@ -67,7 +75,7 @@ An example configuration that tests different auralization engine configs is inc
 The command is the same as for the basic usage, so for the example configuration in the `user_configs` directory:
 
 ```bash
-hatch run dovelet-app +experiment=user_experiment_example
+dovelet-app +experiment=user_experiment_example
 ```
 
 ### Useful command examples
@@ -77,7 +85,7 @@ Below are some commands that can be useful when working with the `dovelet-app` a
 Sweep different pipeline configurations with the same auralization parameters:
 
 ```bash
-hatch run dovelet-app --multirun +experiment=dovelet_gain_no_nan-tri,dovelet_gain-tri,ihta_gain-tri +experiment.auralization_parameter_dataset=dataset.nc
+dovelet-app --multirun +experiment=dovelet_gain_no_nan-tri,dovelet_gain-tri,ihta_gain-tri +experiment.auralization_parameter_dataset=dataset.nc
 ```
 
 #### Overwriting syntax
