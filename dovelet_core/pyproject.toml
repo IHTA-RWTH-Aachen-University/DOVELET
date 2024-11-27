@@ -7,7 +7,7 @@ name = "dovelet_core"
 dynamic = ["version"]
 description = "C++ binding to IHTA DSP features"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.12"
 authors = [
     { name = "Pascal Palenda", email = "pascal.palenda@akustik.rwth-aachen.de" },
 ]
@@ -16,10 +16,8 @@ classifiers = [
     "Development Status :: 1 - Planning",
     "License :: OSI Approved :: Apache Software License",
     "Programming Language :: Python",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Programming Language :: C++",
     "Topic :: Multimedia :: Sound/Audio",
 ]
@@ -34,7 +32,7 @@ Source = "https://git.rwth-aachen.de/ihta/auralization/dovelet"
 cmake.version = ">=3.20"
 logging.level = "WARNING"
 wheel.license-files = ["LICENSE"]
-wheel.py-api = "cp39"
+wheel.py-api = "cp312"
 metadata.version.provider = "scikit_build_core.metadata.regex"
 metadata.version.input = "src/dovelet_core/__about__.py"
 
