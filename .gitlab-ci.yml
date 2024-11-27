@@ -25,6 +25,7 @@ stages:
   - prepare
   - test
   - build
+  - publish
 
 .format-base:
   stage: pretest
