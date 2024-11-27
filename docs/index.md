@@ -17,8 +17,16 @@ Furthermore, this allows for quicker iterations and more flexibility as other Py
 The basic usage of DOVELET is to run the `dovelet-app` application.
 
 ```bash
-hatch run dovelet-app +experiment=<name of the experiment config>
+dovelet-app +experiment=<name of the experiment config>
 ```
+
+!!! warning
+    When developing DOVELET, `hatch` should be used to call the `dovelet-app` application.
+    As such, the command should be:
+
+    ```bash
+    hatch run dovelet-app +experiment=<name of the experiment config>
+    ```
 
 For more information on how to run DOVELET, see the [Creating Auralizations](creating_auralizations.md) documentation.
 

@@ -41,14 +41,21 @@ nav:
     - Audio Processors: api/audio_processors.md
     - Auralization Engine: api/auralization_engine.md
     - Applications: api/applications.md
+    - Developers: reference/reference.md
 
 markdown_extensions:
   - footnotes
   - toc:
       toc_depth: 2
   - attr_list
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences
 
 plugins:
+  - gen-files:
+      scripts:
+        - scripts/gen_ref_pages.py
   - mkdocstrings:
       handlers: 
         python:

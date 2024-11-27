@@ -25,6 +25,7 @@ stages:
   - prepare
   - test
   - build
+  - publish
 
 .format-base:
   stage: pretest
@@ -166,3 +167,45 @@ pages:
       - public
   rules:
     - if: $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH
+
+build-wheel:
+  stage: build
+  script:
+    - hatch build -c
+    - cd dovelet_core
+    - hatch build -c
+    - cd ..
+    -  mv .\dovelet_core\dist\* dist\
+  artifacts:
+    paths:
+      - dist/
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+(-rc\d+)?/ && $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH
+
+publish:
+  stage: publish
+  needs: [build-wheel]
+  variables:
+    HATCH_INDEX_USER: gitlab-ci-token
+    HATCH_INDEX_AUTH: $CI_JOB_TOKEN
+  script:
+    - hatch publish --repo ${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/pypi
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+(-rc\d+)?/ && $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH
+
+changelog-updated:
+  allow_failure: true
+  stage: pretest
+  script:
+    - |
+      git fetch origin $CI_MERGE_REQUEST_TARGET_BRANCH_NAME
+      git diff --exit-code origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME CHANGELOG.md
+      if ($LASTEXITCODE -eq 0) {
+        echo "CHANGELOG.md was not updated"
+        exit 1
+      }
+      else {
+        echo "CHANGELOG.md was updated"
+      }
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"

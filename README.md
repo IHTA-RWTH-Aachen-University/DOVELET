@@ -12,11 +12,7 @@ DOVELET is a evaluation and testing project for dynamic urban/outdoor auralizati
 It bridges the C++ based DSP features at IHTA to Python where it is much easier to prototype and evaluate DSP layouts for urban/outdoor auralizations.
 Furthermore, this allows for quicker iterations and more flexibility as other Python libraries can be used to enhance the DSP pipeline.
 
-## Running an auralization
-
-```bash
-hatch run dovelet-app +experiment=override
-```
+The [documentation can be found here](https://ihta.pages.rwth-aachen.de/auralization/dovelet/).
 
 ## Running the tests
 

@@ -48,7 +48,7 @@ In order to simplify the creation of a dataset, this repository contains helper 
 Using `hatch` the following command can be used to convert a folder containing propagation update `.json` files to a NetCDF dataset:
 
 ```bash
-hatch run dovelet-json2nc --input /path/to/propagation_updates --output /path/to/output.nc
+dovelet-json2nc --input /path/to/propagation_updates --output /path/to/output.nc
 ```
 
 The structure of the `.json` files is described [in the function documentation of `read_prop_parameters`](api/applications.md/#dovelet.application.json2nc.read_prop_parameters).
@@ -57,7 +57,7 @@ As with the dataset structure, the structure of the `.json` files is subject to 
 Similarly, using `hatch` the following command can be used to convert a folder containing propagation path list `.json` files to a NetCDF dataset:
 
 ```bash
-hatch run dovelet-paths2nc --input /path/to/propagation_paths --output /path/to/output.nc
+dovelet-paths2nc --input /path/to/propagation_paths --output /path/to/output.nc
 ```
 
 Both applications also support a `--force` flag that overwrites the output file if it already exists.

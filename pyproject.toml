@@ -7,7 +7,7 @@ name = "dovelet"
 dynamic = ["version"]
 description = "DSP for Outdoor Virtual Environments: Layout and Evaluation Testbed"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.12"
 license = "Apache-2.0"
 keywords = []
 authors = [
@@ -16,15 +16,13 @@ authors = [
 classifiers = [
     "Development Status :: 1 - Planning",
     "Programming Language :: Python",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: Implementation :: CPython",
     "Programming Language :: Python :: Implementation :: PyPy",
 ]
 dependencies = [
-    "dovelet_core @ {root:uri}/dovelet_core",
+    "dovelet_core", # TODO maybe add a remote ref here https://hatch.pypa.io/dev/config/dependency/#remote
     "numpy",
     "pyfar",
     "xarray",
@@ -38,6 +36,11 @@ Homepage = "https://git.rwth-aachen.de/ihta/auralization/dovelet#readme"
 Issues = "https://git.rwth-aachen.de/ihta/auralization/dovelet/issues"
 Source = "https://git.rwth-aachen.de/ihta/auralization/dovelet"
 
+[project.scripts]
+dovelet-app = "dovelet.application.__main__:main"
+dovelet-json2nc = "dovelet.application.json2nc:main"
+dovelet-paths2nc = "dovelet.application.paths2nc:main"
+
 [tool.hatch.version]
 path = "src/dovelet/__about__.py"
 
@@ -46,6 +49,9 @@ allow-direct-references = true
 
 [tool.hatch.envs.default]
 path = ".hatch"
+pre-install-commands = [
+    "pip install dovelet_core/",
+]
 dependencies = [
     "coverage[toml]>=6.5",
     "pytest",
@@ -53,6 +59,7 @@ dependencies = [
     "ruff",
     "pytest-resource-path",
     "pytest-plt",
+    "bump-my-version",
 ]
 [tool.hatch.envs.default.scripts]
 dovelet-app = "py src/dovelet/application/__main__.py {args}"
@@ -85,6 +92,7 @@ dependencies = [
   "mkdocs",
   "mkdocs-material",
   "mkdocstrings[python]>=0.18",
+  "mkdocs-gen-files",
   "black",
   "docstr-coverage"
 ]
@@ -125,6 +133,7 @@ unfixable = [
 
 [tool.ruff.lint.per-file-ignores]
 # Tests can use magic values, assertions, and relative imports
+"scripts/**/*" = ["S607", "T201", "INP001"]
 "tests/**/*" = ["PLR2004", "S101", "TID252", "SLF001"]
 
 [tool.ruff.lint.pyupgrade]
@@ -152,5 +161,40 @@ module = [
     "pyfar",
     "netCDF4",
     "hydra_callbacks",
+    "mkdocs_gen_files",
 ]
 ignore_missing_imports = true
+
+[tool.bumpversion]
+current_version = "0.0.1"
+parse = """(?x)(?P<major>0|[1-9]\\d*)\\.(?P<minor>0|[1-9]\\d*)\\.(?P<patch>0|[1-9]\\d*)(?:-rc(?P<pre>0|[1-9]\\d*))?"""
+serialize = [
+    "{major}.{minor}.{patch}-rc{pre}",
+    "{major}.{minor}.{patch}",
+]
+search = "{current_version}"
+replace = "{new_version}"
+regex = true
+ignore_missing_version = false
+ignore_missing_files = false
+tag = true
+sign_tags = false
+tag_name = "v{new_version}"
+tag_message = "Bump version: {current_version} → {new_version}"
+allow_dirty = true
+commit = true
+message = "Bump version: {current_version} → {new_version}"
+commit_args = "-i CHANGELOG.md"
+setup_hooks = []
+post_commit_hooks = []
+pre_commit_hooks = ["hatch run py scripts/advance_changelog.py"]
+
+[[tool.bumpversion.files]]
+filename = "src/dovelet/__about__.py"
+search = "__version__ = \"{current_version}\""
+replace = "__version__ = \"{new_version}\""
+
+[[tool.bumpversion.files]]
+filename = "dovelet_core/src/dovelet_core/__about__.py"
+search = "__version__ = \"{current_version}\""
+replace = "__version__ = \"{new_version}\""

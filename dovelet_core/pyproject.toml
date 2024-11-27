@@ -6,20 +6,18 @@ build-backend = "scikit_build_core.build"
 name = "dovelet_core"
 dynamic = ["version"]
 description = "C++ binding to IHTA DSP features"
-readme = "../README.md"
-requires-python = ">=3.9"
+readme = "README.md"
+requires-python = ">=3.12"
 authors = [
     { name = "Pascal Palenda", email = "pascal.palenda@akustik.rwth-aachen.de" },
 ]
-license = { text = "MIT License" }
+license = { text = "Apache-2.0" }
 classifiers = [
     "Development Status :: 1 - Planning",
     "License :: OSI Approved :: Apache Software License",
     "Programming Language :: Python",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Programming Language :: C++",
     "Topic :: Multimedia :: Sound/Audio",
 ]
@@ -31,13 +29,12 @@ Issues = "https://git.rwth-aachen.de/ihta/auralization/dovelet/issues"
 Source = "https://git.rwth-aachen.de/ihta/auralization/dovelet"
 
 [tool.scikit-build]
-build-dir = "out/build/{wheel_tag}"
 cmake.version = ">=3.20"
 logging.level = "WARNING"
-wheel.license-files = ["../LICENSE"]
-wheel.py-api = "cp39"
+wheel.license-files = ["LICENSE"]
+wheel.py-api = "cp312"
 metadata.version.provider = "scikit_build_core.metadata.regex"
-metadata.version.input = "../src/dovelet/__about__.py"
+metadata.version.input = "src/dovelet_core/__about__.py"
 
 [tool.hatch.envs.default]
 path = ".hatch"
@@ -45,7 +42,7 @@ path = ".hatch"
 # skip-install = true
 post-install-commands = [
     "pip install nanobind scikit-build-core[pyproject]",
-    "pip install --no-build-isolation -Ceditable.rebuild=true -e .",
+    "pip install --no-build-isolation -Ceditable.rebuild=true -Cbuild-dir=out/build -e .",
 ]
 dependencies = ["pytest", "ruff"]
 

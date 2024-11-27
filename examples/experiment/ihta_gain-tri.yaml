@@ -1,9 +1,0 @@
-input_audio: examples/triangle_wave.wav
-block_size: 256
-sample_rate: 44100
-name: ihta_gain-tri
-engine_config:
-  filter_processor_type: IHTAConvolver
-  filter_processor_kwargs:
-    input_data_domain: time
-  gain_processor_type: IHTAStatefulSmoothedGain

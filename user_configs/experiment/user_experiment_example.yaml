@@ -1,0 +1,14 @@
+# @package _global_
+
+experiment:
+  input_audio: data/triangle_wave.wav
+  auralization_parameter_dataset: data/wedge.nc
+  block_size: 256
+  sample_rate: 44100
+  name: user_experiment_example
+
+hydra:
+  mode: MULTIRUN
+  sweeper:
+    params:
+      +experiment/engine_config: dovelet_sota,dovelet_no_switch

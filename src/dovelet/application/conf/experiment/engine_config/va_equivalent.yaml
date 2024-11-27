@@ -1,0 +1,3 @@
+delay_processor_type: IHTASimoVDL
+filter_processor_type: IHTAFilterBank
+gain_processor_type: IHTAStatefulSmoothedGain

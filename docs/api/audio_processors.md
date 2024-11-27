@@ -29,6 +29,8 @@
 
 ::: dovelet.audio_processor.ihta_stateful_gain.IHTAStatefulSmoothedGain
 
+::: dovelet.audio_processor.dovelet_gain.DoveletGain
+
 ## Pipeline
 
 ::: dovelet.audio_processor.pipeline.Pipeline
