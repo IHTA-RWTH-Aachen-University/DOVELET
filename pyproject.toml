@@ -38,6 +38,11 @@ Homepage = "https://git.rwth-aachen.de/ihta/auralization/dovelet#readme"
 Issues = "https://git.rwth-aachen.de/ihta/auralization/dovelet/issues"
 Source = "https://git.rwth-aachen.de/ihta/auralization/dovelet"
 
+[project.scripts]
+dovelet-app = "dovelet.application.__main__:main"
+dovelet-json2nc = "dovelet.application.json2nc:main"
+dovelet-paths2nc = "dovelet.application.paths2nc:main"
+
 [tool.hatch.version]
 path = "src/dovelet/__about__.py"
 
