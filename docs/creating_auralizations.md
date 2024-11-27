@@ -58,6 +58,18 @@ hatch run dovelet-app hydra.searchpath="extend_list(file://foo)"
 
 Note, that this feature seems to need `hydra` version 2.0.0 or higher which is not yet released at the time of writing.
 
+### Running experiments
+
+In addition to the examples, the repository also contains a `user_configs` directory.
+This directory can be used to store custom configurations and experiments of the user.
+An example configuration that tests different auralization engine configs is included for reference.
+
+The command is the same as for the basic usage, so for the example configuration in the `user_configs` directory:
+
+```bash
+hatch run dovelet-app +experiment=user_experiment_example
+```
+
 ### Useful command examples
 
 Below are some commands that can be useful when working with the `dovelet-app` application.
@@ -67,3 +79,20 @@ Sweep different pipeline configurations with the same auralization parameters:
 ```bash
 hatch run dovelet-app --multirun +experiment=dovelet_gain_no_nan-tri,dovelet_gain-tri,ihta_gain-tri +experiment.auralization_parameter_dataset=dataset.nc
 ```
+
+#### Overwriting syntax
+
+When overwriting a configuration parameter, the syntax is as follows:
+
+```raw
++experiment.<parameter>=<value>
+```
+
+When overwriting a default list, for example the `engine_config`, the syntax is as follows:
+
+```raw
++experiment/engine_config=dovelet_sota
+```
+
+Note the difference between the two syntaxes, one uses a dot and the other a slash.
+Also refer to the [hydra documentation](https://hydra.cc/docs/advanced/override_grammar/basic/#basic-examples) for more information.
