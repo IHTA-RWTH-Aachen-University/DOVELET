@@ -180,3 +180,20 @@ build-wheel:
       - dist/
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+changelog-updated:
+  allow_failure: true
+  stage: pretest
+  script:
+    - |
+      git fetch origin $CI_MERGE_REQUEST_TARGET_BRANCH_NAME
+      git diff --exit-code origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME CHANGELOG.md
+      if ($LASTEXITCODE -eq 0) {
+        echo "CHANGELOG.md was not updated"
+        exit 1
+      }
+      else {
+        echo "CHANGELOG.md was updated"
+      }
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
