@@ -38,7 +38,7 @@ if not OmegaConf.has_resolver(resolver_name):
         n: The depth of the path to print.
     """
 
-propagation_parameter_dataset_cache = {}
+propagation_parameter_dataset_cache: dict[Path, Path] = {}
 
 
 def convert_to_nc(input_path: Path, working_dir: Path, store_raw) -> Path:
