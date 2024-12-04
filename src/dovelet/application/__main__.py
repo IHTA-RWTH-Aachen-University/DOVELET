@@ -115,6 +115,9 @@ class DoveletConfig:
     path_exclusion_regex: list[str] | None
     """List of regular expressions to exclude paths based on their name."""
 
+    diffraction_fading_blocks: int
+    """Number of blocks to fade diffraction gains."""
+
 
 @dataclass
 class BaseConfig:

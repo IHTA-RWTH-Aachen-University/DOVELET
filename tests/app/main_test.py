@@ -45,6 +45,7 @@ def run_main_app(
         diffraction_order=None,
         combined_order=None,
         path_exclusion_regex=None,
+        diffraction_fading_blocks=0,
     )
 
     main(dovelet_config)
@@ -224,6 +225,7 @@ def test_main_app_input_audio_not_found(mocker):
         diffraction_order=None,
         combined_order=None,
         path_exclusion_regex=None,
+        diffraction_fading_blocks=0,
     )
 
     mocker.patch("dovelet.application.__main__.pf.io.read_audio", return_value=None)
@@ -256,6 +258,7 @@ def test_main_app_input_directory(mocker, tmp_path, json_data, store_raw):
         diffraction_order=None,
         combined_order=None,
         path_exclusion_regex=None,
+        diffraction_fading_blocks=0,
     )
 
     (tmp_path / "test_file.json").touch()
@@ -303,6 +306,7 @@ def test_main_working_dir_none(mocker):
         diffraction_order=None,
         combined_order=None,
         path_exclusion_regex=None,
+        diffraction_fading_blocks=0,
     )
 
     mocker.patch(
@@ -333,6 +337,7 @@ def test_main_app_order_limiting(mocker, dummy_dataset, tmp_path):
         diffraction_order=0,
         combined_order=1,
         path_exclusion_regex=None,
+        diffraction_fading_blocks=0,
     )
 
     mocker.patch(
@@ -377,6 +382,7 @@ def test_main_app_path_exclusion(mocker, dummy_dataset, tmp_path):
         diffraction_order=None,
         combined_order=None,
         path_exclusion_regex=["s1r1.*"],
+        diffraction_fading_blocks=0,
     )
 
     mocker.patch(
