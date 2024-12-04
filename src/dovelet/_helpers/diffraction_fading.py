@@ -24,12 +24,14 @@ def block_diffraction_fading(ds: xr.Dataset, *, fading_blocks: int) -> xr.Datase
         msg = "The dataset does not contain the necessary variable 'diffraction_order'."
         raise ValueError(msg)
 
-    diffraction_gain = ds["diffraction_gain"].where(ds["diffraction_order"] > 0)
+    diffraction_mask = ds["diffraction_order"] > 0
+    diffraction_gain = ds["diffraction_gain"].where(diffraction_mask)
     diffraction_gain = diffraction_gain.fillna(0)
 
-    diffraction_gain = _apply_fade(diffraction_gain.values, fading_blocks)
+    for path in diffraction_gain.paths.values:
+        diffraction_gain.loc[{"paths": path}] = _apply_fade(diffraction_gain.sel(paths=path).values, fading_blocks)
 
-    ds["diffraction_gain"] *= diffraction_gain
+    ds["diffraction_gain"] *= diffraction_gain.where(diffraction_mask, 1)
 
     return ds
 
