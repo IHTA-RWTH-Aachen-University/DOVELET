@@ -214,6 +214,10 @@ def main(config: DoveletConfig) -> None:
 
     auralization_parameters_dataset = xr.open_dataset(config.auralization_parameter_dataset)
 
+    log.info(
+        "Propagation parameter dataset loaded with %s paths.", len(auralization_parameters_dataset.coords["paths"])
+    )
+
     log.debug("Read auralization parameters dataset.")
 
     auralization_parameters_dataset = limit_order(
@@ -223,14 +227,20 @@ def main(config: DoveletConfig) -> None:
         combined_order=config.combined_order,
     )
 
-    log.debug("Limited order of auralization parameters.")
+    log.info(
+        "Limited order of auralization parameters. Now contains %s paths.",
+        len(auralization_parameters_dataset.coords["paths"]),
+    )
 
     if config.path_exclusion_regex:
         auralization_parameters_dataset = exclude_paths(
             auralization_parameters_dataset, exclude_regex=config.path_exclusion_regex
         )
 
-        log.debug("Excluded paths from auralization parameters.")
+        log.info(
+            "Excluded paths from auralization parameters. Now contains %s paths.",
+            len(auralization_parameters_dataset.coords["paths"]),
+        )
 
     log.debug("Starting auralization.")
 
