@@ -16,6 +16,7 @@ from hydra.core.config_store import ConfigStore
 from hydra.utils import get_original_cwd, instantiate
 from omegaconf import MISSING, OmegaConf
 
+from dovelet._helpers.diffraction_fading import block_diffraction_fading
 from dovelet._helpers.order_functions import limit_order
 from dovelet._helpers.paths_functions import exclude_paths
 from dovelet.application.json2nc import json2nc
@@ -243,6 +244,12 @@ def main(config: DoveletConfig) -> None:
         log.info(
             "Excluded paths from auralization parameters. Now contains %s paths.",
             len(auralization_parameters_dataset.coords["paths"]),
+        )
+
+    if config.diffraction_fading_blocks > 0:
+        log.info("Apply diffraction fading.")
+        auralization_parameters_dataset = block_diffraction_fading(
+            auralization_parameters_dataset, fading_blocks=config.diffraction_fading_blocks
         )
 
     log.debug("Starting auralization.")

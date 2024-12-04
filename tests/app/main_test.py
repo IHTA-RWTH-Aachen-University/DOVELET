@@ -402,3 +402,42 @@ def test_main_app_path_exclusion(mocker, dummy_dataset, tmp_path):
 
     assert call_dataset["paths"].values.tolist() == ["s1r2_1", "s1r2_2"]
     assert call_dataset["propagation_delay"].shape == (2, 4)
+
+
+def test_main_app_diffraction_fading(mocker, dummy_dataset, tmp_path):
+    config = DoveletConfig(
+        name="test_run",
+        input_audio=Path("input.wav"),
+        output_audio=Path("output.wav"),
+        block_size=256,
+        sample_rate=44100,
+        auralization_parameter_dataset=Path("auralization_parameters.nc"),
+        engine_config=AuralizationEngineConfig(
+            delay_processor_type="IHTASimoVDL",
+            filter_processor_type="IHTAFilterBank",
+            gain_processor_type="IHTAStatefulSmoothedGain",
+        ),
+        vdl_pre_fill_blocks=10,
+        store_raw_auralization_parameters=False,
+        working_dir=tmp_path,
+        reflection_order=None,
+        diffraction_order=None,
+        combined_order=None,
+        path_exclusion_regex=None,
+        diffraction_fading_blocks=2,
+    )
+
+    mocker.patch(
+        "dovelet.application.__main__.pf.io.read_audio", return_value=pf.Signal(np.zeros(1000), sampling_rate=44100)
+    )
+    mocker.patch("dovelet.application.__main__.xr.open_dataset", return_value=dummy_dataset)
+    fading_mock = mocker.patch("dovelet.application.__main__.block_diffraction_fading", return_value=dummy_dataset)
+    mocker.patch(
+        "dovelet.application.__main__.AuralizationEngine.auralize",
+        return_value=pf.Signal(np.zeros(1000), sampling_rate=44100),
+    )
+    mocker.patch("dovelet.application.__main__.pf.io.write_audio")
+
+    main(config)
+
+    assert fading_mock.called
