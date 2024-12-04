@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `OmegaConf` file printing resolver (!23)
 - Add caching for auralization parameter calculation (!24)
+- Miscelanous improvements (!tbd)
+    - Improve the log output for the considered paths
+    - Add a diffraction fading function
 
 ## [0.1.0] - 2024-11-28
 
