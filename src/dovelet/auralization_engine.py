@@ -106,17 +106,17 @@ class AuralizationEngine:
     def __init__(self, config: AuralizationEngineConfig) -> None:
         self._config = config
 
-        def find_class(class_name: str) -> type:
-            """Find a class in the audio_processor module based on the class name."""
-            for name, obj in vars(ap).items():
+        def find_class(class_name: str, module: Any) -> type:
+            """Find a class in the given module based on the class name."""
+            for name, obj in vars(module).items():
                 if name.lower() == class_name.lower():
                     return obj
             msg = f"Class '{class_name}' not found in audio_processor"
             raise ValueError(msg)
 
-        self._delay_processor = find_class(config.delay_processor_type)
-        self._filter_processor = find_class(config.filter_processor_type)
-        self._gain_processor = find_class(config.gain_processor_type)
+        self._delay_processor = find_class(config.delay_processor_type, ap)
+        self._filter_processor = find_class(config.filter_processor_type, ap)
+        self._gain_processor = find_class(config.gain_processor_type, ap)
 
         try:
             dummy_filter_processor: FilterProcessor = self._filter_processor(
