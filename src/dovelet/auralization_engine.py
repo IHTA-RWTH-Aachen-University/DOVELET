@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 from tqdm import tqdm
 
 import dovelet.audio_processor as ap
+import dovelet.spatialization as sp
 from dovelet.haiopy.buffer import SignalBuffer
 
 NUM_THIRD_OCTAVE_BANDS = 31
@@ -30,6 +31,8 @@ class AuralizationEngineConfig:
     """The type of the filter processor."""
     gain_processor_type: str
     """The type of the gain processor."""
+    spatialization_type: str = "PassThrough"
+    """The type of the spatialization technique."""
 
     delay_processor_kwargs: dict[str, Any] | None = None
     """Keyword arguments to construct the delay processor with."""
@@ -37,6 +40,8 @@ class AuralizationEngineConfig:
     """Keyword arguments to construct the filter processor with."""
     gain_processor_kwargs: dict[str, Any] | None = None
     """Keyword arguments to construct the gain processor with."""
+    spatialization_kwargs: dict[str, Any] | None = None
+    """Keyword arguments to construct the spatialization technique with."""
 
     dataset_variable_mapping: dict[str, list[str]] = field(
         default_factory=lambda: {
@@ -117,6 +122,8 @@ class AuralizationEngine:
         self._delay_processor = find_class(config.delay_processor_type, ap)
         self._filter_processor = find_class(config.filter_processor_type, ap)
         self._gain_processor = find_class(config.gain_processor_type, ap)
+
+        self._spatialization = find_class(config.spatialization_type, sp)
 
         try:
             dummy_filter_processor: FilterProcessor = self._filter_processor(
