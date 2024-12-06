@@ -13,4 +13,4 @@ class PassThrough(SpatializationBase):
         self.output_channels = 1
 
     def process(self, input_block: np.ndarray, wavefront_normal: xr.Dataset) -> np.ndarray:  # noqa: ARG002
-        return input_block
+        return input_block[np.newaxis, :]
