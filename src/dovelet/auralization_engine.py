@@ -205,14 +205,24 @@ class AuralizationEngine:
             for _ in range(num_sr_pairs)
         ]
 
+        try:
+            spatialization: sp.SpatializationBase = self._spatialization(**self._config.spatialization_kwargs or {})
+        except TypeError as e:
+            msg = f"The type '{self._spatialization.__name__}' cannot be instantiated."
+            raise TypeError(msg) from e
+
         input_buffer = SignalBuffer(block_size, input_audio)
         if input_audio.sampling_rate != sample_rate:
             input_buffer.sampling_rate = sample_rate
+
+        max_num_paths = max(self._determine_num_paths_per_sr_pairs(auralization_parameters_dataset, sr_pairs).values())
 
         output_audio = pf.Signal(
             np.zeros(
                 (
                     num_sr_pairs,
+                    spatialization.output_channels or 1,
+                    max_num_paths,
                     (auralization_parameters_dataset["block"].size + vdl_pre_fill_blocks) * block_size,
                 )
             ),
