@@ -90,7 +90,7 @@ def test_auralization_engine_auralize_calls_correct(dummy_dataset, mocker):
 
     output = engine.auralize(input_signal, dummy_dataset, block_size, sample_rate, vdl_pre_fill_blocks=vdl_pre_fill)
 
-    assert output.cshape == (2,)
+    assert output.cshape == (2, 1)
     assert output.n_samples == output_length
 
     ap.Pipeline.set_parameters.assert_called()
@@ -131,7 +131,7 @@ def test_auralization_engine_auralize(dummy_dataset, mocker):
 
     output = engine.auralize(input_signal, dummy_dataset, block_size, sample_rate, vdl_pre_fill_blocks=2)
 
-    assert output.cshape == (2,)
+    assert output.cshape == (2, 1)
     assert output.n_samples == length
 
     expected_gains_full = np.divide(np.arange(16), 8).reshape((4, 4))
@@ -146,6 +146,7 @@ def test_auralization_engine_auralize(dummy_dataset, mocker):
 
     # repeat the gains for each block
     expected_output = np.repeat(expected_gains_channel, block_size, axis=1)
+    expected_output = expected_output.reshape((2, 1, length))
 
     assert_allclose(output.time, expected_output)
 
@@ -187,7 +188,7 @@ def test_pipeline_pass_kwargs(dummy_dataset, mocker):
     mocker.patch(
         "dovelet.audio_processor.ihta_simovdl.IHTASimoVDL.delays",
         new_callable=mocker.PropertyMock,
-        return_value=np.zeros((4,)),
+        return_value=np.zeros((2,)),
     )
 
     config = AuralizationEngineConfig(
