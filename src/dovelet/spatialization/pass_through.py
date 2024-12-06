@@ -10,7 +10,7 @@ from dovelet.spatialization.base import SpatializationBase
 
 class PassThrough(SpatializationBase):
     def __init__(self):
-        pass
+        self.output_channels = 1
 
     def process(self, input_block: np.ndarray, wavefront_normal: xr.Dataset) -> np.ndarray:  # noqa: ARG002
         return input_block
