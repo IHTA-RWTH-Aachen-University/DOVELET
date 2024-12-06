@@ -652,3 +652,28 @@ def test_create_auralization_parameters_frequency_with_phase(dummy_dataset, mock
     assert params.gain == float(path_slice["spreading_loss"] * path_slice["diffraction_gain"])
     assert_allclose(params.filter, filter_spec_sig.freq[0, :])  # type: ignore
     assert_allclose(params.filter, pf.signals.impulse(60, delay=30, sampling_rate=44100).freq[0, :])  # type: ignore
+
+
+def test_auralization_engine_spatialization_instantiation_error(mocker, dummy_dataset):
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+        spatialization_type="FAIL",
+    )
+
+    with pytest.raises(ValueError, match="Class 'FAIL' not found in dovelet.spatialization."):
+        AuralizationEngine(config)
+
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+        spatialization_type="PassThrough",
+    )
+
+    mocker.patch("dovelet.auralization_engine.sp.PassThrough.__init__", side_effect=TypeError)
+    engine = AuralizationEngine(config)
+
+    with pytest.raises(TypeError, match="The type 'PassThrough' cannot be instantiated."):
+        engine.auralize(pf.Signal(np.ones((1, 1024)), 44100), dummy_dataset, 256, 44100, vdl_pre_fill_blocks=0)
