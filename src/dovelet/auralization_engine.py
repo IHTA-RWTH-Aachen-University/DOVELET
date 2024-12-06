@@ -447,3 +447,25 @@ class AuralizationEngine:
 
         msg = "The input data domain is not valid. No dimension with a suitable name was found."
         raise ValueError(msg)
+
+    def _determine_num_paths_per_sr_pairs(
+        self, ds: xr.Dataset, sr_pairs: list[tuple[int, int]]
+    ) -> dict[tuple[int, int], int]:
+        """
+        Determine the number of paths for each source-receiver pair.
+
+        Args:
+            ds: The dataset to validate.
+            sr_pairs: The source-receiver pairs to validate.
+
+        Returns:
+            A dictionary with the number of paths for each source-receiver pair.
+        """
+        num_paths_per_sr_pairs = {}
+
+        for sr_pair in sr_pairs:
+            num_paths_per_sr_pairs[sr_pair] = ds.where(
+                (ds.sound_source_id == sr_pair[0]) & (ds.sound_receiver_id == sr_pair[1]), drop=True
+            )["paths"].size
+
+        return num_paths_per_sr_pairs
