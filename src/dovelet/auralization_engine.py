@@ -250,7 +250,11 @@ class AuralizationEngine:
                     )
                     self._update_pipeline_parameters(pipeline, sr_block_slice, sample_rate)
 
-                    output_block[i, :] = pipeline.process(input_block[source_id_input_channel_map[sr_pair[0]], :])
+                    temp_result = pipeline.process(
+                        input_block[source_id_input_channel_map[sr_pair[0]], :], combine=False
+                    )
+
+                    output_block[i, :] = spatialization.process(temp_result, sr_block_slice)
 
                 pbar.update()
 
