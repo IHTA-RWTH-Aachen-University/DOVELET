@@ -151,6 +151,51 @@ def test_auralization_engine_auralize(dummy_dataset, mocker):
     assert_allclose(output.time, expected_output)
 
 
+def test_auralization_engine_auralize_no_combine(dummy_dataset, mocker):
+    block_size = 256
+    length = 4 * block_size
+    input_length = length + 2 * block_size
+    sample_rate = 44100
+
+    def vdl_process(self, x):
+        if len(self.delays) == 0:
+            return np.repeat(x, 2).reshape((2, -1))
+        return np.repeat(x, len(self.delays)).reshape((len(self.delays), -1))
+
+    mocker.patch("dovelet.auralization_engine.ap.IHTASimoVDL.process", vdl_process)
+    mocker.patch(
+        "dovelet.auralization_engine.ap.IHTAFilterBank.process",
+        lambda s, x: x,  # noqa ARG005
+    )
+    mocker.patch(
+        "dovelet.auralization_engine.ap.IHTAStatefulSmoothedGain.process",
+        lambda s, x: s.gain * x,
+    )
+
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+        combine_paths=False,
+    )
+    engine = AuralizationEngine(config)
+
+    input_signal = pf.Signal(np.ones((1, input_length)), sample_rate)
+
+    output = engine.auralize(input_signal, dummy_dataset, block_size, sample_rate, vdl_pre_fill_blocks=2)
+
+    assert output.cshape == (2, 1, 2)  # two s-r-pairs, one channel spatialization, two paths per s-r-pair
+    assert output.n_samples == length
+
+    expected_gains_full = np.divide(np.arange(16), 8).reshape((4, 4))
+
+    # # repeat the gains for each block
+    expected_output = np.repeat(expected_gains_full, block_size, axis=1)
+    expected_output = expected_output.reshape((2, 1, 2, length))
+
+    assert_allclose(output.time, expected_output)
+
+
 def test_pipeline_pass_kwargs(dummy_dataset, mocker):
     block_size = 256
     length = 4 * block_size
