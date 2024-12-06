@@ -116,7 +116,7 @@ class AuralizationEngine:
             for name, obj in vars(module).items():
                 if name.lower() == class_name.lower():
                     return obj
-            msg = f"Class '{class_name}' not found in audio_processor"
+            msg = f"Class '{class_name}' not found in {module.__name__}."
             raise ValueError(msg)
 
         self._delay_processor = find_class(config.delay_processor_type, ap)

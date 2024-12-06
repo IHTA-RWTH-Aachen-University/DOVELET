@@ -20,12 +20,12 @@ def test_auralization_engine_config_errors():
         filter_processor_type="",
         gain_processor_type="",
     )
-    with pytest.raises(ValueError, match="Class 'This does not exist' not found in audio_processor"):
+    with pytest.raises(ValueError, match="Class 'This does not exist' not found in dovelet.audio_processor"):
         AuralizationEngine(config)
 
     config.delay_processor_type = "IHTASimoVDL"
 
-    with pytest.raises(ValueError, match="Class '' not found in audio_processor"):
+    with pytest.raises(ValueError, match="Class '' not found in dovelet.audio_processor"):
         AuralizationEngine(config)
 
 
