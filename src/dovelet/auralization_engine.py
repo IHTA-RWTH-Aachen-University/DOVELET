@@ -243,7 +243,7 @@ class AuralizationEngine:
             ):
                 block_slice = auralization_parameters_dataset.sel(block=block_index)
 
-                for i, (pipeline, sr_pair) in enumerate(zip(auralization_pipelines, sr_pairs)):
+                for sr_index, (pipeline, sr_pair) in enumerate(zip(auralization_pipelines, sr_pairs)):
                     sr_block_slice = block_slice.where(
                         (block_slice.sound_source_id == sr_pair[0]) & (block_slice.sound_receiver_id == sr_pair[1]),
                         drop=True,
@@ -254,7 +254,10 @@ class AuralizationEngine:
                         input_block[source_id_input_channel_map[sr_pair[0]], :], combine=False
                     )
 
-                    output_block[i, :] = spatialization.process(temp_result, sr_block_slice)
+                    temp_result = spatialization.process(temp_result, sr_block_slice)
+
+                    # index is: sr_index, spatialization_output_channel, path_index, sample
+                    output_block[sr_index, :, : temp_result.shape[1], :] = temp_result
 
                 pbar.update()
 
