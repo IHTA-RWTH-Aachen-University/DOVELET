@@ -52,6 +52,9 @@ class AuralizationEngineConfig:
     )
     """Mapping of variable names to alternative variable names in the dataset."""
 
+    combine_paths: bool = True
+    """If `True`, the processed signals from different paths are combined."""
+
 
 class AuralizationEngine:
     """Auralization engine of DOVELET.
@@ -262,6 +265,9 @@ class AuralizationEngine:
                 pbar.update()
 
         output_audio.time = output_audio.time[..., vdl_pre_fill_blocks * block_size :]
+
+        if self._config.combine_paths:
+            output_audio.time = output_audio.time.sum(axis=-2)
 
         return output_audio
 
