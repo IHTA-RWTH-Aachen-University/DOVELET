@@ -494,3 +494,31 @@ def test_convolver_no_fading(plt):
     ax.legend()
 
     assert_allclose(result, expected, rtol=1e-5)
+
+
+def test_convolver_auto_fading_disabled(plt):
+    plt.saveas = "convolver_no_fading.svg"
+
+    block_length = 16
+    filter_length = block_length // 2
+    convolver = IHTAConvolver(
+        block_length,
+        44100,
+        input_data_domain="time",
+        max_filter_length=filter_length,
+        fading_length=filter_length,
+        auto_switch=False,
+    )
+    impulse = np.zeros(filter_length)
+    impulse[0] = 1
+    convolver.filter_spec = impulse
+
+    audio = np.ones(block_length)
+
+    result = convolver.process(audio)
+
+    expected = np.concatenate(
+        [(1 - np.cos(np.linspace(0, np.pi / 2, filter_length + 1)) ** 2), np.ones(filter_length - 1)]
+    )
+
+    assert_allclose(result, expected, rtol=1e-5)
