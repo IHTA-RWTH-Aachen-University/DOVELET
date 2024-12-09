@@ -24,7 +24,7 @@ def test_convolver_constructor_errors():
 def test_convolver_constructor_no_errors():
     conv = IHTAConvolver(8, 44100)
     assert conv.input_data_domain == "third_octave"
-    assert conv.exchange_function == "cosine_square"
+    assert conv.exchange_function == "switch"
     assert conv.fading_length == 8
 
     conv = IHTAConvolver(8, 44100, exchange_function="switch")

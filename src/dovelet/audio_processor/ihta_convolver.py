@@ -41,7 +41,7 @@ class IHTAConvolver(FilterProcessor):
         *,
         max_filter_length: int = 256,
         fading_length: int | None = None,
-        exchange_function: Literal["switch", "linear", "cosine_square"] = "cosine_square",
+        exchange_function: Literal["switch", "linear", "cosine_square"] = "switch",
         input_data_domain: Literal["time", "frequency", "third_octave"] = "third_octave",
         auto_switch: bool = True,
     ):
