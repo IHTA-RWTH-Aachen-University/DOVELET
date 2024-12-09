@@ -460,7 +460,7 @@ def test_convolver_no_fading(plt):
         block_length,
         44100,
         input_data_domain="time",
-        # exchange_function="linear", # linear exchange did not work. See issue #
+        # exchange_function="linear", # linear exchange did not work. See issue #15
         max_filter_length=filter_length,
         fading_length=filter_length,
     )
