@@ -24,6 +24,20 @@ from dovelet.auralization_engine import AuralizationEngine, AuralizationEngineCo
 
 log = logging.getLogger("dovelet-app")
 
+resolver_name = "file_print"
+if not OmegaConf.has_resolver(resolver_name):
+    OmegaConf.register_new_resolver(resolver_name, lambda x, n=-1: Path(Path(x).parts[n]).stem)
+    """Register a new resolver to print the filename of a path.
+
+    This resolver can be used to print the filename of a path in the configuration.
+    The resolver takes an optional argument to specify the depth of the path.
+    The default value is -1, which prints the last part of the path.
+
+    Args:
+        x: The path to print.
+        n: The depth of the path to print.
+    """
+
 
 def convert_to_nc(input_path: Path, working_dir: Path, store_raw) -> Path:
     """Convert a directory of json files to a NetCDF file.
