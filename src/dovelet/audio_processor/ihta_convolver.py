@@ -32,6 +32,8 @@ class IHTAConvolver(FilterProcessor):
         input_data_domain: The domain of the input data.
     """
 
+    _prev_filter_spec: Any = None
+
     def __init__(
         self,
         block_size: int,
@@ -221,4 +223,17 @@ class IHTAConvolver(FilterProcessor):
             msg = f"Unknown input data domain '{self.input_data_domain}'."
             raise ValueError(msg)
 
-        self.convolver.set_impulse_response(impulse_response=final_impulse_response)
+        initial_filter = self._prev_filter_spec is None or np.any(np.isnan(self._prev_filter_spec))
+
+        if initial_filter:
+            prev_exchange_function = self.convolver.filter_exchange_function
+            self.convolver.filter_exchange_function = UPConvolution.ExchangeFunction.SWITCH
+
+        self.convolver.set_impulse_response(
+            impulse_response=final_impulse_response, smooth_changeover=not initial_filter
+        )
+
+        self._prev_filter_spec = final_impulse_response
+
+        if initial_filter:
+            self.convolver.filter_exchange_function = prev_exchange_function
