@@ -447,3 +447,25 @@ def test_convolver_process_freq_passed_correctly(mocker, plt):
 
     assert mse_call < 1e-5
     assert mse_measurement < 1e-5
+
+
+def test_convolver_no_fading():
+    convolver = IHTAConvolver(256, 44100, input_data_domain="time", exchange_function="linear")
+    impulse = np.zeros(128)
+    impulse[0] = 1
+    convolver.filter_spec = impulse
+
+    audio = np.ones(256)
+
+    result = convolver.process(audio)
+
+    assert_allclose(result, audio)
+
+    impulse[0] = 0.5
+    convolver.filter_spec = impulse
+
+    result = convolver.process(audio)
+
+    expected = np.concatenate([np.linspace(1, 0.5, 128), 0.5 * np.ones(128)])
+
+    assert_allclose(result, expected)
