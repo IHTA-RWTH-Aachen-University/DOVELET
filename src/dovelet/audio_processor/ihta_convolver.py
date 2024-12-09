@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 import numpy as np
 import pyfar as pf
@@ -147,8 +147,10 @@ class IHTAConvolver(FilterProcessor):
             msg = "Filter representations other than numpy arrays are not supported yet."
             raise NotImplementedError(msg)
 
+        final_impulse_response: Any = None
+
         if self.input_data_domain == "time":
-            self.convolver.set_impulse_response(impulse_response=self.filter_spec)
+            final_impulse_response = self.filter_spec
 
         elif self.input_data_domain == "frequency":
             if not np.iscomplexobj(self.filter_spec):
@@ -171,7 +173,7 @@ class IHTAConvolver(FilterProcessor):
                     n_samples=None,
                 )
 
-            self.convolver.set_impulse_response(filter_spec.time[0, :])
+            final_impulse_response = filter_spec.time[0, :]
         elif self.input_data_domain == "third_octave":
             if self.filter_spec.shape == (31,):
                 self.filter_spec = np.array([self.filter_spec])
@@ -213,8 +215,10 @@ class IHTAConvolver(FilterProcessor):
 
                 filter_spec = pf.dsp.minimum_phase(filter_spec, truncate=False)
 
-            self.convolver.set_impulse_response(filter_spec.time[0, :])
+            final_impulse_response = filter_spec.time[0, :]
 
         else:
             msg = f"Unknown input data domain '{self.input_data_domain}'."
             raise ValueError(msg)
+
+        self.convolver.set_impulse_response(impulse_response=final_impulse_response)

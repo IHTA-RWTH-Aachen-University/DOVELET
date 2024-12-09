@@ -168,7 +168,7 @@ def test_convolver_process_third_oct_passed_correctly(mocker, plt):
     # check if the impulse response was passed correctly
     convolver.convolver.set_impulse_response.assert_called()
 
-    call_argument = convolver.convolver.set_impulse_response.call_args_list[0][0][0]
+    call_argument = convolver.convolver.set_impulse_response.call_args_list[0][1]["impulse_response"]
     assert call_argument.shape == (filter_length,)
 
     actual = pf.Signal(data=call_argument, sampling_rate=44100, domain="time", n_samples=filter_length)
@@ -267,7 +267,7 @@ def test_convolver_process_third_oct_passed_correctly_complex(mocker, plt):
     # check if the impulse response was passed correctly
     convolver.convolver.set_impulse_response.assert_called()
 
-    call_argument = convolver.convolver.set_impulse_response.call_args_list[0][0][0]
+    call_argument = convolver.convolver.set_impulse_response.call_args_list[0][1]["impulse_response"]
     assert call_argument.shape == (filter_length,)
 
     actual = pf.Signal(data=call_argument, sampling_rate=44100, domain="time", n_samples=filter_length)
@@ -374,7 +374,7 @@ def test_convolver_process_freq_passed_correctly(mocker, plt):
     # check if the impulse response was passed correctly
     convolver.convolver.set_impulse_response.assert_called()
 
-    call_argument = convolver.convolver.set_impulse_response.call_args_list[0][0][0]
+    call_argument = convolver.convolver.set_impulse_response.call_args_list[0][1]["impulse_response"]
     assert call_argument.shape == (filter_length,)
 
     actual = pf.Signal(data=call_argument, sampling_rate=44100, domain="time", n_samples=filter_length)
