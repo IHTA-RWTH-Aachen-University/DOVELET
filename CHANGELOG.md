@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `IHTAConvolver` add option to not fade the initial impulse response (!25)
+
+### Changed
+
+- `IHTAConvolver` change the default value of the `exchange_function` to `switch` (!25)
+
 ## [0.1.0] - 2024-11-28
 
 ### Added
