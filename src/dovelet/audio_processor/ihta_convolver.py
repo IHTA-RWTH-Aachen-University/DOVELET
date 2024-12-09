@@ -43,6 +43,7 @@ class IHTAConvolver(FilterProcessor):
         fading_length: int | None = None,
         exchange_function: Literal["switch", "linear", "cosine_square"] = "cosine_square",
         input_data_domain: Literal["time", "frequency", "third_octave"] = "third_octave",
+        auto_switch: bool = True,
     ):
         super().__init__(block_size, sample_rate)
 
@@ -68,6 +69,7 @@ class IHTAConvolver(FilterProcessor):
 
         self._input_data_domain = input_data_domain
         self._max_filter_length = max_filter_length
+        self._auto_switch = auto_switch
 
     def process(self, audio: np.ndarray) -> np.ndarray:
         """
@@ -223,7 +225,9 @@ class IHTAConvolver(FilterProcessor):
             msg = f"Unknown input data domain '{self.input_data_domain}'."
             raise ValueError(msg)
 
-        initial_filter = self._prev_filter_spec is None or np.any(np.isnan(self._prev_filter_spec))
+        initial_filter = self._auto_switch and (
+            self._prev_filter_spec is None or np.any(np.isnan(self._prev_filter_spec))
+        )
 
         if initial_filter:
             prev_exchange_function = self.convolver.filter_exchange_function
