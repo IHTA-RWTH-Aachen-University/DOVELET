@@ -129,7 +129,9 @@ def test_convolver_process_impulse_response_passed_correctly(mocker):
 
     convolver.process(audio)
 
-    convolver.convolver.set_impulse_response.assert_called_once_with(impulse_response=impulse_response)
+    convolver.convolver.set_impulse_response.assert_called_once_with(
+        impulse_response=impulse_response, smooth_changeover=False
+    )
 
 
 def test_convolver_process_third_oct_passed_correctly(mocker, plt):
