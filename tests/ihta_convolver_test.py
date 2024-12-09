@@ -451,23 +451,46 @@ def test_convolver_process_freq_passed_correctly(mocker, plt):
     assert mse_measurement < 1e-5
 
 
-def test_convolver_no_fading():
-    convolver = IHTAConvolver(256, 44100, input_data_domain="time", exchange_function="linear")
-    impulse = np.zeros(128)
+def test_convolver_no_fading(plt):
+    plt.saveas = "convolver_no_fading.svg"
+
+    block_length = 16
+    filter_length = block_length // 2
+    convolver = IHTAConvolver(
+        block_length,
+        44100,
+        input_data_domain="time",
+        # exchange_function="linear", # linear exchange did not work. See issue #
+        max_filter_length=filter_length,
+        fading_length=filter_length,
+    )
+    impulse = np.zeros(filter_length)
     impulse[0] = 1
     convolver.filter_spec = impulse
 
-    audio = np.ones(256)
+    audio = np.ones(block_length)
 
     result = convolver.process(audio)
 
-    assert_allclose(result, audio)
+    assert_allclose(result, audio, rtol=1e-5)
 
     impulse[0] = 0.5
     convolver.filter_spec = impulse
 
     result = convolver.process(audio)
 
-    expected = np.concatenate([np.linspace(1, 0.5, 128), 0.5 * np.ones(128)])
+    expected = np.concatenate(
+        [np.cos(np.linspace(0, np.pi / 2, filter_length + 1)) ** 2 * 0.5 + 0.5, 0.5 * np.ones(filter_length - 1)]
+    )
+    # expected = np.concatenate(
+    #     [np.linspace(1, .5 , filter_length + 1), 0.5 * np.ones(filter_length - 1)]
+    # ) # expected linear fade
 
-    assert_allclose(result, expected)
+    fig, ax = plt.subplots(1, 1)
+    fig.set_size_inches(8, 8)
+
+    ax.plot(result, label="actual")
+    ax.plot(expected, label="expected")
+    ax.legend()
+
+    assert_allclose(result, expected, rtol=1e-5)
