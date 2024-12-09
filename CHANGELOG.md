@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add the basis for spatialization in the auralization engine (!26)
+- Add the option to return all paths separately in the auralization engine (!26)
+
+### Changed
+
+- Adapt the main application to the new auralization engine (!26)
+
 ## [0.1.0] - 2024-11-28
 
 ### Added
