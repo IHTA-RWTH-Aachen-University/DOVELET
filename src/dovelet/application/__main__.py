@@ -38,6 +38,8 @@ if not OmegaConf.has_resolver(resolver_name):
         n: The depth of the path to print.
     """
 
+propagation_parameter_dataset_cache: dict[Path, Path] = {}
+
 
 def convert_to_nc(input_path: Path, working_dir: Path, store_raw) -> Path:
     """Convert a directory of json files to a NetCDF file.
@@ -52,6 +54,10 @@ def convert_to_nc(input_path: Path, working_dir: Path, store_raw) -> Path:
         working_dir: Working directory to store additional files in.
         store_raw: Store the raw auralization parameters in the working directory.
     """
+    if input_path in propagation_parameter_dataset_cache:
+        log.info("Using cached propagation parameters.")
+        return propagation_parameter_dataset_cache[input_path]
+
     with open(sorted(input_path.glob("*.json"))[0]) as f:
         data = json.load(f)
 
@@ -63,6 +69,8 @@ def convert_to_nc(input_path: Path, working_dir: Path, store_raw) -> Path:
     else:
         log.info("Converting auralization parameters to NetCDF.")
         json2nc(input_path, output_file)
+
+    propagation_parameter_dataset_cache[input_path] = output_file
 
     return output_file
 
