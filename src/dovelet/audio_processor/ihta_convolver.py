@@ -30,6 +30,7 @@ class IHTAConvolver(FilterProcessor):
         fading_length: The length of the fading window to be used in samples.
         exchange_function: The exchange function to be used.
         input_data_domain: The domain of the input data.
+        auto_switch: Whether the initial filter should be faded in or switched. If `True`, the filter is switched in. If `False`, the filter is faded in.
     """
 
     _prev_filter_spec: Any = None
@@ -137,6 +138,9 @@ class IHTAConvolver(FilterProcessor):
         The array must have shape `(1, 31)`.
         If the array is complex-valued, the magnitude and phase are interpolated separately.
         If the array is real-valued, it is interpolated and converted to a minimum-phase filter.
+
+        If `_auto_switch` is `True` and the filter representation has not been set before or contains `NaN` values, the filter is switched in.
+        Otherwise, the filter is faded in.
 
         Raises:
             ValueError: If the filter representation is not a numpy array.
