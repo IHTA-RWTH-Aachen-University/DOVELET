@@ -13,7 +13,7 @@ import scipy
 if TYPE_CHECKING:
     import xarray as xr
 
-from dovelet.application.__main__ import DoveletConfig, main
+from dovelet.application.__main__ import DoveletConfig, main, write_output_audio
 from dovelet.auralization_engine import AuralizationEngineConfig
 
 
@@ -441,3 +441,33 @@ def test_main_app_diffraction_fading(mocker, dummy_dataset, tmp_path):
     main(config)
 
     assert fading_mock.called
+
+
+def test_write_output_audio(mocker):
+    mocker.patch("dovelet.application.__main__.pf.io.write_audio")
+
+    signal = pf.Signal(np.zeros(1000), sampling_rate=44100)
+    path = Path("output.wav")
+
+    write_output_audio(signal, path, separate_sr_pairs=False)
+
+    pf.io.write_audio.assert_called_once_with(signal, path, "FLOAT")
+
+
+def test_write_output_audio_separate_sr_pairs(mocker):
+    mocker.patch("dovelet.application.__main__.pf.io.write_audio")
+
+    signal = pf.Signal(np.zeros((3, 5, 1000)), sampling_rate=44100)
+    path = Path("output.wav")
+
+    write_output_audio(signal, path, separate_sr_pairs=True)
+
+    assert pf.io.write_audio.call_count == 3
+
+
+def test_write_output_audio_unsupported_output_format():
+    signal = pf.Signal(np.zeros(1000), sampling_rate=44100)
+    path = Path("output.sofa")
+
+    with pytest.raises(ValueError, match="Output format 'SOFA' not supported."):
+        write_output_audio(signal, path, separate_sr_pairs=False)

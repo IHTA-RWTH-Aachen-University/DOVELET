@@ -6,3 +6,5 @@ gain_processor_type: DoveletGain
 gain_processor_kwargs:
   nan_switch: False
   fading_function: cosine_square
+spatialization_type: PassThrough
+combine_paths: True

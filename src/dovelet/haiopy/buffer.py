@@ -167,8 +167,6 @@ class SignalBuffer(_Buffer):
         super().__init__(block_size)
         if not isinstance(signal, pf.Signal):
             raise ValueError("signal must be a pyfar.Signal object.")
-        if signal.time.ndim > 2:
-            raise ValueError("Only one-dimensional arrays are allowed")
         self._n_samples = signal.n_samples
         self._data = self._pad_data(signal)
         self._update_data()
