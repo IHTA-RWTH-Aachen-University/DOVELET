@@ -151,6 +151,12 @@ class AuralizationEngine:
         """
         Auralize the input audio signal based on the given dataset of auralization parameters.
 
+        The auralization can also be spatialized using a spatialization technique.
+        This is defined in the configuration of the auralization engine.
+        Please note, that depending on the spatialization technique, the number of output channels can differ.
+        The dimensions of the output audio signal will be `(sr_pairs, output_channels, paths, samples)`.
+        If `combine_paths` is `True`, the output audio signal will be summed over the paths dimension.
+
         For auralizations with multiple sound sources and receivers, the input audio signal must have a `cshape` equal to the number of sound sources.
         Also note, that `cdim` should be 1.
         Otherwise, the input audio signal will be reshaped.

@@ -18,6 +18,7 @@ class SpatializationBase(ABC):
     """
 
     output_channels: int | None = None
+    """Number of output channels of the spatialization technique."""
 
     @abstractmethod
     def process(self, input_block: np.ndarray, wavefront_normal: xr.Dataset) -> np.ndarray:

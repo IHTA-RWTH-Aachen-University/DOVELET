@@ -54,7 +54,20 @@ def convert_to_nc(input_path: Path, working_dir: Path, store_raw) -> Path:
 
 
 def write_output_audio(output_audio: pf.Signal, output_file: Path, *, separate_sr_pairs: bool) -> None:
-    """Write the output audio to a file."""
+    """Write the output audio to a file.
+
+    This function writes the output audio to a file. If the output file format is not supported, a ValueError is raised.
+    If `separate_sr_pairs` is set to `True`, the output audio is written to separate files for each source and receiver pair.
+    If `separate_sr_pairs` is set to `False`, the output audio is flatten and written to a single file.
+
+    Args:
+        output_audio: The output audio to write.
+        output_file: The path to the output file.
+        separate_sr_pairs: Separate source and receiver pairs into different files.
+
+    Raises:
+        ValueError: If the output file format is not supported
+    """
     output_channel_shape = output_audio.cshape
 
     if available_formats_dict := pf.io.audio_formats():
