@@ -96,6 +96,10 @@ def exclude_path_duration_limit(ds: xr.Dataset, *, min_block_duration: int) -> x
             log_msg = f"Path '{path.values}' has sections of duration smaller or equal to {min_block_duration} blocks. Sections of size {sorted(set(consecutive_non_nan))} found."
             log.warning(log_msg)
 
+            sections = {block: consecutive_non_nan.count(block) for block in set(consecutive_non_nan)}
+            log_msg = "\n".join([f"sections of size {block}: {sections[block]}" for block in sorted(sections)])
+            log.debug(log_msg)
+
     indices = sorted(indices_set)
 
     if indices:
