@@ -93,13 +93,13 @@ def exclude_path_duration_limit(ds: xr.Dataset, *, min_block_duration: int) -> x
         if all(block <= min_block_duration for block in consecutive_non_nan):
             indices_set.add(i)
         elif any(block <= min_block_duration for block in consecutive_non_nan):
-            log_msg = f"Path {path.values} has sections of duration smaller or equal to {min_block_duration} blocks."
-            log.info(log_msg)
+            log_msg = f"Path '{path.values}' has sections of duration smaller or equal to {min_block_duration} blocks. Sections of size {sorted(set(consecutive_non_nan))} found."
+            log.warning(log_msg)
 
     indices = sorted(indices_set)
 
     if indices:
-        log_msg = f"Excluded paths: {', '.join([paths.values[i] for i in indices])}"
+        log_msg = f"Excluded paths due to too short section length: {', '.join([paths.values[i] for i in indices])}"
         log.info(log_msg)
 
         ds = ds.drop_isel(paths=indices)
