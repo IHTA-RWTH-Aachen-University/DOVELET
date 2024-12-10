@@ -18,7 +18,7 @@ from omegaconf import MISSING, OmegaConf
 
 from dovelet._helpers.diffraction_fading import block_diffraction_fading
 from dovelet._helpers.order_functions import limit_order
-from dovelet._helpers.paths_functions import exclude_paths
+from dovelet._helpers.paths_functions import exclude_path_duration_limit, exclude_paths
 from dovelet.application.json2nc import json2nc
 from dovelet.application.paths2nc import paths2nc
 from dovelet.auralization_engine import AuralizationEngine, AuralizationEngineConfig
@@ -155,6 +155,20 @@ class DoveletConfig:
     separate_output_sr_pairs: bool = False
     """Separate source and receiver pairs into different files."""
 
+    minimum_block_duration: int = 2
+    """Minimum consecutive duration of a path in number of blocks.
+
+    Paths are excluded if they contain sections of duration smaller or equal to the minimum block duration.
+    A section is determined by counting the number of consecutive non-nan blocks in the path.
+
+    This can be used to exclude paths that exist only for a short duration.
+    These can be considered as artifacts and might not be relevant for the auralization.
+
+    Note:
+        This is a simple heuristic to exclude paths based on their duration.
+        It does not consider the actual content of the paths and might exclude relevant paths and thus lead to artefacts.
+    """
+
 
 @dataclass
 class BaseConfig:
@@ -259,6 +273,12 @@ def main(config: DoveletConfig) -> None:
     )
 
     log.debug("Read auralization parameters dataset.")
+
+    auralization_parameters_dataset = exclude_path_duration_limit(
+        auralization_parameters_dataset, min_block_duration=config.minimum_block_duration
+    )
+
+    log.debug("Excluded paths based on duration.")
 
     auralization_parameters_dataset = limit_order(
         auralization_parameters_dataset,

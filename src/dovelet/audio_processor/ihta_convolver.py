@@ -123,7 +123,7 @@ class IHTAConvolver(FilterProcessor):
         msg = f"Unknown exchange function '{exchange_func}'."
         raise ValueError(msg)
 
-    def _update_filter(self):
+    def _update_filter(self) -> None:
         """
         Update the filter representation in the `UPConvolution` instance.
 
