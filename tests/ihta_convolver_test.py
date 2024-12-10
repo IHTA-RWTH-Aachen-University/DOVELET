@@ -24,7 +24,7 @@ def test_convolver_constructor_errors():
 def test_convolver_constructor_no_errors():
     conv = IHTAConvolver(8, 44100)
     assert conv.input_data_domain == "third_octave"
-    assert conv.exchange_function == "cosine_square"
+    assert conv.exchange_function == "switch"
     assert conv.fading_length == 8
 
     conv = IHTAConvolver(8, 44100, exchange_function="switch")
@@ -129,7 +129,9 @@ def test_convolver_process_impulse_response_passed_correctly(mocker):
 
     convolver.process(audio)
 
-    convolver.convolver.set_impulse_response.assert_called_once_with(impulse_response=impulse_response)
+    convolver.convolver.set_impulse_response.assert_called_once_with(
+        impulse_response=impulse_response, smooth_changeover=False
+    )
 
 
 def test_convolver_process_third_oct_passed_correctly(mocker, plt):
@@ -168,7 +170,7 @@ def test_convolver_process_third_oct_passed_correctly(mocker, plt):
     # check if the impulse response was passed correctly
     convolver.convolver.set_impulse_response.assert_called()
 
-    call_argument = convolver.convolver.set_impulse_response.call_args_list[0][0][0]
+    call_argument = convolver.convolver.set_impulse_response.call_args_list[0][1]["impulse_response"]
     assert call_argument.shape == (filter_length,)
 
     actual = pf.Signal(data=call_argument, sampling_rate=44100, domain="time", n_samples=filter_length)
@@ -267,7 +269,7 @@ def test_convolver_process_third_oct_passed_correctly_complex(mocker, plt):
     # check if the impulse response was passed correctly
     convolver.convolver.set_impulse_response.assert_called()
 
-    call_argument = convolver.convolver.set_impulse_response.call_args_list[0][0][0]
+    call_argument = convolver.convolver.set_impulse_response.call_args_list[0][1]["impulse_response"]
     assert call_argument.shape == (filter_length,)
 
     actual = pf.Signal(data=call_argument, sampling_rate=44100, domain="time", n_samples=filter_length)
@@ -374,7 +376,7 @@ def test_convolver_process_freq_passed_correctly(mocker, plt):
     # check if the impulse response was passed correctly
     convolver.convolver.set_impulse_response.assert_called()
 
-    call_argument = convolver.convolver.set_impulse_response.call_args_list[0][0][0]
+    call_argument = convolver.convolver.set_impulse_response.call_args_list[0][1]["impulse_response"]
     assert call_argument.shape == (filter_length,)
 
     actual = pf.Signal(data=call_argument, sampling_rate=44100, domain="time", n_samples=filter_length)
@@ -447,3 +449,76 @@ def test_convolver_process_freq_passed_correctly(mocker, plt):
 
     assert mse_call < 1e-5
     assert mse_measurement < 1e-5
+
+
+def test_convolver_no_fading(plt):
+    plt.saveas = "convolver_no_fading.svg"
+
+    block_length = 16
+    filter_length = block_length // 2
+    convolver = IHTAConvolver(
+        block_length,
+        44100,
+        input_data_domain="time",
+        # exchange_function="linear", # linear exchange did not work. See issue #15
+        max_filter_length=filter_length,
+        fading_length=filter_length,
+    )
+    impulse = np.zeros(filter_length)
+    impulse[0] = 1
+    convolver.filter_spec = impulse
+
+    audio = np.ones(block_length)
+
+    result = convolver.process(audio)
+
+    assert_allclose(result, audio, rtol=1e-5)
+
+    impulse[0] = 0.5
+    convolver.filter_spec = impulse
+
+    result = convolver.process(audio)
+
+    expected = np.concatenate(
+        [np.cos(np.linspace(0, np.pi / 2, filter_length + 1)) ** 2 * 0.5 + 0.5, 0.5 * np.ones(filter_length - 1)]
+    )
+    # expected = np.concatenate(
+    #     [np.linspace(1, .5 , filter_length + 1), 0.5 * np.ones(filter_length - 1)]
+    # ) # expected linear fade
+
+    fig, ax = plt.subplots(1, 1)
+    fig.set_size_inches(8, 8)
+
+    ax.plot(result, label="actual")
+    ax.plot(expected, label="expected")
+    ax.legend()
+
+    assert_allclose(result, expected, rtol=1e-5)
+
+
+def test_convolver_auto_fading_disabled(plt):
+    plt.saveas = "convolver_no_fading.svg"
+
+    block_length = 16
+    filter_length = block_length // 2
+    convolver = IHTAConvolver(
+        block_length,
+        44100,
+        input_data_domain="time",
+        max_filter_length=filter_length,
+        fading_length=filter_length,
+        auto_switch=False,
+    )
+    impulse = np.zeros(filter_length)
+    impulse[0] = 1
+    convolver.filter_spec = impulse
+
+    audio = np.ones(block_length)
+
+    result = convolver.process(audio)
+
+    expected = np.concatenate(
+        [(1 - np.cos(np.linspace(0, np.pi / 2, filter_length + 1)) ** 2), np.ones(filter_length - 1)]
+    )
+
+    assert_allclose(result, expected, rtol=1e-5)

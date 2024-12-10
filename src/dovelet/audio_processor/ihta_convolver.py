@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 import numpy as np
 import pyfar as pf
@@ -30,7 +30,10 @@ class IHTAConvolver(FilterProcessor):
         fading_length: The length of the fading window to be used in samples.
         exchange_function: The exchange function to be used.
         input_data_domain: The domain of the input data.
+        auto_switch: Whether the initial filter should be faded in or switched. If `True`, the filter is switched in. If `False`, the filter is faded in.
     """
+
+    _prev_filter_spec: Any = None
 
     def __init__(
         self,
@@ -39,8 +42,9 @@ class IHTAConvolver(FilterProcessor):
         *,
         max_filter_length: int = 256,
         fading_length: int | None = None,
-        exchange_function: Literal["switch", "linear", "cosine_square"] = "cosine_square",
+        exchange_function: Literal["switch", "linear", "cosine_square"] = "switch",
         input_data_domain: Literal["time", "frequency", "third_octave"] = "third_octave",
+        auto_switch: bool = True,
     ):
         super().__init__(block_size, sample_rate)
 
@@ -66,6 +70,7 @@ class IHTAConvolver(FilterProcessor):
 
         self._input_data_domain = input_data_domain
         self._max_filter_length = max_filter_length
+        self._auto_switch = auto_switch
 
     def process(self, audio: np.ndarray) -> np.ndarray:
         """
@@ -134,6 +139,9 @@ class IHTAConvolver(FilterProcessor):
         If the array is complex-valued, the magnitude and phase are interpolated separately.
         If the array is real-valued, it is interpolated and converted to a minimum-phase filter.
 
+        If `_auto_switch` is `True` and the filter representation has not been set before or contains `NaN` values, the filter is switched in.
+        Otherwise, the filter is faded in.
+
         Raises:
             ValueError: If the filter representation is not a numpy array.
             NotImplementedError: If the filter representation is not a numpy array.
@@ -147,8 +155,10 @@ class IHTAConvolver(FilterProcessor):
             msg = "Filter representations other than numpy arrays are not supported yet."
             raise NotImplementedError(msg)
 
+        final_impulse_response: Any = None
+
         if self.input_data_domain == "time":
-            self.convolver.set_impulse_response(impulse_response=self.filter_spec)
+            final_impulse_response = self.filter_spec
 
         elif self.input_data_domain == "frequency":
             if not np.iscomplexobj(self.filter_spec):
@@ -171,7 +181,7 @@ class IHTAConvolver(FilterProcessor):
                     n_samples=None,
                 )
 
-            self.convolver.set_impulse_response(filter_spec.time[0, :])
+            final_impulse_response = filter_spec.time[0, :]
         elif self.input_data_domain == "third_octave":
             if self.filter_spec.shape == (31,):
                 self.filter_spec = np.array([self.filter_spec])
@@ -213,8 +223,25 @@ class IHTAConvolver(FilterProcessor):
 
                 filter_spec = pf.dsp.minimum_phase(filter_spec, truncate=False)
 
-            self.convolver.set_impulse_response(filter_spec.time[0, :])
+            final_impulse_response = filter_spec.time[0, :]
 
         else:
             msg = f"Unknown input data domain '{self.input_data_domain}'."
             raise ValueError(msg)
+
+        initial_filter = self._auto_switch and (
+            self._prev_filter_spec is None or np.any(np.isnan(self._prev_filter_spec))
+        )
+
+        if initial_filter:
+            prev_exchange_function = self.convolver.filter_exchange_function
+            self.convolver.filter_exchange_function = UPConvolution.ExchangeFunction.SWITCH
+
+        self.convolver.set_impulse_response(
+            impulse_response=final_impulse_response, smooth_changeover=not initial_filter
+        )
+
+        self._prev_filter_spec = final_impulse_response
+
+        if initial_filter:
+            self.convolver.filter_exchange_function = prev_exchange_function

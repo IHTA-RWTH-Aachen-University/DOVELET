@@ -99,7 +99,7 @@ class FilterProcessor(AudioProcessor):
         self._filter: Any = None
 
     @property
-    def filter_spec(self) -> float:
+    def filter_spec(self) -> Any:
         """
         The filter specification to be applied to the audio data.
 
