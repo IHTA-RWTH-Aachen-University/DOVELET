@@ -75,6 +75,39 @@ def convert_to_nc(input_path: Path, working_dir: Path, store_raw) -> Path:
     return output_file
 
 
+def write_output_audio(output_audio: pf.Signal, output_file: Path, *, separate_sr_pairs: bool) -> None:
+    """Write the output audio to a file.
+
+    This function writes the output audio to a file. If the output file format is not supported, a ValueError is raised.
+    If `separate_sr_pairs` is set to `True`, the output audio is written to separate files for each source and receiver pair.
+    If `separate_sr_pairs` is set to `False`, the output audio is flatten and written to a single file.
+
+    Args:
+        output_audio: The output audio to write.
+        output_file: The path to the output file.
+        separate_sr_pairs: Separate source and receiver pairs into different files.
+
+    Raises:
+        ValueError: If the output file format is not supported
+    """
+    output_channel_shape = output_audio.cshape
+
+    if available_formats_dict := pf.io.audio_formats():
+        available_formats = available_formats_dict.keys()
+
+    if output_file.suffix[1:].upper() in available_formats:
+        if separate_sr_pairs and output_channel_shape[0] > 1:
+            for i in range(output_channel_shape[0]):
+                pf.io.write_audio(
+                    output_audio[i], output_file.with_name(f"{output_file.stem}_sr-{i}{output_file.suffix}"), "FLOAT"
+                )
+        else:
+            pf.io.write_audio(output_audio.flatten(), output_file, "FLOAT")
+    else:
+        msg = f"Output format '{output_file.suffix[1:].upper()}' not supported."
+        raise ValueError(msg)
+
+
 @dataclass
 class DoveletConfig:
     """Configuration for the dovelet application."""
@@ -114,6 +147,9 @@ class DoveletConfig:
 
     path_exclusion_regex: list[str] | None
     """List of regular expressions to exclude paths based on their name."""
+
+    separate_output_sr_pairs: bool = False
+    """Separate source and receiver pairs into different files."""
 
 
 @dataclass
@@ -244,7 +280,7 @@ def main(config: DoveletConfig) -> None:
 
     log.debug("Auralization complete. Writing output audio.")
 
-    pf.io.write_audio(output_audio, config.output_audio, "FLOAT")
+    write_output_audio(output_audio, config.output_audio, separate_sr_pairs=config.separate_output_sr_pairs)
 
     log.info("Output audio written to %s", config.output_audio)
 

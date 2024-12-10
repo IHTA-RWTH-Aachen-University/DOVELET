@@ -20,12 +20,12 @@ def test_auralization_engine_config_errors():
         filter_processor_type="",
         gain_processor_type="",
     )
-    with pytest.raises(ValueError, match="Class 'This does not exist' not found in audio_processor"):
+    with pytest.raises(ValueError, match="Class 'This does not exist' not found in dovelet.audio_processor"):
         AuralizationEngine(config)
 
     config.delay_processor_type = "IHTASimoVDL"
 
-    with pytest.raises(ValueError, match="Class '' not found in audio_processor"):
+    with pytest.raises(ValueError, match="Class '' not found in dovelet.audio_processor"):
         AuralizationEngine(config)
 
 
@@ -90,7 +90,7 @@ def test_auralization_engine_auralize_calls_correct(dummy_dataset, mocker):
 
     output = engine.auralize(input_signal, dummy_dataset, block_size, sample_rate, vdl_pre_fill_blocks=vdl_pre_fill)
 
-    assert output.cshape == (2,)
+    assert output.cshape == (2, 1)
     assert output.n_samples == output_length
 
     ap.Pipeline.set_parameters.assert_called()
@@ -131,7 +131,7 @@ def test_auralization_engine_auralize(dummy_dataset, mocker):
 
     output = engine.auralize(input_signal, dummy_dataset, block_size, sample_rate, vdl_pre_fill_blocks=2)
 
-    assert output.cshape == (2,)
+    assert output.cshape == (2, 1)
     assert output.n_samples == length
 
     expected_gains_full = np.divide(np.arange(16), 8).reshape((4, 4))
@@ -146,6 +146,52 @@ def test_auralization_engine_auralize(dummy_dataset, mocker):
 
     # repeat the gains for each block
     expected_output = np.repeat(expected_gains_channel, block_size, axis=1)
+    expected_output = expected_output.reshape((2, 1, length))
+
+    assert_allclose(output.time, expected_output)
+
+
+def test_auralization_engine_auralize_no_combine(dummy_dataset, mocker):
+    block_size = 256
+    length = 4 * block_size
+    input_length = length + 2 * block_size
+    sample_rate = 44100
+
+    def vdl_process(self, x):
+        if len(self.delays) == 0:
+            return np.repeat(x, 2).reshape((2, -1))
+        return np.repeat(x, len(self.delays)).reshape((len(self.delays), -1))
+
+    mocker.patch("dovelet.auralization_engine.ap.IHTASimoVDL.process", vdl_process)
+    mocker.patch(
+        "dovelet.auralization_engine.ap.IHTAFilterBank.process",
+        lambda s, x: x,  # noqa ARG005
+    )
+    mocker.patch(
+        "dovelet.auralization_engine.ap.IHTAStatefulSmoothedGain.process",
+        lambda s, x: s.gain * x,
+    )
+
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+        combine_paths=False,
+    )
+    engine = AuralizationEngine(config)
+
+    input_signal = pf.Signal(np.ones((1, input_length)), sample_rate)
+
+    output = engine.auralize(input_signal, dummy_dataset, block_size, sample_rate, vdl_pre_fill_blocks=2)
+
+    assert output.cshape == (2, 1, 2)  # two s-r-pairs, one channel spatialization, two paths per s-r-pair
+    assert output.n_samples == length
+
+    expected_gains_full = np.divide(np.arange(16), 8).reshape((4, 4))
+
+    # # repeat the gains for each block
+    expected_output = np.repeat(expected_gains_full, block_size, axis=1)
+    expected_output = expected_output.reshape((2, 1, 2, length))
 
     assert_allclose(output.time, expected_output)
 
@@ -187,7 +233,7 @@ def test_pipeline_pass_kwargs(dummy_dataset, mocker):
     mocker.patch(
         "dovelet.audio_processor.ihta_simovdl.IHTASimoVDL.delays",
         new_callable=mocker.PropertyMock,
-        return_value=np.zeros((4,)),
+        return_value=np.zeros((2,)),
     )
 
     config = AuralizationEngineConfig(
@@ -652,3 +698,28 @@ def test_create_auralization_parameters_frequency_with_phase(dummy_dataset, mock
     assert params.gain == float(path_slice["spreading_loss"] * path_slice["diffraction_gain"])
     assert_allclose(params.filter, filter_spec_sig.freq[0, :])  # type: ignore
     assert_allclose(params.filter, pf.signals.impulse(60, delay=30, sampling_rate=44100).freq[0, :])  # type: ignore
+
+
+def test_auralization_engine_spatialization_instantiation_error(mocker, dummy_dataset):
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+        spatialization_type="FAIL",
+    )
+
+    with pytest.raises(ValueError, match="Class 'FAIL' not found in dovelet.spatialization."):
+        AuralizationEngine(config)
+
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+        spatialization_type="PassThrough",
+    )
+
+    mocker.patch("dovelet.auralization_engine.sp.PassThrough.__init__", side_effect=TypeError)
+    engine = AuralizationEngine(config)
+
+    with pytest.raises(TypeError, match="The type 'PassThrough' cannot be instantiated."):
+        engine.auralize(pf.Signal(np.ones((1, 1024)), 44100), dummy_dataset, 256, 44100, vdl_pre_fill_blocks=0)
