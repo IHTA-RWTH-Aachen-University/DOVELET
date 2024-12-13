@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Only run CI preparation job when needed (!22)
+
 ## [0.1.0] - 2024-11-28
 
 ### Added
