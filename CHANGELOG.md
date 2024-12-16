@@ -7,9 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `OmegaConf` file printing resolver (!23)
+- Add caching for auralization parameter calculation (!24)
+- `IHTAConvolver` add option to not fade the initial impulse response (!25)
+- Add the basis for spatialization in the auralization engine (!26)
+- Add the option to return all paths separately in the auralization engine (!26)
+
 ### Changed
 
 - Only run CI preparation job when needed (!22)
+- `IHTAConvolver` change the default value of the `exchange_function` to `switch` (!25)
+- Adapt the main application to the new auralization engine (!26)
 
 ## [0.1.0] - 2024-11-28
 

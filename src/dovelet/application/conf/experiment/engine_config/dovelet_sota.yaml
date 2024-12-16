@@ -3,3 +3,5 @@ gain_processor_type: DoveletGain
 filter_processor_type: IHTAConvolver
 filter_processor_kwargs:
   input_data_domain: frequency
+spatialization_type: PassThrough
+combine_paths: True

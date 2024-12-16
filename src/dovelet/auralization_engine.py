@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 from tqdm import tqdm
 
 import dovelet.audio_processor as ap
+import dovelet.spatialization as sp
 from dovelet.haiopy.buffer import SignalBuffer
 
 NUM_THIRD_OCTAVE_BANDS = 31
@@ -30,6 +31,8 @@ class AuralizationEngineConfig:
     """The type of the filter processor."""
     gain_processor_type: str
     """The type of the gain processor."""
+    spatialization_type: str = "PassThrough"
+    """The type of the spatialization technique."""
 
     delay_processor_kwargs: dict[str, Any] | None = None
     """Keyword arguments to construct the delay processor with."""
@@ -37,6 +40,8 @@ class AuralizationEngineConfig:
     """Keyword arguments to construct the filter processor with."""
     gain_processor_kwargs: dict[str, Any] | None = None
     """Keyword arguments to construct the gain processor with."""
+    spatialization_kwargs: dict[str, Any] | None = None
+    """Keyword arguments to construct the spatialization technique with."""
 
     dataset_variable_mapping: dict[str, list[str]] = field(
         default_factory=lambda: {
@@ -46,6 +51,9 @@ class AuralizationEngineConfig:
         }
     )
     """Mapping of variable names to alternative variable names in the dataset."""
+
+    combine_paths: bool = True
+    """If `True`, the processed signals from different paths are combined."""
 
 
 class AuralizationEngine:
@@ -106,17 +114,19 @@ class AuralizationEngine:
     def __init__(self, config: AuralizationEngineConfig) -> None:
         self._config = config
 
-        def find_class(class_name: str) -> type:
-            """Find a class in the audio_processor module based on the class name."""
-            for name, obj in vars(ap).items():
+        def find_class(class_name: str, module: Any) -> type:
+            """Find a class in the given module based on the class name."""
+            for name, obj in vars(module).items():
                 if name.lower() == class_name.lower():
                     return obj
-            msg = f"Class '{class_name}' not found in audio_processor"
+            msg = f"Class '{class_name}' not found in {module.__name__}."
             raise ValueError(msg)
 
-        self._delay_processor = find_class(config.delay_processor_type)
-        self._filter_processor = find_class(config.filter_processor_type)
-        self._gain_processor = find_class(config.gain_processor_type)
+        self._delay_processor = find_class(config.delay_processor_type, ap)
+        self._filter_processor = find_class(config.filter_processor_type, ap)
+        self._gain_processor = find_class(config.gain_processor_type, ap)
+
+        self._spatialization = find_class(config.spatialization_type, sp)
 
         try:
             dummy_filter_processor: FilterProcessor = self._filter_processor(
@@ -140,6 +150,12 @@ class AuralizationEngine:
     ) -> pf.Signal:
         """
         Auralize the input audio signal based on the given dataset of auralization parameters.
+
+        The auralization can also be spatialized using a spatialization technique.
+        This is defined in the configuration of the auralization engine.
+        Please note, that depending on the spatialization technique, the number of output channels can differ.
+        The dimensions of the output audio signal will be `(sr_pairs, output_channels, paths, samples)`.
+        If `combine_paths` is `True`, the output audio signal will be summed over the paths dimension.
 
         For auralizations with multiple sound sources and receivers, the input audio signal must have a `cshape` equal to the number of sound sources.
         Also note, that `cdim` should be 1.
@@ -198,14 +214,24 @@ class AuralizationEngine:
             for _ in range(num_sr_pairs)
         ]
 
+        try:
+            spatialization: sp.SpatializationBase = self._spatialization(**self._config.spatialization_kwargs or {})
+        except TypeError as e:
+            msg = f"The type '{self._spatialization.__name__}' cannot be instantiated."
+            raise TypeError(msg) from e
+
         input_buffer = SignalBuffer(block_size, input_audio)
         if input_audio.sampling_rate != sample_rate:
             input_buffer.sampling_rate = sample_rate
+
+        max_num_paths = max(self._determine_num_paths_per_sr_pairs(auralization_parameters_dataset, sr_pairs).values())
 
         output_audio = pf.Signal(
             np.zeros(
                 (
                     num_sr_pairs,
+                    spatialization.output_channels or 1,
+                    max_num_paths,
                     (auralization_parameters_dataset["block"].size + vdl_pre_fill_blocks) * block_size,
                 )
             ),
@@ -226,18 +252,28 @@ class AuralizationEngine:
             ):
                 block_slice = auralization_parameters_dataset.sel(block=block_index)
 
-                for i, (pipeline, sr_pair) in enumerate(zip(auralization_pipelines, sr_pairs)):
+                for sr_index, (pipeline, sr_pair) in enumerate(zip(auralization_pipelines, sr_pairs)):
                     sr_block_slice = block_slice.where(
                         (block_slice.sound_source_id == sr_pair[0]) & (block_slice.sound_receiver_id == sr_pair[1]),
                         drop=True,
                     )
                     self._update_pipeline_parameters(pipeline, sr_block_slice, sample_rate)
 
-                    output_block[i, :] = pipeline.process(input_block[source_id_input_channel_map[sr_pair[0]], :])
+                    temp_result = pipeline.process(
+                        input_block[source_id_input_channel_map[sr_pair[0]], :], combine=False
+                    )
+
+                    temp_result = spatialization.process(temp_result, sr_block_slice)
+
+                    # index is: sr_index, spatialization_output_channel, path_index, sample
+                    output_block[sr_index, :, : temp_result.shape[1], :] = temp_result
 
                 pbar.update()
 
         output_audio.time = output_audio.time[..., vdl_pre_fill_blocks * block_size :]
+
+        if self._config.combine_paths:
+            output_audio.time = output_audio.time.sum(axis=-2)
 
         return output_audio
 
@@ -440,3 +476,25 @@ class AuralizationEngine:
 
         msg = "The input data domain is not valid. No dimension with a suitable name was found."
         raise ValueError(msg)
+
+    def _determine_num_paths_per_sr_pairs(
+        self, ds: xr.Dataset, sr_pairs: list[tuple[int, int]]
+    ) -> dict[tuple[int, int], int]:
+        """
+        Determine the number of paths for each source-receiver pair.
+
+        Args:
+            ds: The dataset to validate.
+            sr_pairs: The source-receiver pairs to validate.
+
+        Returns:
+            A dictionary with the number of paths for each source-receiver pair.
+        """
+        num_paths_per_sr_pairs = {}
+
+        for sr_pair in sr_pairs:
+            num_paths_per_sr_pairs[sr_pair] = ds.where(
+                (ds.sound_source_id == sr_pair[0]) & (ds.sound_receiver_id == sr_pair[1]), drop=True
+            )["paths"].size
+
+        return num_paths_per_sr_pairs

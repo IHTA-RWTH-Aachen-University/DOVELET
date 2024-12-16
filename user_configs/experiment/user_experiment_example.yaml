@@ -5,7 +5,7 @@ experiment:
   auralization_parameter_dataset: data/wedge.nc
   block_size: 256
   sample_rate: 44100
-  name: user_experiment_example
+  name: user_experiment_example-${file_print:${experiment.input_audio}}-${file_print:${experiment.auralization_parameter_dataset},-1}
 
 hydra:
   mode: MULTIRUN

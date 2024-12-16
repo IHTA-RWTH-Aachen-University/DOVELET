@@ -24,6 +24,22 @@ from dovelet.auralization_engine import AuralizationEngine, AuralizationEngineCo
 
 log = logging.getLogger("dovelet-app")
 
+resolver_name = "file_print"
+if not OmegaConf.has_resolver(resolver_name):
+    OmegaConf.register_new_resolver(resolver_name, lambda x, n=-1: Path(Path(x).parts[n]).stem)
+    """Register a new resolver to print the filename of a path.
+
+    This resolver can be used to print the filename of a path in the configuration.
+    The resolver takes an optional argument to specify the depth of the path.
+    The default value is -1, which prints the last part of the path.
+
+    Args:
+        x: The path to print.
+        n: The depth of the path to print.
+    """
+
+propagation_parameter_dataset_cache: dict[Path, Path] = {}
+
 
 def convert_to_nc(input_path: Path, working_dir: Path, store_raw) -> Path:
     """Convert a directory of json files to a NetCDF file.
@@ -38,6 +54,10 @@ def convert_to_nc(input_path: Path, working_dir: Path, store_raw) -> Path:
         working_dir: Working directory to store additional files in.
         store_raw: Store the raw auralization parameters in the working directory.
     """
+    if input_path in propagation_parameter_dataset_cache:
+        log.info("Using cached propagation parameters.")
+        return propagation_parameter_dataset_cache[input_path]
+
     with open(sorted(input_path.glob("*.json"))[0]) as f:
         data = json.load(f)
 
@@ -50,7 +70,42 @@ def convert_to_nc(input_path: Path, working_dir: Path, store_raw) -> Path:
         log.info("Converting auralization parameters to NetCDF.")
         json2nc(input_path, output_file)
 
+    propagation_parameter_dataset_cache[input_path] = output_file
+
     return output_file
+
+
+def write_output_audio(output_audio: pf.Signal, output_file: Path, *, separate_sr_pairs: bool) -> None:
+    """Write the output audio to a file.
+
+    This function writes the output audio to a file. If the output file format is not supported, a ValueError is raised.
+    If `separate_sr_pairs` is set to `True`, the output audio is written to separate files for each source and receiver pair.
+    If `separate_sr_pairs` is set to `False`, the output audio is flatten and written to a single file.
+
+    Args:
+        output_audio: The output audio to write.
+        output_file: The path to the output file.
+        separate_sr_pairs: Separate source and receiver pairs into different files.
+
+    Raises:
+        ValueError: If the output file format is not supported
+    """
+    output_channel_shape = output_audio.cshape
+
+    if available_formats_dict := pf.io.audio_formats():
+        available_formats = available_formats_dict.keys()
+
+    if output_file.suffix[1:].upper() in available_formats:
+        if separate_sr_pairs and output_channel_shape[0] > 1:
+            for i in range(output_channel_shape[0]):
+                pf.io.write_audio(
+                    output_audio[i], output_file.with_name(f"{output_file.stem}_sr-{i}{output_file.suffix}"), "FLOAT"
+                )
+        else:
+            pf.io.write_audio(output_audio.flatten(), output_file, "FLOAT")
+    else:
+        msg = f"Output format '{output_file.suffix[1:].upper()}' not supported."
+        raise ValueError(msg)
 
 
 @dataclass
@@ -92,6 +147,9 @@ class DoveletConfig:
 
     path_exclusion_regex: list[str] | None
     """List of regular expressions to exclude paths based on their name."""
+
+    separate_output_sr_pairs: bool = False
+    """Separate source and receiver pairs into different files."""
 
 
 @dataclass
@@ -222,7 +280,7 @@ def main(config: DoveletConfig) -> None:
 
     log.debug("Auralization complete. Writing output audio.")
 
-    pf.io.write_audio(output_audio, config.output_audio, "FLOAT")
+    write_output_audio(output_audio, config.output_audio, separate_sr_pairs=config.separate_output_sr_pairs)
 
     log.info("Output audio written to %s", config.output_audio)
 
