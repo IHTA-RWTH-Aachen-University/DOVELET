@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `IHTAConvolver` add option to not fade the initial impulse response (!25)
 - Add the basis for spatialization in the auralization engine (!26)
 - Add the option to return all paths separately in the auralization engine (!26)
+- Configure `cibuildwheel` for dovelet-code (!27)
 
 ### Changed
 
