@@ -74,4 +74,4 @@ exclude = ["external_libs/ITACoreLibs/*", "out/*"]
 "tests/**/*" = ["S101"]
 
 [tool.cibuildwheel]
-skip = ["pp*"]
+skip = ["cp39*", "cp310*", "cp311*","pp*"]
