@@ -178,6 +178,10 @@ build-wheel:
     - hatch build -c
     - hatch run cibuildwheel --archs native dovelet_core
     - mv .\wheelhouse\* dist\
+    - cd dovelet_core
+    - hatch build -c -t sdist
+    - mv dist\* ..\dist\
+    - cd ..
   artifacts:
     paths:
       - dist/
