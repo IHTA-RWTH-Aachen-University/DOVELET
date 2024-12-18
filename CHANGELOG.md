@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `IHTAConvolver` add option to not fade the initial impulse response (!25)
 - Add the basis for spatialization in the auralization engine (!26)
 - Add the option to return all paths separately in the auralization engine (!26)
-- Add a heuristic path duration exclude method to the main app (!27)
+- Add a heuristic path duration exclude method to the main app (!28)
 
 ### Changed
 
