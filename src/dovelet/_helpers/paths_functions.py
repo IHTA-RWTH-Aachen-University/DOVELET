@@ -8,6 +8,7 @@ import logging
 import re
 from collections.abc import Iterable
 
+import numpy as np
 import xarray as xr  # noqa TCH002
 
 log = logging.getLogger("dovelet-app")
@@ -57,3 +58,84 @@ def exclude_paths(ds: xr.Dataset, *, exclude_regex: list[str]) -> xr.Dataset:
         ds = ds.drop_isel(paths=indices)
 
     return ds
+
+
+def exclude_path_duration_limit(ds: xr.Dataset, *, min_block_duration: int) -> xr.Dataset:
+    """Exclude paths from the dataset based on their duration.
+
+    Paths are excluded if they contain sections of duration smaller or equal to the minimum block duration.
+    The duration of a section is determined by counting the number of consecutive non-nan blocks in the path.
+
+    Args:
+        ds: Dataset containing the paths.
+        min_block_duration: Minimum duration of a path in number of blocks.
+
+    Returns:
+        Dataset with the paths excluded.
+
+    Raises:
+        ValueError: If the dataset does not contain the necessary variable 'sound_source_id'.
+    """
+    if "sound_source_id" not in ds:
+        msg = "The dataset does not contain the necessary variable 'sound_source_id'."
+        raise ValueError(msg)
+
+    source_ids = ds["sound_source_id"]
+
+    paths = ds["paths"]
+    indices_set: set[int] = set()
+
+    for i, path in enumerate(paths):
+        path_slice = source_ids.sel(paths=path)
+
+        consecutive_non_nan = _determine_path_duration(path_slice)
+
+        if all(block <= min_block_duration for block in consecutive_non_nan):
+            indices_set.add(i)
+        elif any(block <= min_block_duration for block in consecutive_non_nan):
+            log_msg = f"Path '{path.values}' has sections of duration smaller or equal to {min_block_duration} blocks. Sections of size {sorted(set(consecutive_non_nan))} found."
+            log.warning(log_msg)
+
+            sections = {block: consecutive_non_nan.count(block) for block in set(consecutive_non_nan)}
+            log_msg = "\n".join([f"sections of size {block}: {sections[block]}" for block in sorted(sections)])
+            log.debug(log_msg)
+
+    indices = sorted(indices_set)
+
+    if indices:
+        log_msg = f"Excluded paths due to too short section length: {', '.join([paths.values[i] for i in indices])}"
+        log.info(log_msg)
+
+        ds = ds.drop_isel(paths=indices)
+
+    return ds
+
+
+def _determine_path_duration(path_slice: xr.DataArray) -> list[int]:
+    """Determine the duration of a path in blocks.
+
+    The duration is determined by counting the number of consecutive non-nan values in the path.
+
+    Args:
+        path_slice: Slice of the dataset containing the path.
+
+    Returns:
+        List containing the duration of each section of consecutive non-nan values in the path in number of blocks."""
+    consecutive_non_nan = [0]
+
+    path_slice_numpy = path_slice.values
+
+    for j in range(len(path_slice)):
+        if np.isnan(path_slice_numpy[j]):
+            if consecutive_non_nan[-1] != 0:
+                consecutive_non_nan.append(0)
+            else:
+                continue
+
+        if not np.isnan(path_slice_numpy[j]):
+            consecutive_non_nan[-1] += 1
+
+    if consecutive_non_nan[-1] == 0:
+        consecutive_non_nan.pop()
+
+    return consecutive_non_nan
