@@ -7,7 +7,7 @@ name = "dovelet"
 dynamic = ["version"]
 description = "DSP for Outdoor Virtual Environments: Layout and Evaluation Testbed"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.9"
 license = "Apache-2.0"
 keywords = []
 authors = [
@@ -16,6 +16,9 @@ authors = [
 classifiers = [
     "Development Status :: 1 - Planning",
     "Programming Language :: Python",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: Implementation :: CPython",
@@ -60,6 +63,7 @@ dependencies = [
     "pytest-resource-path",
     "pytest-plt",
     "bump-my-version",
+    "cibuildwheel",
 ]
 [tool.hatch.envs.default.scripts]
 dovelet-app = "py src/dovelet/application/__main__.py {args}"
