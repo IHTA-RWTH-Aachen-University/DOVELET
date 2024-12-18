@@ -7,7 +7,7 @@ name = "dovelet_core"
 dynamic = ["version"]
 description = "C++ binding to IHTA DSP features"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.9"
 authors = [
     { name = "Pascal Palenda", email = "pascal.palenda@akustik.rwth-aachen.de" },
 ]
@@ -16,6 +16,9 @@ classifiers = [
     "Development Status :: 1 - Planning",
     "License :: OSI Approved :: Apache Software License",
     "Programming Language :: Python",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: C++",
@@ -69,3 +72,6 @@ exclude = ["external_libs/ITACoreLibs/*", "out/*"]
 [tool.ruff.lint.per-file-ignores]
 "scripts/**/*" = ["S607", "T201", "INP001"]
 "tests/**/*" = ["S101"]
+
+[tool.cibuildwheel]
+skip = ["pp*"]
