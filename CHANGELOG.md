@@ -14,13 +14,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `IHTAConvolver` add option to not fade the initial impulse response (!25)
 - Add the basis for spatialization in the auralization engine (!26)
 - Add the option to return all paths separately in the auralization engine (!26)
-- Add a heuristic path duration exclude method to the main app (!27)
-- Miscelanous improvements (!tbd)
+- Configure `cibuildwheel` for dovelet-code (!27)
+- Add a heuristic path duration exclude method to the main app (!28)
+- Miscelanous improvements (!29)
     - Improve the log output for the considered paths
     - Add a diffraction fading function
 
 ### Changed
 
+- Only run CI preparation job when needed (!22)
 - `IHTAConvolver` change the default value of the `exchange_function` to `switch` (!25)
 - Adapt the main application to the new auralization engine (!26)
 

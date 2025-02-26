@@ -178,7 +178,9 @@ def test_exclude_path_duration_limit_info_logged(mocker):
     min_block_duration = 2
     log = mocker.patch("dovelet._helpers.paths_functions.log")
     exclude_path_duration_limit(ds, min_block_duration=min_block_duration)
-    log.info.assert_any_call("Path path4 has sections of duration smaller or equal to 2 blocks.")
+    log.warning.assert_any_call(
+        "Path 'path4' has sections of duration smaller or equal to 2 blocks. Sections of size [1, 3] found."
+    )
 
 
 def test_exclude_path_duration_limit_missing_sound_source_id():
