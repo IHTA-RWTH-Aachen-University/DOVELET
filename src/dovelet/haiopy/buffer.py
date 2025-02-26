@@ -2,6 +2,9 @@
 #
 # SPDX-License-Identifier: MIT
 
+# fmt: off
+# ruff: noqa
+
 """Buffer classes for block-wise iteration of audio data.
 
 The module is taken from the preliminary implementation of the `haiopy` package.
@@ -502,3 +505,5 @@ class NoiseGenerator(_Buffer):
 
     def _reset(self):
         super()._reset()
+
+# fmt: on
