@@ -12,4 +12,5 @@ reflection_order: null
 diffraction_order: null
 combined_order: null
 path_exclusion_regex: null
+diffraction_fading_blocks: 0
 separate_output_sr_pairs: false

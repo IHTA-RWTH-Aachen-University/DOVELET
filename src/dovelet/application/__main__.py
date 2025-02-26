@@ -16,6 +16,7 @@ from hydra.core.config_store import ConfigStore
 from hydra.utils import get_original_cwd, instantiate
 from omegaconf import MISSING, OmegaConf
 
+from dovelet._helpers.diffraction_fading import block_diffraction_fading
 from dovelet._helpers.order_functions import limit_order
 from dovelet._helpers.paths_functions import exclude_path_duration_limit, exclude_paths
 from dovelet.application.json2nc import json2nc
@@ -148,6 +149,9 @@ class DoveletConfig:
     path_exclusion_regex: list[str] | None
     """List of regular expressions to exclude paths based on their name."""
 
+    diffraction_fading_blocks: int
+    """Number of blocks to fade diffraction gains."""
+
     separate_output_sr_pairs: bool = False
     """Separate source and receiver pairs into different files."""
 
@@ -264,6 +268,10 @@ def main(config: DoveletConfig) -> None:
 
     auralization_parameters_dataset = xr.open_dataset(config.auralization_parameter_dataset)
 
+    log.info(
+        "Propagation parameter dataset loaded with %s paths.", len(auralization_parameters_dataset.coords["paths"])
+    )
+
     log.debug("Read auralization parameters dataset.")
 
     auralization_parameters_dataset = exclude_path_duration_limit(
@@ -279,14 +287,26 @@ def main(config: DoveletConfig) -> None:
         combined_order=config.combined_order,
     )
 
-    log.debug("Limited order of auralization parameters.")
+    log.info(
+        "Limited order of auralization parameters. Now contains %s paths.",
+        len(auralization_parameters_dataset.coords["paths"]),
+    )
 
     if config.path_exclusion_regex:
         auralization_parameters_dataset = exclude_paths(
             auralization_parameters_dataset, exclude_regex=config.path_exclusion_regex
         )
 
-        log.debug("Excluded paths from auralization parameters.")
+        log.info(
+            "Excluded paths from auralization parameters. Now contains %s paths.",
+            len(auralization_parameters_dataset.coords["paths"]),
+        )
+
+    if config.diffraction_fading_blocks > 0:
+        log.info("Apply diffraction fading.")
+        auralization_parameters_dataset = block_diffraction_fading(
+            auralization_parameters_dataset, fading_blocks=config.diffraction_fading_blocks
+        )
 
     log.debug("Starting auralization.")
 

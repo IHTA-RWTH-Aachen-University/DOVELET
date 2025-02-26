@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add the option to return all paths separately in the auralization engine (!26)
 - Configure `cibuildwheel` for dovelet-code (!27)
 - Add a heuristic path duration exclude method to the main app (!28)
+- Miscelanous improvements (!29)
+    - Improve the log output for the considered paths
+    - Add a diffraction fading function
 
 ### Changed
 
