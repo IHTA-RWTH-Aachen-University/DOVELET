@@ -13,6 +13,8 @@ def test_simovdl_zero_delay():
 
     cursor = vdl.add_cursor()
 
+    vdl.set_delay(cursor, 0)
+
     data = vdl.read_block(cursor)
 
     assert_array_equal(data, block)
