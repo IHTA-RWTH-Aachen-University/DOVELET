@@ -112,19 +112,23 @@ def test_exclude_paths_non_string_paths():
 def test__determine_path_duration():
     path_slice = xr.DataArray([1, 1, 1, 1, 1, 1, 1], dims="block")
     result = _determine_path_duration(path_slice)
-    assert result == [7]
+    assert result.non_nan_blocks == [7]
+    assert result.nan_blocks == []
 
     path_slice = xr.DataArray([np.nan, 1, np.nan, 1, np.nan, 1, np.nan], dims="block")
     result = _determine_path_duration(path_slice)
-    assert result == [1, 1, 1]
+    assert result.non_nan_blocks == [1, 1, 1]
+    assert result.nan_blocks == [1, 1, 1, 1]
 
     path_slice = xr.DataArray([np.nan, np.nan, 1, 1, np.nan, np.nan, np.nan], dims="block")
     result = _determine_path_duration(path_slice)
-    assert result == [2]
+    assert result.non_nan_blocks == [2]
+    assert result.nan_blocks == [2, 3]
 
     path_slice = xr.DataArray([np.nan, 1, np.nan, 1, 1, 1, np.nan], dims="block")
     result = _determine_path_duration(path_slice)
-    assert result == [1, 3]
+    assert result.non_nan_blocks == [1, 3]
+    assert result.nan_blocks == [1, 1, 1]
 
 
 def test_exclude_path_duration_limit():
