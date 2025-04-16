@@ -153,3 +153,58 @@ def _determine_path_duration(path_slice: xr.DataArray) -> PathDuration:
         non_nan_blocks=consecutive_non_nan,
         nan_blocks=consecutive_nan_blocks,
     )
+
+
+def exclude_path_with_holes(ds: xr.Dataset, *, min_hole_duration: int) -> xr.Dataset:
+    """Exclude paths from the dataset based on the duration of their "holes.
+
+    In this context, a "hole" is defined as a section of consecutive nan values in the path.
+    Paths are excluded if they contain sections of holes smaller or equal to the minimum hole duration anywhere in the whole dataset.
+
+    Args:
+        ds: Dataset containing the paths.
+        min_hole_duration: Minimum duration of a hole in number of blocks.
+
+    Returns:
+        Dataset with the paths excluded.
+
+    Raises:
+        ValueError: If the dataset does not contain the necessary variable 'sound_source_id'.
+    """
+    if "sound_source_id" not in ds:
+        msg = "The dataset does not contain the necessary variable 'sound_source_id'."
+        raise ValueError(msg)
+
+    source_ids = ds["sound_source_id"]
+
+    paths = ds["paths"]
+    indices_set: set[int] = set()
+
+    for i, path in enumerate(paths):
+        path_slice = source_ids.sel(paths=path)
+
+        consecutive_nan = _determine_path_duration(path_slice).nan_blocks
+
+        if not consecutive_nan:
+            continue
+
+        if all(block <= min_hole_duration for block in consecutive_nan):
+            indices_set.add(i)
+        elif any(block <= min_hole_duration for block in consecutive_nan):
+            log_msg = f"Path '{path.values}' has holes duration smaller or equal to {min_hole_duration} blocks. Sections of size {sorted(set(consecutive_nan))} found. Excluding path."
+            log.warning(log_msg)
+            indices_set.add(i)
+
+            sections = {block: consecutive_nan.count(block) for block in set(consecutive_nan)}
+            log_msg = "\n".join([f"sections of size {block}: {sections[block]}" for block in sorted(sections)])
+            log.debug(log_msg)
+
+    indices = sorted(indices_set)
+
+    if indices:
+        log_msg = f"Excluded paths due to holes: {', '.join([paths.values[i] for i in indices])}"
+        log.info(log_msg)
+
+        ds = ds.drop_isel(paths=indices)
+
+    return ds
