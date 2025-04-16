@@ -14,11 +14,13 @@ variables:
 before_script:
   - cd dovelet_core/external_libs/ITACoreLibs
   - git remote set-branches origin '*'
-  - git pull --all --ff-only
+  - git fetch --all
   - git checkout develop
+  - git pull --all --ff-only
   - git submodule foreach git remote set-branches origin '*'
-  - git submodule foreach git pull --all --ff-only
+  - git submodule foreach git fetch --all
   - git submodule foreach git checkout develop
+  - git submodule foreach git pull --all --ff-only
   - cd $CI_PROJECT_DIR
 
 stages:
