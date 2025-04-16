@@ -7,6 +7,7 @@ from __future__ import annotations
 import logging
 import re
 from collections.abc import Iterable
+from dataclasses import dataclass
 
 import numpy as np
 import xarray as xr  # noqa TCH002
@@ -88,7 +89,7 @@ def exclude_path_duration_limit(ds: xr.Dataset, *, min_block_duration: int) -> x
     for i, path in enumerate(paths):
         path_slice = source_ids.sel(paths=path)
 
-        consecutive_non_nan = _determine_path_duration(path_slice)
+        consecutive_non_nan = _determine_path_duration(path_slice).non_nan_blocks
 
         if all(block <= min_block_duration for block in consecutive_non_nan):
             indices_set.add(i)
@@ -111,7 +112,13 @@ def exclude_path_duration_limit(ds: xr.Dataset, *, min_block_duration: int) -> x
     return ds
 
 
-def _determine_path_duration(path_slice: xr.DataArray) -> list[int]:
+@dataclass
+class PathDuration:
+    non_nan_blocks: list[int]
+    nan_blocks: list[int]
+
+
+def _determine_path_duration(path_slice: xr.DataArray) -> PathDuration:
     """Determine the duration of a path in blocks.
 
     The duration is determined by counting the number of consecutive non-nan values in the path.
@@ -120,8 +127,10 @@ def _determine_path_duration(path_slice: xr.DataArray) -> list[int]:
         path_slice: Slice of the dataset containing the path.
 
     Returns:
-        List containing the duration of each section of consecutive non-nan values in the path in number of blocks."""
+        PathDuration: A dataclass containing the number of non-nan blocks and nan blocks.
+    """
     consecutive_non_nan = [0]
+    consecutive_nan_blocks = [0]
 
     path_slice_numpy = path_slice.values
 
@@ -129,13 +138,18 @@ def _determine_path_duration(path_slice: xr.DataArray) -> list[int]:
         if np.isnan(path_slice_numpy[j]):
             if consecutive_non_nan[-1] != 0:
                 consecutive_non_nan.append(0)
-            else:
-                continue
-
-        if not np.isnan(path_slice_numpy[j]):
+            consecutive_nan_blocks[-1] += 1
+        else:
+            if consecutive_nan_blocks[-1] != 0:
+                consecutive_nan_blocks.append(0)
             consecutive_non_nan[-1] += 1
 
     if consecutive_non_nan[-1] == 0:
         consecutive_non_nan.pop()
+    if consecutive_nan_blocks[-1] == 0:
+        consecutive_nan_blocks.pop()
 
-    return consecutive_non_nan
+    return PathDuration(
+        non_nan_blocks=consecutive_non_nan,
+        nan_blocks=consecutive_nan_blocks,
+    )
