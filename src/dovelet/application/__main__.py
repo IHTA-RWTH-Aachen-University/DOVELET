@@ -18,7 +18,7 @@ from omegaconf import MISSING, OmegaConf
 
 from dovelet._helpers.diffraction_fading import block_diffraction_fading
 from dovelet._helpers.order_functions import limit_order
-from dovelet._helpers.paths_functions import exclude_path_duration_limit, exclude_paths
+from dovelet._helpers.paths_functions import exclude_path_duration_limit, exclude_path_with_holes, exclude_paths
 from dovelet.application.json2nc import json2nc
 from dovelet.application.paths2nc import paths2nc
 from dovelet.auralization_engine import AuralizationEngine, AuralizationEngineConfig
@@ -169,6 +169,19 @@ class DoveletConfig:
         It does not consider the actual content of the paths and might exclude relevant paths and thus lead to artefacts.
     """
 
+    min_hole_duration: int = 2
+    """Minimum duration for a hole in the path to be excluded.
+
+    Paths are excluded if they contain holes, i.e. sections where the path is not defined, that are smaller or equal to the minimum hole duration.
+    A hole is determined by counting the number of consecutive nan blocks in the path.
+
+    This can be used to exclude paths that drop out for a short duration.
+
+    Note:
+        This is a simple heuristic to exclude paths based on their duration.
+        It does not consider the actual content of the paths and might exclude relevant paths and thus lead to artefacts.
+    """
+
 
 @dataclass
 class BaseConfig:
@@ -276,6 +289,10 @@ def main(config: DoveletConfig) -> None:
 
     auralization_parameters_dataset = exclude_path_duration_limit(
         auralization_parameters_dataset, min_block_duration=config.minimum_block_duration
+    )
+
+    auralization_parameters_dataset = exclude_path_with_holes(
+        auralization_parameters_dataset, min_hole_duration=config.min_hole_duration
     )
 
     log.debug("Excluded paths based on duration.")
