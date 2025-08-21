@@ -387,10 +387,9 @@ class AuralizationEngine:
 
                 num_samples = air_attenuation_sig.n_samples
 
-                if isinstance(directivity_data, pf.FrequencyData):
+                if not isinstance(directivity_data, pf.Signal):
                     directivity_sig = interpolate_directivity(directivity_data, num_samples, sample_rate)
-
-                if isinstance(directivity_data, pf.Signal):
+                else:
                     if directivity_data.n_samples < num_samples:
                         directivity_sig = pf.dsp.pad_zeros(directivity_data, num_samples - directivity_data.n_samples)
                     else:
