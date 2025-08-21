@@ -4,9 +4,66 @@
 
 from __future__ import annotations
 
+import warnings
+from pathlib import Path
+from typing import Literal
+
 import numpy as np
 import pyfar as pf
 import scipy.spatial.transform as spt
+
+DIRECTIVITY_CACHE: dict[Path, tuple[pf.Signal | pf.FrequencyData, pf.Coordinates, pf.Coordinates]] = {}
+
+
+def get_directivity_from_orientation(
+    orientation_quaternion: np.ndarray,
+    directivity_file: Path | str,
+    *,
+    directivity_type: Literal["source", "receiver"] = "source",
+    forward_direction: np.ndarray | None = None,
+    scalar_first: bool = True,
+) -> pf.Signal | pf.FrequencyData:
+    if orientation_quaternion.shape != (4,):
+        msg = "Orientation quaternion must be a 1D array of length 4."
+        raise ValueError(msg)
+
+    if not isinstance(directivity_file, Path):
+        directivity_file = Path(directivity_file)
+
+    if not directivity_file.exists():
+        msg = f"Directivity file '{directivity_file}' does not exist."
+        raise FileNotFoundError(msg)
+
+    if directivity_type not in ["source", "receiver"]:
+        msg = f"Invalid type '{directivity_type}'. Must be 'source' or 'receiver'."
+        raise ValueError(msg)
+
+    if directivity_file not in DIRECTIVITY_CACHE:
+        DIRECTIVITY_CACHE[directivity_file] = pf.io.read_sofa(directivity_file)
+
+        _, source_coords, receiver_coords = DIRECTIVITY_CACHE[directivity_file]
+
+        if directivity_type == "source" and receiver_coords.csize <= 1:
+            msg = "Directivity for the source only defines a single receiver point."
+            warnings.warn(msg, stacklevel=2)
+
+        if directivity_type == "receiver" and source_coords.csize <= 1:
+            msg = "Directivity for the receiver only defines a single source point."
+            warnings.warn(msg, stacklevel=2)
+
+    directivity_data, source_coords, receiver_coords = DIRECTIVITY_CACHE[directivity_file]
+
+    requested_direction = get_direction_from_orientation(
+        orientation_quaternion, forward_direction=forward_direction, scalar_first=scalar_first
+    )
+
+    idx = 0
+    if directivity_type == "source":
+        idx, _ = receiver_coords.find_nearest(requested_direction)
+    else:
+        idx, _ = source_coords.find_nearest(requested_direction)
+
+    return directivity_data[idx]
 
 
 def get_direction_from_orientation(
