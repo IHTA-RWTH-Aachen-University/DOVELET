@@ -29,6 +29,10 @@ def dummy_dataset() -> xr.Dataset:
     )
     third_oct_center_frequencies = np.insert(third_oct_center_frequencies, 0, 20, axis=0)  # type: ignore
 
+    # Create a matrix of zeros with shape (4, 4, 4), then set the first element of the last dimension to one
+    source_wavefront_rotation = np.zeros((4, 4, 4))
+    source_wavefront_rotation[..., 0] = 1
+
     return xr.Dataset(
         {
             "sound_source_id": (["paths", "block"], np.ones((4, 4))),
@@ -58,10 +62,12 @@ def dummy_dataset() -> xr.Dataset:
                 ["paths", "block"],
                 np.array([[0, 1, 0, 1], [np.nan, np.nan, np.nan, np.nan], [1, 1, 1, 1], [0, 0, 0, 0]]),
             ),
+            "source_wavefront_rotation": (["paths", "block", "quaternion"], source_wavefront_rotation),
         },
         coords={
             "frequency": third_oct_center_frequencies,
             "vector": ["x", "y", "z"],
+            "quaternion": ["w", "x", "y", "z"],
             "paths": ["s1r1_1", "s1r1_2", "s1r2_1", "s1r2_2"],
         },
     )
