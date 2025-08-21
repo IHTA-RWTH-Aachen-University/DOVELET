@@ -390,10 +390,13 @@ class AuralizationEngine:
                 if not isinstance(directivity_data, pf.Signal):
                     directivity_sig = interpolate_directivity(directivity_data, num_samples, sample_rate)
                 else:
-                    if directivity_data.n_samples < num_samples:
-                        directivity_sig = pf.dsp.pad_zeros(directivity_data, num_samples - directivity_data.n_samples)
+                    directivity_sig = directivity_data
+                    if directivity_sig.sampling_rate != sample_rate:
+                        directivity_sig: pf.Signal = pf.dsp.resample(directivity_sig, sample_rate)  # type: ignore
+
+                    if directivity_sig.n_samples < num_samples:
+                        directivity_sig = pf.dsp.pad_zeros(directivity_sig, num_samples - directivity_sig.n_samples)
                     else:
-                        directivity_sig = directivity_data
                         directivity_sig.time = directivity_data.time[..., :num_samples]
 
                 filter_spec_sig = pf.dsp.convolve(filter_spec_sig, directivity_sig, mode="cut", method="fft")  # type: ignore

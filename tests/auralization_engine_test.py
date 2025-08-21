@@ -830,7 +830,43 @@ def test_create_auralization_parameters_with_directivity_freq_data(dummy_dataset
     assert params.gain == float(path_slice["spreading_loss"] * path_slice["diffraction_gain"])
     assert_allclose(params.filter, filter_spec_sig.freq[0, :])  # type: ignore
     assert_allclose(
-        params.filter, pf.signals.impulse(60, delay=30, sampling_rate=44100, amplitude=scale_factor).freq[0, :]
+        params.filter,
+        pf.signals.impulse(60, delay=30, sampling_rate=44100, amplitude=scale_factor).freq[0, :],  # type: ignore
+    )  # type: ignore
+
+    directivity_function.assert_called_once()
+    arguments = directivity_function.call_args[0]
+    assert len(arguments) == 2
+    assert np.array_equal(arguments[0], np.array([1.0, 0.0, 0.0, 0.0]))
+    assert arguments[1] == "test_directivity_1"
+
+
+def test_create_auralization_parameters_with_directivity_different_sampling_rate(dummy_dataset, mocker):
+    directivity_function = mocker.patch("dovelet.auralization_engine.get_directivity_from_orientation")
+
+    directivity = pf.signals.impulse(60, delay=0, amplitude=0.6, sampling_rate=48000)  # type: ignore
+    directivity_function.return_value = directivity
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+    )
+    engine = AuralizationEngine(config)
+    engine.input_data_domain = "frequency"
+    engine.filter_processor_input_data_domain = "frequency"
+
+    path_slice = dummy_dataset.sel(paths="s1r1_1", block=0)
+    path_slice["object_interaction_phase"] = np.arange(31) * np.pi
+    sample_rate = 44100
+
+    mocker.patch.object(engine, "_has_dataset_variable", return_value=True)
+
+    params = engine._create_auralization_parameters(path_slice, sample_rate, "test_directivity_1")
+
+    assert params.delay == float(path_slice["propagation_delay"])
+    assert params.gain == float(path_slice["spreading_loss"] * path_slice["diffraction_gain"])
+    assert_allclose(
+        params.filter, pf.signals.impulse(60, delay=30, sampling_rate=44100, amplitude=0.6).freq[0, :], atol=1e-3
     )  # type: ignore
 
     directivity_function.assert_called_once()
