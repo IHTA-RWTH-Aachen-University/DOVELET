@@ -18,6 +18,22 @@ DIRECTIVITY_CACHE: dict[Path, tuple[pf.Signal | pf.FrequencyData, pf.Coordinates
 def interpolate_directivity(
     frequency_data: pf.FrequencyData, num_samples: int, sampling_rate: int, *, over_sampling_factor: int = 1
 ) -> pf.Signal:
+    """
+    Interpolate the directivity data to a higher resolution and apply minimum phase.
+
+    As there can be the case where the low frequency content is not sampled sufficiently high, an over-sampling factor can be applied.
+    This will interpolate the data to a higher frequency resolution.
+    And then truncates the time samples to the originally requested number of samples.
+
+    Args:
+        frequency_data: The frequency data to interpolate.
+        num_samples: The number of samples to generate.
+        sampling_rate: The sampling rate of the original signal.
+        over_sampling_factor: The factor by which to over-sample the signal.
+
+    Returns:
+        The interpolated signal.
+    """
     num_samples_over_sampled = num_samples * over_sampling_factor
 
     interpolation = pf.dsp.InterpolateSpectrum(
@@ -40,6 +56,26 @@ def get_directivity_from_orientation(
     forward_direction: np.ndarray | None = None,
     scalar_first: bool = True,
 ) -> pf.Signal | pf.FrequencyData:
+    """
+    Get the directivity data for a given orientation from a directivity file.
+
+    This method retrieves the directivity data corresponding to the specified orientation quaternion.
+    In order to speed up the retrieval process, the directivity data is cached after the first access.
+
+    Args:
+        orientation_quaternion: A 1D numpy array of length 4 representing the orientation as a quaternion.
+        directivity_file: The path to the directivity file (SOFA format).
+        directivity_type: The type of directivity to retrieve (source or receiver).
+        forward_direction: The forward direction vector (optional).
+        scalar_first: Whether the quaternion is in scalar-first format (optional).
+
+    Raises:
+        ValueError: If the orientation quaternion is not a 1D array of length 4, or if an invalid directivity type is specified.
+        FileNotFoundError: If the specified directivity file does not exist.
+
+    Returns:
+        The directivity data for the specified orientation.
+    """
     if orientation_quaternion.shape != (4,):
         msg = "Orientation quaternion must be a 1D array of length 4."
         raise ValueError(msg)
@@ -89,6 +125,17 @@ def get_direction_from_orientation(
     forward_direction: np.ndarray | None = None,
     scalar_first: bool = True,
 ) -> pf.Coordinates:
+    """
+    Retrieves the direction vector corresponding to the specified orientation quaternion.
+
+    Args:
+        orientation_quaternion: A 1D numpy array of length 4 representing the orientation as a quaternion.
+        forward_direction: A 1D numpy array of length 3 representing the forward direction (optional).
+        scalar_first: Whether the quaternion is in scalar-first format (optional).
+
+    Returns:
+        The direction vector corresponding to the specified orientation quaternion.
+    """
     if orientation_quaternion.shape != (4,):
         msg = "Orientation quaternion must be a 1D array of length 4."
         raise ValueError(msg)
