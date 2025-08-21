@@ -14,6 +14,7 @@ from dovelet._helpers.directivity_functions import (
     DIRECTIVITY_CACHE,
     get_direction_from_orientation,
     get_directivity_from_orientation,
+    interpolate_directivity,
 )
 
 
@@ -239,3 +240,19 @@ def test_get_directivity_from_orientation_hrtf(mocker, request):
 
     energy = pf.dsp.energy(result)
     assert energy[0] < energy[1], "Energy of the right channel should be greater than the left channel."
+
+
+def test_interpolate_directivity():
+    raw_data = pf.FrequencyData(np.random.rand(1, 30), pf.dsp.filter.fractional_octave_frequencies(num_fractions=3)[1])
+    result = interpolate_directivity(raw_data, num_samples=1024, sampling_rate=44100)
+    assert isinstance(result, pf.Signal)
+    assert result.n_samples == 1024
+    assert result.sampling_rate == 44100
+
+
+def test_interpolate_directivity_with_oversampling():
+    raw_data = pf.FrequencyData(np.random.rand(1, 30), pf.dsp.filter.fractional_octave_frequencies(num_fractions=3)[1])
+    result = interpolate_directivity(raw_data, num_samples=1024, sampling_rate=44100, over_sampling_factor=2)
+    assert isinstance(result, pf.Signal)
+    assert result.n_samples == 1024
+    assert result.sampling_rate == 44100

@@ -15,6 +15,23 @@ import scipy.spatial.transform as spt
 DIRECTIVITY_CACHE: dict[Path, tuple[pf.Signal | pf.FrequencyData, pf.Coordinates, pf.Coordinates]] = {}
 
 
+def interpolate_directivity(
+    frequency_data: pf.FrequencyData, num_samples: int, sampling_rate: int, *, over_sampling_factor: int = 1
+) -> pf.Signal:
+    num_samples_over_sampled = num_samples * over_sampling_factor
+
+    interpolation = pf.dsp.InterpolateSpectrum(
+        frequency_data, method="magnitude", kind=("next", "quadratic", "previous"), fscale="linear"
+    )
+    signal_interpolated = interpolation(num_samples_over_sampled, sampling_rate)
+
+    signal_interpolated = pf.dsp.minimum_phase(signal_interpolated, truncate=False)
+
+    signal_interpolated.time = signal_interpolated.time[..., :num_samples]
+
+    return signal_interpolated
+
+
 def get_directivity_from_orientation(
     orientation_quaternion: np.ndarray,
     directivity_file: Path | str,
