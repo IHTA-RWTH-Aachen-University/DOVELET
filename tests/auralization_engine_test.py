@@ -899,3 +899,33 @@ def test_auralization_engine_spatialization_instantiation_error(mocker, dummy_da
 
     with pytest.raises(TypeError, match="The type 'PassThrough' cannot be instantiated."):
         engine.auralize(pf.Signal(np.ones((1, 1024)), 44100), dummy_dataset, 256, 44100, vdl_pre_fill_blocks=0)
+
+
+def test_auralization_engine_directivity_is_selected_correctly(mocker, dummy_dataset):
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAConvolver",
+        gain_processor_type="DoveletGain",
+        source_directivity_mapping={
+            1: "source_directivity_1",
+            2: "source_directivity_2",
+        },
+    )
+    engine = AuralizationEngine(config)
+    engine.input_data_domain = "frequency"
+    engine.filter_processor_input_data_domain = "frequency"
+
+    create_func = mocker.patch.object(engine, "_create_auralization_parameters")
+    create_func.return_value = ap.AuralizationParameters(
+        delay=0.1,
+        gain=0.5,
+        filter=pf.signals.impulse(60, delay=30, sampling_rate=44100, amplitude=0.6).freq[0, :],  # type: ignore
+    )
+
+    engine.auralize(pf.Signal(np.ones((1, 1024)), 44100), dummy_dataset, 256, 44100, vdl_pre_fill_blocks=0)
+
+    # assert that create_func was called at least once
+    create_func.assert_called()
+    # and that in all calls the last argument was "source_directivity_1"
+    for call in create_func.call_args_list:
+        assert call.args[-1] == "source_directivity_1"
