@@ -8,6 +8,8 @@ import numpy as np
 import pyfar as pf
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     import xarray as xr
 
     from dovelet.audio_processor.base import FilterProcessor
@@ -16,6 +18,7 @@ from tqdm import tqdm
 
 import dovelet.audio_processor as ap
 import dovelet.spatialization as sp
+from dovelet._helpers.directivity_functions import get_directivity_from_orientation, interpolate_directivity
 from dovelet.haiopy.buffer import SignalBuffer
 
 NUM_THIRD_OCTAVE_BANDS = 31
@@ -54,6 +57,9 @@ class AuralizationEngineConfig:
 
     combine_paths: bool = True
     """If `True`, the processed signals from different paths are combined."""
+
+    source_directivity_mapping: dict[int, str | Path] = field(default_factory=dict)
+    """Mapping of source IDs to directivity files."""
 
 
 class AuralizationEngine:
@@ -257,7 +263,8 @@ class AuralizationEngine:
                         (block_slice.sound_source_id == sr_pair[0]) & (block_slice.sound_receiver_id == sr_pair[1]),
                         drop=True,
                     )
-                    self._update_pipeline_parameters(pipeline, sr_block_slice, sample_rate)
+                    source_directivity = self._config.source_directivity_mapping.get(sr_pair[0], None)
+                    self._update_pipeline_parameters(pipeline, sr_block_slice, sample_rate, source_directivity)
 
                     temp_result = pipeline.process(
                         input_block[source_id_input_channel_map[sr_pair[0]], :], combine=False
@@ -277,7 +284,13 @@ class AuralizationEngine:
 
         return output_audio
 
-    def _update_pipeline_parameters(self, pipeline: ap.Pipeline, block_slice: xr.Dataset, sample_rate: int) -> None:
+    def _update_pipeline_parameters(
+        self,
+        pipeline: ap.Pipeline,
+        block_slice: xr.Dataset,
+        sample_rate: int,
+        source_directivity: str | Path | None = None,
+    ) -> None:
         """
         Update the parameters of the given pipeline based on the given block slice of auralization parameters.
 
@@ -299,11 +312,15 @@ class AuralizationEngine:
         for paths_id in block_slice["paths"]:
             path_slice = block_slice.sel(paths=paths_id)
 
-            auralization_update[str(paths_id.values)] = self._create_auralization_parameters(path_slice, sample_rate)
+            auralization_update[str(paths_id.values)] = self._create_auralization_parameters(
+                path_slice, sample_rate, source_directivity
+            )
 
         pipeline.set_parameters(auralization_update)
 
-    def _create_auralization_parameters(self, path_slice: xr.Dataset, sample_rate: int) -> ap.AuralizationParameters:
+    def _create_auralization_parameters(
+        self, path_slice: xr.Dataset, sample_rate: int, source_directivity: str | Path | None = None
+    ) -> ap.AuralizationParameters:
         """
         Create a [`AuralizationParameters`][dovelet.audio_processor.pipeline.AuralizationParameters] object based on the given path slice of auralization parameters.
 
@@ -361,6 +378,26 @@ class AuralizationEngine:
             filter_spec_sig: pf.Signal = pf.dsp.convolve(
                 air_attenuation_sig, object_interaction_sig, mode="cut", method="fft"
             )  # type: ignore
+
+            if source_directivity is not None:
+                source_wavefront_orientation = self._access_dataset_variable(
+                    path_slice, "source_wavefront_rotation"
+                ).values
+                directivity_data = get_directivity_from_orientation(source_wavefront_orientation, source_directivity)
+
+                num_samples = air_attenuation_sig.n_samples
+
+                if isinstance(directivity_data, pf.FrequencyData):
+                    directivity_sig = interpolate_directivity(directivity_data, num_samples, sample_rate)
+
+                if isinstance(directivity_data, pf.Signal):
+                    if directivity_data.n_samples < num_samples:
+                        directivity_sig = pf.dsp.pad_zeros(directivity_data, num_samples - directivity_data.n_samples)
+                    else:
+                        directivity_sig = directivity_data
+                        directivity_sig.time = directivity_data.time[..., :num_samples]
+
+                filter_spec_sig = pf.dsp.convolve(filter_spec_sig, directivity_sig, mode="cut", method="fft")  # type: ignore
 
             if self.filter_processor_input_data_domain == "time":
                 filter_spec = filter_spec_sig.time[0, :]
