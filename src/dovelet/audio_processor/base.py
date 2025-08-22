@@ -70,8 +70,7 @@ class DelayProcessor(AudioProcessor):
         if len(delays) > len(self._delays):
             self._delays = np.append(self._delays, np.zeros(len(delays) - len(self._delays)))
 
-        # when delays contains nans, don't update the previously set delays
-        self._delays[~np.isnan(delays)] = delays[~np.isnan(delays)]
+        self._delays = delays
 
 
 class FilterProcessor(AudioProcessor):
