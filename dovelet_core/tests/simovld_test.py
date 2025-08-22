@@ -13,6 +13,8 @@ def test_simovdl_zero_delay():
 
     cursor = vdl.add_cursor()
 
+    vdl.set_delay(cursor, 0)
+
     data = vdl.read_block(cursor)
 
     assert_array_equal(data, block)
@@ -123,3 +125,33 @@ def test_simovdl_resampling():
     )
 
     assert_array_equal(result_fft_idx, expected_result_fft_idx)
+
+
+def test_simovdl_invalidate_cursor_with_nan_delay():
+    vdl = core.SIMOVDL(sample_rate=16, block_size=8, max_delay_samples=32)
+
+    ones = np.ones(8, dtype=np.float32)
+
+    cursor = vdl.add_cursor()
+
+    vdl.set_delay_time(cursor, 0)
+
+    vdl.write_block(ones / 10)
+    data = vdl.read_block_and_increment()
+    assert_array_equal(data[0], ones / 10)
+
+    vdl.set_delay_time(cursor, np.nan)
+
+    vdl.write_block(ones / 8)
+    data = vdl.read_block_and_increment()
+    assert_array_equal(data[0], np.zeros((8,), dtype=np.float32))
+
+    vdl.set_delay(cursor, 8)
+
+    vdl.write_block(ones / 5)
+    data = vdl.read_block_and_increment()
+    assert_array_equal(data[0], ones / 8)
+
+    vdl.write_block(ones / 4)
+    data = vdl.read_block_and_increment()
+    assert_array_equal(data[0], ones / 5)
