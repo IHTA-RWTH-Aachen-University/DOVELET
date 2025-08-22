@@ -163,6 +163,7 @@ markers = ["slow: marks tests as slow (deselect with '-m \"not slow\"')"]
 [[tool.mypy.overrides]]
 module = [
     "pyfar",
+    "sofar",
     "netCDF4",
     "hydra_callbacks",
     "mkdocs_gen_files",

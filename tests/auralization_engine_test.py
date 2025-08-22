@@ -866,8 +866,10 @@ def test_create_auralization_parameters_with_directivity_different_sampling_rate
     assert params.delay == float(path_slice["propagation_delay"])
     assert params.gain == float(path_slice["spreading_loss"] * path_slice["diffraction_gain"])
     assert_allclose(
-        params.filter, pf.signals.impulse(60, delay=30, sampling_rate=44100, amplitude=0.6).freq[0, :], atol=1e-3
-    )  # type: ignore
+        params.filter,
+        pf.signals.impulse(60, delay=30, sampling_rate=44100, amplitude=0.6).freq[0, :],  # type: ignore
+        atol=1e-3,
+    )
 
     directivity_function.assert_called_once()
     arguments = directivity_function.call_args[0]
