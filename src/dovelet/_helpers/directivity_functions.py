@@ -92,10 +92,9 @@ def get_directivity_from_orientation(
         raise ValueError(msg)
 
     if directivity_file not in DIRECTIVITY_CACHE:
-        DIRECTIVITY_CACHE[directivity_file] = pf.io.read_sofa(directivity_file)
+        data, source_coords, receiver_coords = pf.io.read_sofa(directivity_file)
 
-        _, source_coords, receiver_coords = DIRECTIVITY_CACHE[directivity_file]
-
+        first_dim_size = -1
         if directivity_type == "source" and receiver_coords.csize <= 1:
             msg = "Directivity for the source only defines a single receiver point."
             warnings.warn(msg, stacklevel=2)
@@ -103,6 +102,18 @@ def get_directivity_from_orientation(
         if directivity_type == "receiver" and source_coords.csize <= 1:
             msg = "Directivity for the receiver only defines a single source point."
             warnings.warn(msg, stacklevel=2)
+
+        first_dim_size = receiver_coords.csize if directivity_type == "source" else source_coords.csize
+
+        while data.cdim > 1 and data.cshape[0] != first_dim_size and data.cshape[0] == 1:
+            # remove the singleton dimension
+            data.freq = data.freq.squeeze(axis=0)
+
+        if data.cshape[0] != first_dim_size:
+            msg = "Directivity data shape does not match expected shape."
+            raise ValueError(msg)
+
+        DIRECTIVITY_CACHE[directivity_file] = (data, source_coords, receiver_coords)
 
     directivity_data, source_coords, receiver_coords = DIRECTIVITY_CACHE[directivity_file]
 
