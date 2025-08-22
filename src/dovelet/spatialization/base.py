@@ -20,11 +20,22 @@ class SpatializationBase(ABC):
     output_channels: int | None = None
     """Number of output channels of the spatialization technique."""
 
+    block_size: int
+    """Size of the audio blocks to be processed."""
+
+    sample_rate: int
+    """Sampling rate of the audio blocks to be processed."""
+
+    def __init__(self, block_size: int, sample_rate: int):
+        self.block_size = block_size
+        self.sample_rate = sample_rate
+
     @abstractmethod
-    def process(self, input_block: np.ndarray, wavefront_normal: xr.Dataset) -> np.ndarray:
+    def process(self, input_block: np.ndarray, block_slice: xr.Dataset) -> np.ndarray:
         """
         Abstract method to apply a spatialization to an input audio block.
 
         Args:
             input_block: Input audio block to be spatialized.
+            block_slice: The xarray dataset slice containing the relevant parameters for the current block.
         """

@@ -19,12 +19,12 @@ class PassThrough(SpatializationBase):
     def __init__(self):
         self.output_channels = 1
 
-    def process(self, input_block: np.ndarray, wavefront_normal: xr.Dataset) -> np.ndarray:  # noqa: ARG002
+    def process(self, input_block: np.ndarray, block_slice: xr.Dataset) -> np.ndarray:  # noqa: ARG002
         """
         Apply a pass-through spatialization to an input audio block.
 
         Args:
             input_block: Input audio block to be spatialized.
-            wavefront_normal: Normal vector of the wavefront.
+            block_slice: The xarray dataset slice containing the relevant parameters for the current block.
         """
         return input_block[np.newaxis, :]
