@@ -303,6 +303,7 @@ class AuralizationEngine:
             pipeline: The pipeline to update.
             block_slice: The block slice of auralization parameters.
             sample_rate: The sample rate of the auralization.
+            source_directivity: Optional path to the source directivity file.
 
         Todo:
             - check if non third octave bands without phase are handled correctly
@@ -327,6 +328,7 @@ class AuralizationEngine:
         Args:
             path_slice: The path slice of auralization parameters.
             sample_rate: The sample rate of the auralization.
+            source_directivity: Optional path to the source directivity file.
 
         Returns:
             The auralization parameters.
