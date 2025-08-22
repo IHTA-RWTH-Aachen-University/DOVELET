@@ -263,7 +263,7 @@ class AuralizationEngine:
                         (block_slice.sound_source_id == sr_pair[0]) & (block_slice.sound_receiver_id == sr_pair[1]),
                         drop=True,
                     )
-                    source_directivity = self._config.source_directivity_mapping.get(sr_pair[0], None)
+                    source_directivity = self._config.source_directivity_mapping.get(int(sr_pair[0]), None)
                     self._update_pipeline_parameters(pipeline, sr_block_slice, sample_rate, source_directivity)
 
                     temp_result = pipeline.process(
