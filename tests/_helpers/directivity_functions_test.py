@@ -152,7 +152,7 @@ def test_get_directivity_from_orientation(mocker, request):
     mocker.patch(
         "pyfar.io.read_sofa",
         return_value=(
-            pf.signals.impulse(128),
+            pf.utils.concatenate_channels((pf.signals.impulse(128), pf.signals.impulse(128))),
             pf.Coordinates.from_cartesian(0, 0, 0),
             pf.Coordinates.from_cartesian([1, 1], 0, 0),
         ),
@@ -170,7 +170,15 @@ def test_get_directivity_from_orientation_freqdata(mocker, request):
     mocker.patch(
         "pyfar.io.read_sofa",
         return_value=(
-            pf.FrequencyData(np.ones((128,)), np.linspace(20, 20e3, 128)),
+            pf.FrequencyData(
+                np.ones(
+                    (
+                        2,
+                        128,
+                    )
+                ),
+                np.linspace(20, 20e3, 128),
+            ),
             pf.Coordinates.from_cartesian(0, 0, 0),
             pf.Coordinates.from_cartesian([1, 1], 0, 0),
         ),
