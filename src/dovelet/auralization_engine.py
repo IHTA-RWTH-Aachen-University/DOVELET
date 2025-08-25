@@ -246,7 +246,7 @@ class AuralizationEngine:
             for pipeline, sr_pair in zip(auralization_pipelines, sr_pairs):
                 pipeline.process(input_block[source_id_input_channel_map[sr_pair[0]], :])
 
-        with tqdm(total=auralization_parameters_dataset["block"].size) as pbar:
+        with tqdm(total=auralization_parameters_dataset["block"].size, desc="Auralization", leave=False) as pbar:
             for input_block, output_block, block_index in zip(
                 input_buffer, output_buffer, auralization_parameters_dataset["block"]
             ):

@@ -250,7 +250,7 @@ def main(config: DoveletConfig) -> None:
 
     input_audio = pf.io.read_audio(config.input_audio)
 
-    if not input_audio:
+    if input_audio is None:
         msg = f"Could not read audio file '{config.input_audio}'."
         raise ValueError(msg)
 
