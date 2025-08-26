@@ -139,6 +139,7 @@ unfixable = [
 # Tests can use magic values, assertions, and relative imports
 "scripts/**/*" = ["S607", "T201", "INP001"]
 "tests/**/*" = ["PLR2004", "S101", "TID252", "SLF001"]
+"dovelet_core/tests/**/*" = ["PLR2004", "S101", "TID252", "SLF001"]
 
 [tool.ruff.lint.pyupgrade]
 keep-runtime-typing = true
