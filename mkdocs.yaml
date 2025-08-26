@@ -40,6 +40,7 @@ nav:
     - api/index.md
     - Audio Processors: api/audio_processors.md
     - Auralization Engine: api/auralization_engine.md
+    - Spatialization: api/spatialization.md
     - Applications: api/applications.md
     - Developers: reference/reference.md
 

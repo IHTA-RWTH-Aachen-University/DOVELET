@@ -124,7 +124,7 @@ Receiver directivities are applied in the spatialization step.
 Within the context of DOVELET, head related transfer-functions are also considered as directivities.
 With it we can generate binaural auralizations.
 To configure the directivities, the  [`DoveletConfig.spatialization_type`](../api/auralization_engine/#dovelet.auralization_engine.AuralizationEngineConfig.spatialization_type) and [`DoveletConfig.spatialization_kwargs`](../api/auralization_engine/#dovelet.auralization_engine.AuralizationEngineConfig.spatialization_kwargs) have to be adapted.
-First, the `spatialization_type` has to be set to `Directivity`.
+First, the `spatialization_type` has to be set to [`"Directivity"`](../api/spatialization/#dovelet.spatialization.directivity.Directivity).
 Using the `spatialization_kwargs`, the utilized directivity can be defined.
 For example:
 
