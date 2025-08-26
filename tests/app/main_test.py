@@ -205,6 +205,83 @@ def test_main_app_fir_with_phase(resource_path_root, tmp_path, plt):
     )
 
 
+@pytest.mark.slow
+def test_main_app_new_pelican(resource_path_root, tmp_path, plt):
+    plt.saveas = "main_app_wedge_pelican.png"
+
+    engine_config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAConvolver",
+        gain_processor_type="DoveletGain",
+        filter_processor_kwargs={"input_data_domain": "time"},
+        source_directivity_mapping={0: resource_path_root / "test_directivity.sofa"},
+    )
+
+    block_size = 256
+
+    dovelet_config = DoveletConfig(
+        name="test_run",
+        input_audio=resource_path_root / "triangle_wave.wav",
+        output_audio=tmp_path / "auralization.wav",
+        block_size=block_size,
+        sample_rate=44100,
+        auralization_parameter_dataset=resource_path_root / "wedge_scene_pelican.nc",
+        engine_config=engine_config,
+        vdl_pre_fill_blocks=10,
+        store_raw_auralization_parameters=False,
+        working_dir=tmp_path,
+        reflection_order=None,
+        diffraction_order=None,
+        combined_order=None,
+        path_exclusion_regex=None,
+        diffraction_fading_blocks=0,
+    )
+
+    main(dovelet_config)
+
+    expected_auralization = pf.io.read_audio(resource_path_root / "wedge_aura.wav")
+    if expected_auralization is None:
+        msg = "Could not read expected auralization file"
+        raise ValueError(msg)
+
+    finished_auralization = pf.io.read_audio(dovelet_config.output_audio)
+    if finished_auralization is None:
+        msg = "Could not read finished auralization file"
+        raise ValueError(msg)
+
+    squared_error = (finished_auralization.time[0, :] - expected_auralization.time[0, :]) ** 2
+    error = np.abs(expected_auralization.time[0, :]) - np.abs(finished_auralization.time[0, :])
+
+    # apply a moving average to the two errors using numpy
+    moving_average_window = block_size * 2
+    error = np.convolve(error, np.ones(moving_average_window) / moving_average_window, mode="same")
+    squared_error = np.convolve(squared_error, np.ones(moving_average_window) / moving_average_window, mode="same")
+
+    fig, ax = plt.subplots(2, 1)
+    fig.set_size_inches(8, 8)
+
+    ax[0].plot(expected_auralization.time[0, :], label="Expected")
+    ax[0].plot(finished_auralization.time[0, :], label="Finished")
+    ax[0].legend()
+    ax[0].grid()
+    ax[0].set_xlabel("Sample [1]")
+    ax[0].set_ylabel("Amplitude [1]")
+
+    ax[1].plot(error, label="Difference")
+    ax[1].plot(squared_error, label="Squared Error")
+    ax[1].legend()
+    ax[1].grid()
+    ax[1].set_xlabel("Sample [1]")
+    ax[1].set_ylabel("Amplitude [1]")
+
+    plt.tight_layout()
+    plt.show()
+
+    assert pf.dsp.power(expected_auralization) > pf.dsp.power(finished_auralization)
+    assert np.all(error > 0)
+    assert np.all(squared_error > 0)
+
+
 def test_main_app_input_audio_not_found(mocker):
     config = DoveletConfig(
         name="test_run",

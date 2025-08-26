@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Support invalidation of VDL read heads to support better auralization (!30)
+- Directivity support, includes binaural synthesis support (!33)
 
 ### Changed
 

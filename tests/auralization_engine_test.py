@@ -700,6 +700,184 @@ def test_create_auralization_parameters_frequency_with_phase(dummy_dataset, mock
     assert_allclose(params.filter, pf.signals.impulse(60, delay=30, sampling_rate=44100).freq[0, :])  # type: ignore
 
 
+def test_create_auralization_parameters_with_directivity(dummy_dataset, mocker):
+    directivity_function = mocker.patch("dovelet.auralization_engine.get_directivity_from_orientation")
+
+    directivity = pf.signals.impulse(60, delay=5, amplitude=0.6)  # type: ignore
+    directivity_function.return_value = directivity
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+    )
+    engine = AuralizationEngine(config)
+    engine.input_data_domain = "frequency"
+    engine.filter_processor_input_data_domain = "frequency"
+
+    path_slice = dummy_dataset.sel(paths="s1r1_1", block=0)
+    path_slice["object_interaction_phase"] = np.arange(31) * np.pi
+    sample_rate = 44100
+
+    mocker.patch.object(engine, "_has_dataset_variable", return_value=True)
+
+    params = engine._create_auralization_parameters(path_slice, sample_rate, "test_directivity_1")
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        air_attenuation_sig = pf.Signal(
+            data=path_slice["air_attenuation_third_octaves"], domain="freq", sampling_rate=sample_rate
+        )
+        air_attenuation_sig = pf.dsp.minimum_phase(air_attenuation_sig, truncate=False)
+
+        object_interaction_raw = path_slice["object_interaction_third_octaves"].values * np.exp(
+            1j * path_slice["object_interaction_phase"].values
+        )
+        object_interaction_sig = pf.Signal(
+            data=object_interaction_raw,
+            domain="freq",
+            sampling_rate=sample_rate,
+        )
+        filter_spec_sig = pf.multiply((air_attenuation_sig, object_interaction_sig, directivity))
+
+    assert params.delay == float(path_slice["propagation_delay"])
+    assert params.gain == float(path_slice["spreading_loss"] * path_slice["diffraction_gain"])
+    assert_allclose(params.filter, filter_spec_sig.freq[0, :])  # type: ignore
+    assert_allclose(params.filter, pf.signals.impulse(60, delay=35, sampling_rate=44100, amplitude=0.6).freq[0, :])  # type: ignore
+
+    directivity_function.assert_called_once()
+    arguments = directivity_function.call_args[0]
+    assert len(arguments) == 2
+    assert np.array_equal(arguments[0], np.array([1.0, 0.0, 0.0, 0.0]))
+    assert arguments[1] == "test_directivity_1"
+
+
+def test_create_auralization_parameters_with_directivity_too_little_samples(dummy_dataset, mocker):
+    directivity_function = mocker.patch("dovelet.auralization_engine.get_directivity_from_orientation")
+
+    directivity = pf.signals.impulse(20, delay=5, amplitude=0.6)  # type: ignore
+    directivity_function.return_value = directivity
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+    )
+    engine = AuralizationEngine(config)
+    engine.input_data_domain = "frequency"
+    engine.filter_processor_input_data_domain = "frequency"
+
+    path_slice = dummy_dataset.sel(paths="s1r1_1", block=0)
+    path_slice["object_interaction_phase"] = np.arange(31) * np.pi
+    sample_rate = 44100
+
+    mocker.patch.object(engine, "_has_dataset_variable", return_value=True)
+
+    params = engine._create_auralization_parameters(path_slice, sample_rate, "test_directivity_1")
+
+    assert params.delay == float(path_slice["propagation_delay"])
+    assert params.gain == float(path_slice["spreading_loss"] * path_slice["diffraction_gain"])
+    assert_allclose(params.filter, pf.signals.impulse(60, delay=35, sampling_rate=44100, amplitude=0.6).freq[0, :])  # type: ignore
+
+    directivity_function.assert_called_once()
+    arguments = directivity_function.call_args[0]
+    assert len(arguments) == 2
+    assert np.array_equal(arguments[0], np.array([1.0, 0.0, 0.0, 0.0]))
+    assert arguments[1] == "test_directivity_1"
+
+
+def test_create_auralization_parameters_with_directivity_freq_data(dummy_dataset, mocker):
+    directivity_function = mocker.patch("dovelet.auralization_engine.get_directivity_from_orientation")
+
+    scale_factor = 0.3
+    directivity = pf.FrequencyData(
+        scale_factor * np.ones((1, 31)), np.insert(pf.dsp.filter.fractional_octave_frequencies(3)[1], 0, 20, axis=0)
+    )
+    directivity_function.return_value = directivity
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+    )
+    engine = AuralizationEngine(config)
+    engine.input_data_domain = "frequency"
+    engine.filter_processor_input_data_domain = "frequency"
+
+    path_slice = dummy_dataset.sel(paths="s1r1_1", block=0)
+    path_slice["object_interaction_phase"] = np.arange(31) * np.pi
+    sample_rate = 44100
+
+    mocker.patch.object(engine, "_has_dataset_variable", return_value=True)
+
+    params = engine._create_auralization_parameters(path_slice, sample_rate, "test_directivity_1")
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        air_attenuation_sig = pf.Signal(
+            data=path_slice["air_attenuation_third_octaves"], domain="freq", sampling_rate=sample_rate
+        )
+        air_attenuation_sig = pf.dsp.minimum_phase(air_attenuation_sig, truncate=False)
+
+        object_interaction_raw = path_slice["object_interaction_third_octaves"].values * np.exp(
+            1j * path_slice["object_interaction_phase"].values
+        )
+        object_interaction_sig = pf.Signal(
+            data=object_interaction_raw,
+            domain="freq",
+            sampling_rate=sample_rate,
+        )
+        filter_spec_sig = scale_factor * pf.multiply((air_attenuation_sig, object_interaction_sig))
+
+    assert params.delay == float(path_slice["propagation_delay"])
+    assert params.gain == float(path_slice["spreading_loss"] * path_slice["diffraction_gain"])
+    assert_allclose(params.filter, filter_spec_sig.freq[0, :])  # type: ignore
+    assert_allclose(
+        params.filter,
+        pf.signals.impulse(60, delay=30, sampling_rate=44100, amplitude=scale_factor).freq[0, :],  # type: ignore
+    )  # type: ignore
+
+    directivity_function.assert_called_once()
+    arguments = directivity_function.call_args[0]
+    assert len(arguments) == 2
+    assert np.array_equal(arguments[0], np.array([1.0, 0.0, 0.0, 0.0]))
+    assert arguments[1] == "test_directivity_1"
+
+
+def test_create_auralization_parameters_with_directivity_different_sampling_rate(dummy_dataset, mocker):
+    directivity_function = mocker.patch("dovelet.auralization_engine.get_directivity_from_orientation")
+
+    directivity = pf.signals.impulse(60, delay=0, amplitude=0.6, sampling_rate=48000)  # type: ignore
+    directivity_function.return_value = directivity
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAFilterBank",
+        gain_processor_type="IHTAStatefulSmoothedGain",
+    )
+    engine = AuralizationEngine(config)
+    engine.input_data_domain = "frequency"
+    engine.filter_processor_input_data_domain = "frequency"
+
+    path_slice = dummy_dataset.sel(paths="s1r1_1", block=0)
+    path_slice["object_interaction_phase"] = np.arange(31) * np.pi
+    sample_rate = 44100
+
+    mocker.patch.object(engine, "_has_dataset_variable", return_value=True)
+
+    params = engine._create_auralization_parameters(path_slice, sample_rate, "test_directivity_1")
+
+    assert params.delay == float(path_slice["propagation_delay"])
+    assert params.gain == float(path_slice["spreading_loss"] * path_slice["diffraction_gain"])
+    assert_allclose(
+        params.filter,
+        pf.signals.impulse(60, delay=30, sampling_rate=44100, amplitude=0.6).freq[0, :],  # type: ignore
+        atol=1e-3,
+    )
+
+    directivity_function.assert_called_once()
+    arguments = directivity_function.call_args[0]
+    assert len(arguments) == 2
+    assert np.array_equal(arguments[0], np.array([1.0, 0.0, 0.0, 0.0]))
+    assert arguments[1] == "test_directivity_1"
+
+
 def test_auralization_engine_spatialization_instantiation_error(mocker, dummy_dataset):
     config = AuralizationEngineConfig(
         delay_processor_type="IHTASimoVDL",
@@ -723,3 +901,33 @@ def test_auralization_engine_spatialization_instantiation_error(mocker, dummy_da
 
     with pytest.raises(TypeError, match="The type 'PassThrough' cannot be instantiated."):
         engine.auralize(pf.Signal(np.ones((1, 1024)), 44100), dummy_dataset, 256, 44100, vdl_pre_fill_blocks=0)
+
+
+def test_auralization_engine_directivity_is_selected_correctly(mocker, dummy_dataset):
+    config = AuralizationEngineConfig(
+        delay_processor_type="IHTASimoVDL",
+        filter_processor_type="IHTAConvolver",
+        gain_processor_type="DoveletGain",
+        source_directivity_mapping={
+            1: "source_directivity_1",
+            2: "source_directivity_2",
+        },
+    )
+    engine = AuralizationEngine(config)
+    engine.input_data_domain = "frequency"
+    engine.filter_processor_input_data_domain = "frequency"
+
+    create_func = mocker.patch.object(engine, "_create_auralization_parameters")
+    create_func.return_value = ap.AuralizationParameters(
+        delay=0.1,
+        gain=0.5,
+        filter=pf.signals.impulse(60, delay=30, sampling_rate=44100, amplitude=0.6).freq[0, :],  # type: ignore
+    )
+
+    engine.auralize(pf.Signal(np.ones((1, 1024)), 44100), dummy_dataset, 256, 44100, vdl_pre_fill_blocks=0)
+
+    # assert that create_func was called at least once
+    create_func.assert_called()
+    # and that in all calls the last argument was "source_directivity_1"
+    for call in create_func.call_args_list:
+        assert call.args[-1] == "source_directivity_1"
