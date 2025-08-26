@@ -41,7 +41,9 @@ The dataset is stored in the NetCDF format and can be loaded using `xarray`.
 
 In theory, a fitting dataset can be created using many different tools.
 For example, Matlab can be used to create a dataset and save it in the NetCDF format.
-However, currently only `xarray` is tested.
+With the release of PELICAN in [ITAPropagationModels](https://git.rwth-aachen.de/ita/ITAPropagationModels) it is the recommended way to create a dataset.
+
+### [Deprecated]
 
 In order to simplify the creation of a dataset, this repository contains helper applications that can convert either a folder containing propagation update `.json` files or a folder containing propagation path list `.json` files to a NetCDF dataset.
 

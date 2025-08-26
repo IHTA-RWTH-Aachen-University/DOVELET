@@ -104,3 +104,33 @@ When overwriting a default list, for example the `engine_config`, the syntax is 
 
 Note the difference between the two syntaxes, one uses a dot and the other a slash.
 Also refer to the [hydra documentation](https://hydra.cc/docs/advanced/override_grammar/basic/#basic-examples) for more information.
+
+## Adding directivities
+
+Please note, that currently in order to utilize directivities, the propagation parameterset has to contain `receiver_wavefront_rotation` and `source_wavefront_rotation` quaternions.
+
+### Source directivities
+
+Source directivities can be configured via the [`DoveletConfig.source_directivity_mapping`](../api/auralization_engine/#dovelet.auralization_engine.AuralizationEngineConfig.source_directivity_mapping).
+This parameter maps the sound source IDs that are defined in the propagation parameter dataset to directivity `SOFA` files.
+Currently, only `SOFA` files (with Convention `FreeFieldDirectivityTF`) are tested for directivities.
+The mapping is a dictionary where the keys are the sound source IDs and the values are the paths to the `SOFA` files.
+Note, that the source IDs must match for the directivities to be applied correctly.
+If the `SOFA` file is not an absolute path, it will be resolved relative to the current working directory.
+
+### Receiver directivities
+
+Receiver directivities are applied in the spatialization step.
+Within the context of DOVELET, head related transfer-functions are also considered as directivities.
+With it we can generate binaural auralizations.
+To configure the directivities, the  [`DoveletConfig.spatialization_type`](../api/auralization_engine/#dovelet.auralization_engine.AuralizationEngineConfig.spatialization_type) and [`DoveletConfig.spatialization_kwargs`](../api/auralization_engine/#dovelet.auralization_engine.AuralizationEngineConfig.spatialization_kwargs) have to be adapted.
+First, the `spatialization_type` has to be set to `Directivity`.
+Using the `spatialization_kwargs`, the utilized directivity can be defined.
+For example:
+
+```yaml
+spatialization_kwargs:
+  directivity_file: <path to SOFA file>
+```
+
+Here, `SOFA` files with the `FreeFieldDirectivityTF`, `SimpleFreeFieldHRIR` and `FreeFieldHRIR` convention can be used to define the directivity characteristics of the receiver.
