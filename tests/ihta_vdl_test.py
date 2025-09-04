@@ -5,7 +5,7 @@
 import numpy as np
 import pyfar as pf
 import pytest
-from numpy.testing import assert_array_equal
+from numpy.testing import assert_allclose, assert_array_equal
 
 from dovelet.audio_processor.ihta_simovdl import IHTASimoVDL
 from dovelet.haiopy.buffer import SignalBuffer
@@ -69,3 +69,181 @@ def test_ihta_simovdl_kwargs_errros():
         ValueError, match="Invalid algorithm 'invalid', must be one of 'crossfade', 'linear', 'sinc', 'spline'."
     ):
         IHTASimoVDL(128, 44100, "invalid")  # type: ignore
+
+
+def test_ihta_simovdl_nan_switch_out():
+    block_size = 16
+    sample_rate = 44100
+
+    ihta = IHTASimoVDL(block_size, sample_rate)
+    ihta.delays = np.array([5]) / sample_rate
+    audio = np.ones(16)
+
+    output = ihta.process(audio)
+
+    expected = np.concatenate([np.zeros((1, 5)), np.ones((1, 11))], axis=1)
+
+    assert_array_equal(output, expected)
+
+    ihta.delays = np.array([np.nan]) / sample_rate
+
+    expected = np.zeros((1, 16))
+    output = ihta.process(audio)
+
+    assert_array_equal(output, expected)
+
+
+def test_ihta_simovdl_nan_hold1():
+    block_size = 16
+    sample_rate = 44100
+    nan_hold = 1
+    ihta = IHTASimoVDL(block_size, sample_rate)
+    ihta.nan_hold = nan_hold
+    audio = np.ones(16)
+
+    ihta.delays = np.array([5]) / sample_rate
+    output = ihta.process(audio)
+    expected = np.concatenate([np.zeros((1, 5)), np.ones((1, 11))], axis=1)
+    assert_allclose(output, expected, rtol=1e-3, atol=1e-6)
+
+    ihta.delays = np.array([np.nan]) / sample_rate
+    expected = np.ones((1, 16))
+    output = ihta.process(audio)
+    assert_allclose(output, expected, rtol=1e-3, atol=1e-6)
+
+    ihta.delays = np.array([np.nan]) / sample_rate
+    expected = np.zeros((1, 16))
+    output = ihta.process(audio)
+    assert_allclose(output, expected, rtol=1e-3, atol=1e-6)
+
+
+def test_ihta_simovdl_nan_hold2():
+    block_size = 16
+    sample_rate = 44100
+    nan_hold = 2
+    ihta = IHTASimoVDL(block_size, sample_rate)
+    ihta.nan_hold = nan_hold
+    audio = np.ones(16)
+
+    ihta.delays = np.array([5]) / sample_rate
+    output = ihta.process(audio)
+    expected = np.concatenate([np.zeros((1, 5)), np.ones((1, 11))], axis=1)
+    assert_allclose(output, expected)
+
+    ihta.delays = np.array([np.nan]) / sample_rate
+    expected = np.ones((1, 16))
+    output = ihta.process(audio)
+    assert_allclose(output, expected)
+
+    ihta.delays = np.array([np.nan]) / sample_rate
+    expected = np.ones((1, 16))
+    output = ihta.process(audio)
+    assert_allclose(output, expected)
+
+    ihta.delays = np.array([np.nan]) / sample_rate
+    expected = np.zeros((1, 16))
+    output = ihta.process(audio)
+    assert_allclose(output, expected)
+
+
+def test_ihta_simovdl_nan_hold2_2channel():
+    block_size = 16
+    sample_rate = 44100
+    nan_hold = 2
+    ihta = IHTASimoVDL(block_size, sample_rate)
+    ihta.nan_hold = nan_hold
+    audio = np.ones(16)
+
+    ihta.delays = np.array([5, 10]) / sample_rate
+    output = ihta.process(audio)
+    expected = np.array([np.concatenate([np.zeros(5), np.ones(11)]), np.concatenate([np.zeros(10), np.ones(6)])])
+    assert_allclose(output, expected)
+
+    ihta.delays = np.array([np.nan, np.nan]) / sample_rate
+    expected = np.ones((1, 16))
+    expected = np.ones((2, 16))
+    output = ihta.process(audio)
+    assert_allclose(output, expected)
+
+    ihta.delays = np.array([np.nan, np.nan]) / sample_rate
+    expected = np.ones((1, 16))
+    expected = np.ones((2, 16))
+    output = ihta.process(audio)
+    assert_allclose(output, expected)
+
+    ihta.delays = np.array([np.nan, np.nan]) / sample_rate
+    expected = np.zeros((1, 16))
+    expected = np.zeros((2, 16))
+    output = ihta.process(audio)
+    assert_allclose(output, expected)
+
+
+def test_ihta_simovdl_nan_hold2_2channel_nan_block_reset():
+    block_size = 16
+    sample_rate = 44100
+    nan_hold = 2
+    ihta = IHTASimoVDL(block_size, sample_rate)
+    ihta.nan_hold = nan_hold
+    audio = np.ones(16)
+
+    ihta.delays = np.array([5, 10]) / sample_rate
+    output = ihta.process(audio)
+    expected = np.array([np.concatenate([np.zeros(5), np.ones(11)]), np.concatenate([np.zeros(10), np.ones(6)])])
+    assert_allclose(output, expected)
+
+    ihta.delays = np.array([np.nan, np.nan]) / sample_rate
+    expected = np.array([np.ones(16), np.ones(16)])
+    output = ihta.process(audio)
+    assert_allclose(output, expected)
+
+    ihta.delays = np.array([np.nan, np.nan]) / sample_rate
+    output = ihta.process(audio)
+    assert_allclose(output, expected)
+
+    ihta.delays = np.array([np.nan, np.nan]) / sample_rate
+    expected = np.array([np.zeros(16), np.zeros(16)])
+    output = ihta.process(audio)
+    assert_allclose(output, expected)
+
+    ihta.delays = np.array([np.nan, np.nan]) / sample_rate
+    output = ihta.process(audio)
+    assert_allclose(output, expected)
+
+    # Both channels nan_blocks should hav been resetted now
+    # Test sequence (- = expected output is 1; _ = expected output is 0; 1=Delay value not NaN; N=NaN)
+    # CH1: -----_
+    #      1N1NNN
+    # CH2: _---__
+    #      N1NNNN
+
+    ihta.delays = np.array([5, np.nan]) / sample_rate
+    output = ihta.process(audio)
+    expected = np.array([np.ones(16), np.zeros(16)])
+    assert_allclose(output, expected)
+
+    ihta.delays = np.array([np.nan, 10]) / sample_rate
+    output = ihta.process(audio)
+    expected = np.array([np.ones(16), np.ones(16)])
+    assert_allclose(output, expected)
+
+    ihta.delays = np.array([5, np.nan]) / sample_rate
+    output = ihta.process(audio)
+    assert_allclose(output, expected)
+
+    ihta.delays = np.array([np.nan, np.nan]) / sample_rate
+    output = ihta.process(audio)
+    assert_allclose(output, expected)
+
+    ihta.delays = np.array([np.nan, np.nan]) / sample_rate
+    expected = np.array([np.ones(16), np.zeros(16)])
+    output = ihta.process(audio)
+    assert_allclose(output, expected)
+
+    ihta.delays = np.array([np.nan, np.nan]) / sample_rate
+    expected = np.array([np.zeros(16), np.zeros(16)])
+    output = ihta.process(audio)
+    assert_allclose(output, expected)
+
+    ihta.delays = np.array([np.nan, np.nan]) / sample_rate
+    output = ihta.process(audio)
+    assert_allclose(output, expected)
