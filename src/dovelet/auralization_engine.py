@@ -353,6 +353,21 @@ class AuralizationEngine:
         Returns:
             The auralization parameters.
         """
+        if np.any(np.isnan(self._access_dataset_variable(path_slice, "sound_source_id").values)):
+            # The path does not exist in the current block
+
+            if self.filter_processor_input_data_domain == "frequency":
+                filter_spec = np.zeros((1,), dtype=np.complex64)
+            elif self.filter_processor_input_data_domain in "time":
+                filter_spec = np.zeros((1,), dtype=np.float32)
+            elif self.filter_processor_input_data_domain == "third_octave":
+                filter_spec = np.zeros((1, NUM_THIRD_OCTAVE_BANDS), dtype=np.float32)
+            else:
+                msg = f"The filter processor input data domain '{self.filter_processor_input_data_domain}' is not supported."
+                raise NotImplementedError(msg)
+
+            return ap.AuralizationParameters(delay=np.nan, gain=np.nan, filter=filter_spec)
+
         delay = float(self._access_dataset_variable(path_slice, "propagation_delay"))
         gain = float(
             self._access_dataset_variable(path_slice, "spreading_loss")
