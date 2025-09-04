@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Support invalidation of VDL read heads to support better auralization (!30)
 - Directivity support, includes binaural synthesis support (!33)
 - Gain fading can handle variable (number of samples) fading length (!34)
+- vdl pipeline can hold the last block for variable number of blocks when NaN block arrives (!34)
 
 ### Changed
 
