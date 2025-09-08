@@ -2,14 +2,13 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass, field
+from pathlib import Path  # noqa: TCH003
 from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 import pyfar as pf
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     import xarray as xr
 
     from dovelet.audio_processor.base import FilterProcessor
@@ -60,6 +59,9 @@ class AuralizationEngineConfig:
 
     source_directivity_mapping: dict[int, str | Path] = field(default_factory=dict)
     """Mapping of source IDs to directivity files."""
+
+    gain_via_filter: bool = False
+    """If true, the gain is applied via the filter specification and the gain processor is set to unity gain."""
 
 
 class AuralizationEngine:
@@ -192,18 +194,36 @@ class AuralizationEngine:
 
         self.input_data_domain = self._determine_input_data_domain(auralization_parameters_dataset)
 
-        source_ids = np.unique(self._access_dataset_variable(auralization_parameters_dataset, "sound_source_id"))
-        source_ids = source_ids[~np.isnan(source_ids)]
-        receiver_ids = np.unique(self._access_dataset_variable(auralization_parameters_dataset, "sound_receiver_id"))
-        receiver_ids = receiver_ids[~np.isnan(receiver_ids)]
+        source_ids = self._access_dataset_variable(auralization_parameters_dataset, "sound_source_id")
+        unique_source_ids = np.unique(source_ids)
+        unique_source_ids = unique_source_ids[~np.isnan(unique_source_ids)]
 
-        if len(source_ids) != input_audio.cshape[0]:
+        receiver_ids = self._access_dataset_variable(auralization_parameters_dataset, "sound_receiver_id")
+        unique_receiver_ids = np.unique(receiver_ids)
+        unique_receiver_ids = unique_receiver_ids[~np.isnan(unique_receiver_ids)]
+
+        if len(unique_source_ids) != input_audio.cshape[0]:
             msg = "Number of sound sources does not match the number of input channels."
             raise ValueError(msg)
 
-        sr_pairs = [(s, r) for s in source_ids for r in receiver_ids]
+        sr_pairs = [(s, r) for s in unique_source_ids for r in unique_receiver_ids]
 
-        source_id_input_channel_map = {source_id: i for i, source_id in enumerate(sorted(source_ids))}
+        source_id_input_channel_map = {source_id: i for i, source_id in enumerate(sorted(unique_source_ids))}
+
+        num_paths = auralization_parameters_dataset["paths"].size
+        path_source_receiver_ids = np.empty((num_paths, 2))
+        for i, path in enumerate(auralization_parameters_dataset["paths"]):
+            path_source_id = np.unique(source_ids.sel(paths=path).values)
+            path_receiver_id = np.unique(receiver_ids.sel(paths=path).values)
+            path_source_id = path_source_id[~np.isnan(path_source_id)]
+            path_receiver_id = path_receiver_id[~np.isnan(path_receiver_id)]
+
+            if path_source_id.size == 1 and path_receiver_id.size == 1:
+                path_source_receiver_ids[i, 0] = path_source_id[0]
+                path_source_receiver_ids[i, 1] = path_receiver_id[0]
+            else:
+                msg = f"Path {path.values} is not uniquely assigned to a source-receiver pair."
+                raise ValueError(msg)
 
         num_sr_pairs = len(sr_pairs)
         auralization_pipelines = [
@@ -216,6 +236,7 @@ class AuralizationEngine:
                 self._config.delay_processor_kwargs,
                 self._config.filter_processor_kwargs,
                 self._config.gain_processor_kwargs,
+                gain_via_filter=self._config.gain_via_filter,
             )
             for _ in range(num_sr_pairs)
         ]
@@ -259,8 +280,11 @@ class AuralizationEngine:
                 block_slice = auralization_parameters_dataset.sel(block=block_index)
 
                 for sr_index, (pipeline, sr_pair) in enumerate(zip(auralization_pipelines, sr_pairs)):
-                    sr_block_slice = block_slice.where(
-                        (block_slice.sound_source_id == sr_pair[0]) & (block_slice.sound_receiver_id == sr_pair[1]),
+                    path_selection = (path_source_receiver_ids[:, 0] == sr_pair[0]) & (
+                        path_source_receiver_ids[:, 1] == sr_pair[1]
+                    )
+                    sr_block_slice = block_slice.isel(
+                        paths=path_selection,
                         drop=True,
                     )
                     source_directivity = self._config.source_directivity_mapping.get(int(sr_pair[0]), None)
@@ -333,6 +357,21 @@ class AuralizationEngine:
         Returns:
             The auralization parameters.
         """
+        if np.any(np.isnan(self._access_dataset_variable(path_slice, "sound_source_id").values)):
+            # The path does not exist in the current block
+
+            if self.filter_processor_input_data_domain == "frequency":
+                filter_spec = np.zeros((1,), dtype=np.complex64)
+            elif self.filter_processor_input_data_domain in "time":
+                filter_spec = np.zeros((1,), dtype=np.float32)
+            elif self.filter_processor_input_data_domain == "third_octave":
+                filter_spec = np.zeros((1, NUM_THIRD_OCTAVE_BANDS), dtype=np.float32)
+            else:
+                msg = f"The filter processor input data domain '{self.filter_processor_input_data_domain}' is not supported."
+                raise NotImplementedError(msg)
+
+            return ap.AuralizationParameters(delay=np.nan, gain=np.nan, filter=filter_spec)
+
         delay = float(self._access_dataset_variable(path_slice, "propagation_delay"))
         gain = float(
             self._access_dataset_variable(path_slice, "spreading_loss")
