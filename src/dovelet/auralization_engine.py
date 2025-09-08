@@ -60,6 +60,9 @@ class AuralizationEngineConfig:
     source_directivity_mapping: dict[int, str | Path] = field(default_factory=dict)
     """Mapping of source IDs to directivity files."""
 
+    gain_via_filter: bool = False
+    """If true, the gain is applied via the filter specification and the gain processor is set to unity gain."""
+
 
 class AuralizationEngine:
     """Auralization engine of DOVELET.
@@ -233,6 +236,7 @@ class AuralizationEngine:
                 self._config.delay_processor_kwargs,
                 self._config.filter_processor_kwargs,
                 self._config.gain_processor_kwargs,
+                gain_via_filter=self._config.gain_via_filter,
             )
             for _ in range(num_sr_pairs)
         ]
