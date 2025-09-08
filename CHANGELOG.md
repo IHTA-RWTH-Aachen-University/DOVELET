@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Minor improvements to the console output during auralizations (!31)
 - Gain and convolver fading can handle NaN blocks (!34)
+- Fix to correctly pass all paths to the pipeline, caused by incorrect handling of NaN/non-existent paths (!35)
 
 ## [0.2.0] - 2025-02-26
 
