@@ -52,6 +52,7 @@ class Pipeline(AudioProcessor):
         delay_processor_kwargs: Keyword arguments for the delay processor.
         filter_processor_kwargs: Keyword arguments for the filter processor.
         gain_processor_kwargs: Keyword arguments for the gain processor.
+        gain_via_filter: If True, the gain is applied via the filter processor by multiplying the filter specification with the gain value.
     """
 
     sample_rate: int
@@ -67,6 +68,8 @@ class Pipeline(AudioProcessor):
         delay_processor_kwargs: dict[str, Any] | None = None,
         filter_processor_kwargs: dict[str, Any] | None = None,
         gain_processor_kwargs: dict[str, Any] | None = None,
+        *,
+        gain_via_filter: bool = False,
     ):
         super().__init__(block_size)
 
@@ -115,6 +118,8 @@ class Pipeline(AudioProcessor):
         self._prev_auralization_parameters: dict[str, AuralizationParameters] = {}
         self._path_order: list[str] = []
         self._path_dsp_map: dict[str, tuple[FilterProcessor, GainProcessor]] = {}
+
+        self._gain_via_filter = gain_via_filter
 
     def set_parameters(self, parameters: dict[str, AuralizationParameters]):
         """
@@ -186,6 +191,15 @@ class Pipeline(AudioProcessor):
             filter_processor, gain_processor = self._path_dsp_map[path]
             if path in self._auralization_parameters:
                 delays[i] = self._auralization_parameters[path].delay
+
+                if self._gain_via_filter:
+                    self._auralization_parameters[path].filter *= (
+                        self._auralization_parameters[path].gain
+                        if self._auralization_parameters[path].gain is not np.nan
+                        else 0.0
+                    )
+                    self._auralization_parameters[path].gain = 1.0
+
                 filter_processor.filter_spec = self._auralization_parameters[path].filter
                 gain_processor.gain = self._auralization_parameters[path].gain
             else:
