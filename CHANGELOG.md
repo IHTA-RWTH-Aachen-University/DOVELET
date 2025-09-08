@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Minor improvements to the console output during auralizations (!31)
+- dovelet_core: set fixed CMake version to fix issues with newer CMake versions in third party dependencies (!37)
 
 ## [0.2.0] - 2025-02-26
 
