@@ -28,7 +28,7 @@ class UnityGain(GainProcessor):
 
     def process(self, audio: np.ndarray) -> np.ndarray:
         """
-        Process the audio data with and just pass it through.
+        Process the audio data by just passing it through.
 
         Args:
             audio: The audio data to be processed. Must be a 1D numpy array.
