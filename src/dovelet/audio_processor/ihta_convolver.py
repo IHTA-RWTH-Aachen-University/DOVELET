@@ -237,6 +237,9 @@ class IHTAConvolver(FilterProcessor):
             prev_exchange_function = self.convolver.filter_exchange_function
             self.convolver.filter_exchange_function = UPConvolution.ExchangeFunction.SWITCH
 
+        if np.any(np.isnan(final_impulse_response)):
+            final_impulse_response[:] = 0
+
         self.convolver.set_impulse_response(
             impulse_response=final_impulse_response, smooth_changeover=not initial_filter
         )

@@ -11,10 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Support invalidation of VDL read heads to support better auralization (!30)
 - Directivity support, includes binaural synthesis support (!33)
+- Gain fading can handle variable (number of samples) fading length (!34)
+- vdl pipeline can hold the last block for variable number of blocks when NaN block arrives (!34)
+- UnityGain audio processor that just passes the input to the output (!36)
+- Option to apply gain via the filter bank (!36)
 
 ### Changed
 
 - Minor improvements to the console output during auralizations (!31)
+- Gain and convolver fading can handle NaN blocks (!34)
+- Fix to correctly pass all paths to the pipeline, caused by incorrect handling of NaN/non-existent paths (!35)
 
 ## [0.2.0] - 2025-02-26
 

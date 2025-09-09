@@ -522,3 +522,151 @@ def test_convolver_auto_fading_disabled(plt):
     )
 
     assert_allclose(result, expected, rtol=1e-5)
+
+
+def test_convolver_fading_nan_input(plt):
+    plt.saveas = "convolver_fading_nan_input.svg"
+
+    block_length = 16
+    filter_length = block_length // 2
+    fading_length = filter_length // 2
+    convolver = IHTAConvolver(
+        block_length,
+        44100,
+        input_data_domain="time",
+        max_filter_length=filter_length,
+        fading_length=fading_length,
+        exchange_function="cosine_square",
+        auto_switch=False,
+    )
+    impulse = np.zeros(filter_length)
+    impulse[0] = 1
+    convolver.filter_spec = impulse
+
+    audio = np.ones(block_length)
+
+    expected = np.concatenate(
+        [1 - np.cos(np.linspace(0, np.pi / 2, fading_length + 1)) ** 2, np.ones(block_length - fading_length - 1)]
+    )
+    result = convolver.process(audio)
+
+    assert_allclose(result, expected, rtol=1e-5)
+
+    impulse[:] = np.nan
+    convolver.filter_spec = impulse
+
+    result = convolver.process(audio)
+
+    expected = np.concatenate(
+        [np.cos(np.linspace(0, np.pi / 2, fading_length + 1)) ** 2, np.zeros(block_length - fading_length - 1)]
+    )
+
+    fig, ax = plt.subplots(1, 1)
+    fig.set_size_inches(8, 8)
+
+    ax.plot(result, label="actual")
+    ax.plot(expected, label="expected")
+    ax.legend()
+
+    assert_allclose(result, expected, rtol=1e-3, atol=1e-6)
+
+
+def test_convolver_fading_nan_input_with_auto_switch(plt):
+    plt.saveas = "convolver_nan_input_with_auto_switch.svg"
+
+    block_length = 16
+    filter_length = block_length // 2
+    fading_length = filter_length // 2
+    convolver = IHTAConvolver(
+        block_length,
+        44100,
+        input_data_domain="time",
+        max_filter_length=filter_length,
+        fading_length=fading_length,
+        exchange_function="cosine_square",
+        auto_switch=True,
+    )
+    impulse = np.zeros(filter_length)
+    impulse[0] = 1
+    convolver.filter_spec = impulse
+
+    audio = np.ones(block_length)
+
+    result = convolver.process(audio)
+
+    expected = np.ones(block_length)
+
+    assert_allclose(result, expected, rtol=1e-3, atol=1e-6)
+
+    impulse[0] = 0.5
+    convolver.filter_spec = impulse
+
+    result = convolver.process(audio)
+
+    expected = np.concatenate(
+        [
+            np.cos(np.linspace(0, np.pi / 2, fading_length + 1)) ** 2 * 0.5 + 0.5,
+            np.ones(block_length - fading_length - 1) * 0.5,
+        ]
+    )
+
+    assert_allclose(result, expected, rtol=1e-3, atol=1e-6)
+
+    impulse[:] = np.nan
+    convolver.filter_spec = impulse
+
+    result = convolver.process(audio)
+
+    expected = np.zeros(block_length)
+
+    fig, ax = plt.subplots(1, 1)
+    fig.set_size_inches(8, 8)
+
+    ax.legend()
+
+    assert_allclose(result, expected, rtol=1e-3, atol=1e-6)
+
+
+def test_convolver_fading_filter_to_filter(plt):
+    plt.saveas = "convolver_fading_filter_to_filter.svg"
+
+    block_length = 16
+    filter_length = block_length // 2
+    fading_length = filter_length // 2
+    convolver = IHTAConvolver(
+        block_length,
+        44100,
+        input_data_domain="time",
+        max_filter_length=filter_length,
+        fading_length=fading_length,
+        exchange_function="cosine_square",
+        auto_switch=False,
+    )
+    impulse = np.zeros(filter_length)
+    impulse[0] = 1
+    convolver.filter_spec = impulse
+
+    audio = np.ones(block_length)
+
+    result = convolver.process(audio)
+
+    impulse[0] = 0.5
+    convolver.filter_spec = impulse
+
+    result = convolver.process(audio)
+
+    expected = np.concatenate(
+        [
+            np.cos(np.linspace(0, np.pi / 2, fading_length + 1)) ** 2 * 0.5 + 0.5,
+            np.ones(block_length - fading_length - 1) * 0.5,
+        ]
+    )
+
+    fig, ax = plt.subplots(1, 1)
+    fig.set_size_inches(8, 8)
+
+    ax.plot(result, label="actual")
+    ax.plot(expected, label="expected")
+    ax.legend()
+
+    assert_allclose(result, expected, rtol=1e-3, atol=1e-6)

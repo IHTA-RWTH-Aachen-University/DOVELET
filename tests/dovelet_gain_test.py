@@ -101,3 +101,74 @@ def test_dovelet_gain_process_prev_gain_set_correctly():
 
     dg.process(audio_input)
     assert dg._prev_gain == dg.gain
+
+
+def test_dovelet_gain_fadinglength_nan_disabled_fadeout():
+    block_size = 16
+    fading_length = 4
+    dg = DoveletGain(block_size=16, fading_length=fading_length, nan_switch=False, fading_function="linear")
+    dg.gain = np.nan
+    dg._prev_gain = 1.0
+    audio_input = np.ones(16)
+    output = dg.process(audio_input)
+    expected = np.concatenate([np.linspace(1.0, 0.0, fading_length), np.zeros(block_size - fading_length)])
+
+    assert_allclose(output, expected)
+
+
+def test_dovelet_gain_fadinglength_nan_disabled_fadein():
+    block_size = 16
+    fading_length = 4
+    dg = DoveletGain(block_size=16, fading_length=fading_length, nan_switch=False, fading_function="linear")
+    dg.gain = 1.0
+    dg._prev_gain = np.nan
+    audio_input = np.ones(16)
+    output = dg.process(audio_input)
+    expected = np.concatenate([np.linspace(0.0, 1.0, fading_length), np.ones(block_size - fading_length)])
+
+    assert_allclose(output, expected)
+
+
+def test_dovelet_gain_fadinglength_nan_disabled_fadeover():
+    block_size = 16
+    fading_length = 4
+    dg = DoveletGain(block_size=16, fading_length=fading_length, nan_switch=False, fading_function="linear")
+    dg.gain = 1.0
+    dg._prev_gain = 0.5
+    audio_input = np.ones(16)
+    output = dg.process(audio_input)
+    expected = np.concatenate([np.linspace(0.5, 1.0, fading_length), np.ones(block_size - fading_length)])
+
+    assert_allclose(output, expected)
+
+
+def test_dovelet_gain_fadinglength_nan_enabled_fadeover():
+    block_size = 16
+    fading_length = 4
+    dg = DoveletGain(block_size=16, fading_length=fading_length, nan_switch=True, fading_function="linear")
+    dg.gain = 1.0
+    dg._prev_gain = 0.5
+    audio_input = np.ones(16)
+    output = dg.process(audio_input)
+    expected = np.concatenate([np.linspace(0.5, 1.0, fading_length), np.ones(block_size - fading_length)])
+
+    assert_allclose(output, expected)
+
+
+def test_dovelet_gain_fadinglength_nan_enabled_switchinout():
+    fading_length = 4
+    dg = DoveletGain(block_size=16, fading_length=fading_length, nan_switch=True, fading_function="linear")
+    dg.gain = 1.0
+    dg._prev_gain = np.nan
+    audio_input = np.ones(16)
+    output = dg.process(audio_input)
+    expected = np.ones(16)
+
+    assert_allclose(output, expected)
+
+    dg.gain = np.nan
+    audio_input = np.ones(16)
+    output = dg.process(audio_input)
+    expected = np.zeros(16)
+
+    assert_allclose(output, expected)

@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+from __future__ import annotations
+
 from typing import Literal
 
 import numpy as np
@@ -25,6 +27,8 @@ class DoveletGain(GainProcessor):
     """The previous gain value."""
     _nan_switch: bool
     """Switch to enable or disable the NaN gain handling."""
+    _fading_length: int | None
+    """The size of the fading window, if applicable."""
 
     def __init__(
         self,
@@ -34,6 +38,7 @@ class DoveletGain(GainProcessor):
             "linear", "cosine", "cosine_square", "quadratic", "cubic", "square_root", "exponential", "logarithmic"
         ] = "cosine_square",
         nan_switch: bool = True,
+        fading_length: int | None = None,
     ):
         super().__init__(block_size)
         if fading_function not in [
@@ -68,6 +73,7 @@ class DoveletGain(GainProcessor):
 
         self._prev_gain = np.nan
         self._nan_switch = nan_switch
+        self._fading_length = fading_length
 
     def process(self, audio: np.ndarray) -> np.ndarray:
         """
@@ -106,9 +112,15 @@ class DoveletGain(GainProcessor):
                 [
                     self._prev_gain * fading_function(i, FadingDirection.FADE_OUT, self._fading_function)
                     + actual_gain * fading_function(i, FadingDirection.FADE_IN, self._fading_function)
-                    for i in np.linspace(0, 1, self.block_size)
+                    for i in np.linspace(0, 1, self._fading_length or self.block_size)
                 ]
             )
+            fade = np.pad(
+                fade,
+                (0, max(0, len(output) - len(fade))),
+                mode="edge",
+            )[: len(output)]
+
             output *= fade
 
         self._prev_gain = self.gain
