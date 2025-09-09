@@ -173,3 +173,66 @@ def test_pipeline_pass_kwargs(mocker):
     ap.IHTASimoVDL.__init__.assert_called_with(mocker.ANY, block_size, sample_rate=sample_rate, algorithm="sinc")
     ap.IHTAFilterBank.__init__.assert_called_with(mocker.ANY, block_size, sample_rate, filter_realization="FIR")
     ap.IHTAStatefulSmoothedGain.__init__.assert_called_with(mocker.ANY, block_size, fading_mode="linear")
+
+
+def test_processing_gain_via_filter():
+    block_size = 16
+    filter_length = 8
+    sample_rate = 44100
+
+    # create mock classes for delay, filter, and gain processors
+    class MockDelayProcessor(DelayProcessor):
+        def __init__(self, block_size: int, sample_rate: int) -> None:
+            super().__init__(block_size, sample_rate)
+
+        def process(self, audio: np.ndarray) -> np.ndarray:
+            return audio
+
+    class MockFilterProcessor(FilterProcessor):
+        def __init__(self, block_size: int, sample_rate: int) -> None:
+            super().__init__(block_size, sample_rate)
+
+        def process(self, audio: np.ndarray) -> np.ndarray:
+            return audio
+
+    class MockGainProcessor(GainProcessor):
+        def __init__(self, block_size: int) -> None:
+            super().__init__(block_size)
+
+        def process(self, audio: np.ndarray) -> np.ndarray:
+            return audio
+
+    pipeline = ap.Pipeline(
+        block_size,
+        sample_rate,
+        MockDelayProcessor,
+        MockFilterProcessor,
+        MockGainProcessor,
+        gain_via_filter=True,
+    )
+
+    assert pipeline._gain_via_filter is True
+
+    parameters = {"path1": ap.AuralizationParameters(0, 0.5, np.ones(filter_length))}
+    pipeline.set_parameters(parameters)
+
+    pipeline._apply_parameters()
+
+    path_dsp = pipeline._path_dsp_map["path1"]
+    filter_processor = path_dsp[0]
+    gain_processor = path_dsp[1]
+
+    assert np.allclose(filter_processor.filter_spec, np.ones(filter_length) * 0.5)
+    assert gain_processor.gain == 1.0
+
+    parameters = {"path1": ap.AuralizationParameters(0, np.nan, np.ones(filter_length))}
+    pipeline.set_parameters(parameters)
+
+    pipeline._apply_parameters()
+
+    path_dsp = pipeline._path_dsp_map["path1"]
+    filter_processor = path_dsp[0]
+    gain_processor = path_dsp[1]
+
+    assert np.allclose(filter_processor.filter_spec, np.zeros(filter_length))
+    assert gain_processor.gain == 1.0
