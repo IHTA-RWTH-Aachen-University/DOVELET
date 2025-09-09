@@ -101,7 +101,6 @@ def test_ihta_simovdl_nan_hold1():
     delay = 5
 
     ihta = IHTASimoVDL(block_size, sample_rate, nan_hold=nan_hold)
-    ihta.nan_hold = nan_hold
     audio = np.ones(block_size)
 
     ihta.delays = np.array([delay]) / sample_rate
