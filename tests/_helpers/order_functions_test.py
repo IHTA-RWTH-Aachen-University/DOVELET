@@ -148,6 +148,26 @@ def test_limit_order_with_nans():
     xr.testing.assert_equal(result, expected)
 
 
+def test_limit_diff_order_with_nans_and_other_data():
+    ds = xr.Dataset(
+        {
+            "reflection_order": xr.DataArray([[1, 1, np.nan], [2, np.nan, 2]], dims=("x", "y")),
+            "diffraction_order": xr.DataArray([[1, 1, np.nan], [3, np.nan, 3]], dims=("x", "y")),
+            "other_data": xr.DataArray([[13, 14, np.nan], [16, np.nan, 18]], dims=("x", "y")),
+        }
+    )
+    result = limit_order(ds, diffraction_order=2)
+    expected = xr.Dataset(
+        {
+            "reflection_order": xr.DataArray([[1, 1, np.nan], [np.nan, np.nan, np.nan]], dims=("x", "y")),
+            "diffraction_order": xr.DataArray([[1, 1, np.nan], [np.nan, np.nan, np.nan]], dims=("x", "y")),
+            "combined_order": xr.DataArray([[2, 2, np.nan], [np.nan, np.nan, np.nan]], dims=("x", "y")),
+            "other_data": xr.DataArray([[13, 14, np.nan], [np.nan, np.nan, np.nan]], dims=("x", "y")),
+        }
+    )
+    xr.testing.assert_equal(result, expected)
+
+
 def test_limit_order_no_limiting():
     ds = xr.Dataset(
         {

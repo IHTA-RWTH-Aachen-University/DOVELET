@@ -221,6 +221,9 @@ class AuralizationEngine:
             if path_source_id.size == 1 and path_receiver_id.size == 1:
                 path_source_receiver_ids[i, 0] = path_source_id[0]
                 path_source_receiver_ids[i, 1] = path_receiver_id[0]
+            elif path_source_id.size == 0 or path_receiver_id.size == 0:
+                path_source_receiver_ids[i, 0] = np.nan
+                path_source_receiver_ids[i, 1] = np.nan
             else:
                 msg = f"Path {path.values} is not uniquely assigned to a source-receiver pair."
                 raise ValueError(msg)
