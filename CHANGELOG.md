@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fix to correctly pass all paths to the pipeline, caused by incorrect handling of NaN/non-existent paths (!35)
 - dovelet_core: set fixed CMake version to fix issues with newer CMake versions in third party dependencies (!37)
 
+### Fixed
+
+- path-source-receiver-mapping fails with order limiting due to only NaN data (!38)
+
 ## [0.2.0] - 2025-02-26
 
 ### Added
