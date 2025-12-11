@@ -153,7 +153,7 @@ class AuralizationEngine:
         block_size: int,
         sample_rate: int,
         *,
-        vdl_pre_fill_blocks: int = 10,
+        vdl_pre_fill_blocks: int = 0,
         # TODO: add block skip rate from Joao
     ) -> pf.Signal:
         """
@@ -300,8 +300,7 @@ class AuralizationEngine:
                     temp_result = spatialization.process(temp_result, sr_block_slice)
 
                     # index is: sr_index, spatialization_output_channel, path_index, sample
-                    output_block[sr_index, :, : temp_result.shape[1], :] = temp_result
-
+                    output_block[sr_index] = temp_result[np.newaxis]
                 pbar.update()
 
         output_audio.time = output_audio.time[..., vdl_pre_fill_blocks * block_size :]

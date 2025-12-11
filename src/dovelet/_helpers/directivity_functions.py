@@ -118,16 +118,22 @@ def get_directivity_from_orientation(
     directivity_data, source_coords, receiver_coords = DIRECTIVITY_CACHE[directivity_file]
 
     requested_direction = get_direction_from_orientation(
-        orientation_quaternion, forward_direction=forward_direction, scalar_first=scalar_first
-    )
+            orientation_quaternion, forward_direction=forward_direction, scalar_first=scalar_first
+        )
 
     idx = 0
     if directivity_type == "source":
         idx, _ = receiver_coords.find_nearest(requested_direction)
+        dir = directivity_data[idx]
     else:
-        idx, _ = source_coords.find_nearest(requested_direction)
+        idx, dist = source_coords.find_nearest(requested_direction, k=3)
+        idx = np.array([ii[0] for ii in idx])
+        dist = (1-dist)**2/np.sum((1-dist)**2)
+        dir_select = directivity_data[idx,:]
+        dir = directivity_data[0,:]
+        dir.time = np.sum((dir_select.time.T*dist).T, axis=0)
 
-    return directivity_data[idx]
+    return dir
 
 
 def get_direction_from_orientation(

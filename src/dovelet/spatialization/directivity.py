@@ -17,7 +17,7 @@ from dovelet._helpers.directivity_functions import get_directivity_from_orientat
 from dovelet.spatialization.base import SpatializationBase
 
 
-class Directivity(SpatializationBase):
+class CustomDirectivity(SpatializationBase):
     """
     Spatialization class that can apply directivities to the paths signal.
 
@@ -73,19 +73,32 @@ class Directivity(SpatializationBase):
             msg = "Currently `receiver_wavefront_rotation` must be provided in the block slice."
             raise NotImplementedError(msg)
 
-        directivity = get_directivity_from_orientation(
-            orientation_quaternion, self.directivity_file, directivity_type="receiver"
-        )
 
-        if not isinstance(directivity, pf.Signal):
-            directivity = interpolate_directivity(
-                directivity, num_samples=self.block_size, sampling_rate=self.sample_rate
-            )
+        dummydir = get_directivity_from_orientation(np.array([0,0,0,1]), self.directivity_file, directivity_type="receiver")
 
-        if not self.filter_initialized:
-            self.filter.init_state(input_block.shape[:-1], "zeros")
-            self.filter_initialized = True
+        out = np.zeros((dummydir.cshape[0],) + input_block.shape)
 
-        self.filter.coefficients = directivity.time
+        for i,ori in enumerate(orientation_quaternion):
+            if not np.isnan(ori).any():
+                directivity = get_directivity_from_orientation(
+                        ori, self.directivity_file, directivity_type="receiver"
+                    )
 
-        return self.filter.process(pf.Signal(input_block, sampling_rate=self.sample_rate)).flatten().time
+                #if not isinstance(directivity, pf.Signal):
+                directivity = interpolate_directivity(
+                    directivity, num_samples=directivity.n_samples, sampling_rate=self.sample_rate
+                )
+
+                if not self.filter_initialized:
+                    self.filter.init_state(input_block.shape[:-2]+(1,), "zeros")
+                    self.filter_initialized = True
+
+                self.filter.coefficients = directivity.time
+
+                out[:,i,:] = self.filter.process(pf.Signal(input_block[i], sampling_rate=self.sample_rate)).time[...,0,:]
+                if (input_block[i]!=0).any():
+                    print(out[0,i])
+                    print(input_block[i])
+                    print(self.filter.coefficients)
+
+        return out
