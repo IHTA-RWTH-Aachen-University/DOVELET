@@ -96,9 +96,9 @@ class CustomDirectivity(SpatializationBase):
                 self.filter.coefficients = directivity.time
 
                 out[:,i,:] = self.filter.process(pf.Signal(input_block[i], sampling_rate=self.sample_rate)).time[...,0,:]
-                if (input_block[i]!=0).any():
-                    print(out[0,i])
-                    print(input_block[i])
-                    print(self.filter.coefficients)
+                # if (input_block[i]!=0).any():
+                #     print(out[0,i])
+                #     print(input_block[i])
+                #     print(self.filter.coefficients)
 
         return out
