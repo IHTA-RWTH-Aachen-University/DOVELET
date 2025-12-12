@@ -126,9 +126,10 @@ def get_directivity_from_orientation(
         idx, _ = receiver_coords.find_nearest(requested_direction)
         dir = directivity_data[idx]
     else:
-        idx, dist = source_coords.find_nearest(requested_direction, k=3)
+        idx, dist = source_coords.find_nearest(requested_direction, k=9)
         idx = np.array([ii[0] for ii in idx])
-        dist = (1-dist)**2/np.sum((1-dist)**2)
+        dist = 2*np.arctan(dist/2)
+        dist = (1-((dist**2)/np.sum(dist**2))**.5)
         dir_select = directivity_data[idx,:]
         dir = directivity_data[0,:]
         dir.time = np.sum((dir_select.time.T*dist).T, axis=0)
