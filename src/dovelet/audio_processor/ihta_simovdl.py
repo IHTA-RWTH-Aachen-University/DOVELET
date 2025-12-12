@@ -36,7 +36,7 @@ class IHTASimoVDL(DelayProcessor):
         block_size: int,
         sample_rate: int,
         algorithm: Literal["crossfade", "linear", "sinc", "spline"] = "spline",
-        nan_hold: int = 10000,
+        nan_hold: int = 10,
     ):
         super().__init__(block_size, sample_rate)
 
