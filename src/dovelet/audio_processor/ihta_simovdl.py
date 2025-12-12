@@ -63,6 +63,7 @@ class IHTASimoVDL(DelayProcessor):
         self.nan_blocks = np.empty(0)
         self.nan_hold_finished = np.empty(0)
         self.prev_delays = np.empty(0)
+        self.prevprev_delays = np.empty(0)
 
     def process(self, audio: np.ndarray) -> np.ndarray:
         """
@@ -88,6 +89,7 @@ class IHTASimoVDL(DelayProcessor):
             if len(self.delays) > len(self.nan_blocks):
                 self.nan_blocks = np.append(self.nan_blocks, np.zeros(len(self.delays) - len(self.nan_blocks)))
                 self.prev_delays = np.append(self.prev_delays, np.zeros(len(self.delays) - len(self.prev_delays)))
+                self.prevprev_delays = np.append(self.prevprev_delays, np.zeros(len(self.prev_delays) - len(self.prevprev_delays)))
 
             current_nan_delays = np.isnan(self.delays)
 
@@ -96,11 +98,15 @@ class IHTASimoVDL(DelayProcessor):
 
             # overwrite the current delay
             mask = (self.nan_blocks > 0) & (self.nan_blocks <= self.nan_hold)
-            self.delays[mask] = self.prev_delays[mask]
+            self.delays[mask] = self.prev_delays[mask]+(self.prev_delays-self.prevprev_delays)[mask]
 
             # reset counter
             self.nan_blocks[~current_nan_delays & (self.nan_blocks > 0)] = 0
 
+            if mask[0]:
+                pass
+            
+            self.prevprev_delays = self.prev_delays
             self.prev_delays = self.delays
 
         self.vdl.write_block(audio)
