@@ -37,7 +37,7 @@ class DoveletGain(GainProcessor):
         fading_function: Literal[
             "linear", "cosine", "cosine_square", "quadratic", "cubic", "square_root", "exponential", "logarithmic"
         ] = "cosine_square",
-        nan_switch: bool = True,
+        nan_switch: bool = False,
         fading_length: int | None = None,
     ):
         super().__init__(block_size)

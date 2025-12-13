@@ -36,7 +36,7 @@ class IHTASimoVDL(DelayProcessor):
         block_size: int,
         sample_rate: int,
         algorithm: Literal["crossfade", "linear", "sinc", "spline"] = "spline",
-        nan_hold: int = 0,
+        nan_hold: int = 100,
     ):
         super().__init__(block_size, sample_rate)
 
@@ -55,7 +55,7 @@ class IHTASimoVDL(DelayProcessor):
         self.vdl = SIMOVDL(
             sample_rate=sample_rate,
             block_size=block_size,
-            max_delay_samples=5 * sample_rate,  # aka 5 seconds
+            max_delay_samples=10 * sample_rate,  # aka 5 seconds
             vdl_algorithm=_algorithm,
         )
         self.read_heads: list[int] = []
@@ -63,6 +63,7 @@ class IHTASimoVDL(DelayProcessor):
         self.nan_blocks = np.empty(0)
         self.nan_hold_finished = np.empty(0)
         self.prev_delays = np.empty(0)
+        self.prevprev_delays = np.empty(0)
 
     def process(self, audio: np.ndarray) -> np.ndarray:
         """
@@ -88,6 +89,7 @@ class IHTASimoVDL(DelayProcessor):
             if len(self.delays) > len(self.nan_blocks):
                 self.nan_blocks = np.append(self.nan_blocks, np.zeros(len(self.delays) - len(self.nan_blocks)))
                 self.prev_delays = np.append(self.prev_delays, np.zeros(len(self.delays) - len(self.prev_delays)))
+                self.prevprev_delays = np.append(self.prevprev_delays, np.zeros(len(self.prev_delays) - len(self.prevprev_delays)))
 
             current_nan_delays = np.isnan(self.delays)
 
@@ -96,11 +98,12 @@ class IHTASimoVDL(DelayProcessor):
 
             # overwrite the current delay
             mask = (self.nan_blocks > 0) & (self.nan_blocks <= self.nan_hold)
-            self.delays[mask] = self.prev_delays[mask]
+            self.delays[mask] = self.prev_delays[mask]+(self.prev_delays-self.prevprev_delays)[mask]
 
             # reset counter
             self.nan_blocks[~current_nan_delays & (self.nan_blocks > 0)] = 0
-
+            
+            self.prevprev_delays = self.prev_delays
             self.prev_delays = self.delays
 
         self.vdl.write_block(audio)

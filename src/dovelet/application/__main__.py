@@ -155,7 +155,7 @@ class DoveletConfig:
     separate_output_sr_pairs: bool = False
     """Separate source and receiver pairs into different files."""
 
-    minimum_block_duration: int = 2
+    minimum_block_duration: int = 0
     """Minimum consecutive duration of a path in number of blocks.
 
     Paths are excluded if they contain sections of duration smaller or equal to the minimum block duration.

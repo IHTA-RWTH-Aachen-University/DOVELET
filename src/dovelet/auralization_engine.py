@@ -290,6 +290,7 @@ class AuralizationEngine:
                         paths=path_selection,
                         drop=True,
                     )
+                    
                     source_directivity = self._config.source_directivity_mapping.get(int(sr_pair[0]), None)
                     self._update_pipeline_parameters(pipeline, sr_block_slice, sample_rate, source_directivity)
 
@@ -298,7 +299,6 @@ class AuralizationEngine:
                     )
 
                     temp_result = spatialization.process(temp_result, sr_block_slice)
-
                     # index is: sr_index, spatialization_output_channel, path_index, sample
                     output_block[sr_index] = temp_result[np.newaxis]
                 pbar.update()
