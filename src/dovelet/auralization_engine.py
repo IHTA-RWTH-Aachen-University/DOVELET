@@ -276,8 +276,6 @@ class AuralizationEngine:
             for pipeline, sr_pair in zip(auralization_pipelines, sr_pairs):
                 pipeline.process(input_block[source_id_input_channel_map[sr_pair[0]], :])
 
-        sound_started=False
-
         with tqdm(total=auralization_parameters_dataset["block"].size, desc="Auralization", leave=False) as pbar:
             for input_block, output_block, block_index in zip(
                 input_buffer, output_buffer, auralization_parameters_dataset["block"]
@@ -293,29 +291,6 @@ class AuralizationEngine:
                         drop=True,
                     )
                     
-                    if np.isnan(sr_block_slice["propagation_delay"].data[0]).any() and sound_started:
-                        print(f"\ninterpolating path {sr_pair} in block {int(block_index.data)}")
-                        bip = block_index
-                        bip.data = block_index.data-1
-                        bif = block_index
-                        bif.data = block_index.data+1
-                        p = auralization_parameters_dataset.sel(block=bip)
-                        f = auralization_parameters_dataset.sel(block=bif)
-                        past = p.isel(
-                                    paths=path_selection,
-                                    drop=True,
-                                )
-                        future = f.isel(
-                                    paths=path_selection,
-                                    drop=True,
-                                )
-                        for key in list(sr_block_slice.keys()):
-                            where = np.isnan(sr_block_slice[key])
-                            sr_block_slice[key][where] = (past[key][where]+future[key][where])/2
-                            
-                    elif (not sound_started and not np.isnan(sr_block_slice["propagation_delay"].data).any()):
-                        sound_started=True
-                    
                     source_directivity = self._config.source_directivity_mapping.get(int(sr_pair[0]), None)
                     self._update_pipeline_parameters(pipeline, sr_block_slice, sample_rate, source_directivity)
 
@@ -324,7 +299,6 @@ class AuralizationEngine:
                     )
 
                     temp_result = spatialization.process(temp_result, sr_block_slice)
-
                     # index is: sr_index, spatialization_output_channel, path_index, sample
                     output_block[sr_index] = temp_result[np.newaxis]
                 pbar.update()
