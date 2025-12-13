@@ -36,7 +36,7 @@ class IHTASimoVDL(DelayProcessor):
         block_size: int,
         sample_rate: int,
         algorithm: Literal["crossfade", "linear", "sinc", "spline"] = "spline",
-        nan_hold: int = 10,
+        nan_hold: int = 100,
     ):
         super().__init__(block_size, sample_rate)
 
@@ -102,9 +102,6 @@ class IHTASimoVDL(DelayProcessor):
 
             # reset counter
             self.nan_blocks[~current_nan_delays & (self.nan_blocks > 0)] = 0
-
-            if mask[0]:
-                pass
             
             self.prevprev_delays = self.prev_delays
             self.prev_delays = self.delays
