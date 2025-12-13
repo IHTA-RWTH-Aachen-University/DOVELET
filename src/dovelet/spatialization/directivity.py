@@ -55,9 +55,10 @@ class CustomDirectivity(SpatializationBase):
             dummy_directivity = interpolate_directivity(
                 dummy_directivity, num_samples=block_size, sampling_rate=sampling_rate
             )
-
         self.filter = pf.FilterFIR(dummy_directivity.time, sampling_rate=sampling_rate)
-        self.filter_initialized = False
+        self.prev_filter = None
+        self.filter_initialized = None
+        self.veryend = None
 
     def process(self, input_block: np.ndarray, block_slice: xr.Dataset) -> np.ndarray:
         """
@@ -73,7 +74,17 @@ class CustomDirectivity(SpatializationBase):
             msg = "Currently `receiver_wavefront_rotation` must be provided in the block slice."
             raise NotImplementedError(msg)
 
+        if self.prev_filter is None:
+            self.prev_filter=np.repeat(self.filter.coefficients[np.newaxis,...],
+                                       orientation_quaternion.shape[0], axis=0)
+            
+        if self.veryend is None:
+            self.veryend = np.zeros(((orientation_quaternion.shape[0],)+(self.filter.coefficients.shape[-1],)))
 
+        
+        if self.filter_initialized is None:
+            self.filter_initialized = np.zeros((orientation_quaternion.shape[0],),dtype=bool)
+        
         dummydir = get_directivity_from_orientation(np.array([0,0,0,1]), self.directivity_file, directivity_type="receiver")
 
         out = np.zeros((dummydir.cshape[0],) + input_block.shape)
@@ -89,16 +100,22 @@ class CustomDirectivity(SpatializationBase):
                     directivity, num_samples=directivity.n_samples, sampling_rate=self.sample_rate
                 )
 
-                if not self.filter_initialized:
+                if not self.filter_initialized[i]:
                     self.filter.init_state(input_block.shape[:-2]+(1,), "zeros")
-                    self.filter_initialized = True
+                    self.filter_initialized[i] = True
 
                 self.filter.coefficients = directivity.time
+                
+                self.prev_filter[i,...] = self.filter.coefficients
+ 
+            else:
+                self.filter.coefficients = self.prev_filter[i,...]
+            
+            buffer = np.append(self.veryend[i],
+                               input_block[i])
+            
+            out[:,i,:] = self.filter.process(pf.Signal(buffer, sampling_rate=self.sample_rate)).time[...,0,self.veryend.shape[-1]:]
 
-                out[:,i,:] = self.filter.process(pf.Signal(input_block[i], sampling_rate=self.sample_rate)).time[...,0,:]
-                # if (input_block[i]!=0).any():
-                #     print(out[0,i])
-                #     print(input_block[i])
-                #     print(self.filter.coefficients)
-
+            self.veryend[i]=input_block[i,...,input_block.shape[-1]-self.veryend.shape[-1]:]
+        
         return out
