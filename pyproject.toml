@@ -40,7 +40,7 @@ Issues = "https://git.rwth-aachen.de/ihta/auralization/dovelet/issues"
 Source = "https://git.rwth-aachen.de/ihta/auralization/dovelet"
 
 [project.scripts]
-dovelet-app = "dovelet.application.__main__:main"
+dovelet-app = "dovelet.application.__main__:hydra_main"
 dovelet-json2nc = "dovelet.application.json2nc:main"
 dovelet-paths2nc = "dovelet.application.paths2nc:main"
 

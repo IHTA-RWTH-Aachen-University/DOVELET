@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Change executable entrypoint to `hydra_main()` (!40)
+- Add empty `dovelet.application.conf.__init__` file to fix `hydra.missing_init_py` error (!40)
+
 ## [0.3.1] - 2025-09-19
 
 ### Fixed
