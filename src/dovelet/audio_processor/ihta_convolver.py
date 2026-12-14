@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import warnings
 from typing import Any, Literal
 
 import numpy as np
@@ -168,8 +169,6 @@ class IHTAConvolver(FilterProcessor):
             if self.filter_spec.ndim != 1:
                 msg = "Filter arrays must be 1D."
                 raise ValueError(msg)
-
-            import warnings
 
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
