@@ -26,7 +26,7 @@ from dovelet_core import FadingFunction
 def test_dovelet_gain_init_valid_fading_functions(fading_function, dovelet_function):
     dg = DoveletGain(block_size=1024, fading_function=fading_function)  # type: ignore
     assert dg._fading_function == dovelet_function
-    assert dg._prev_gain is np.nan
+    assert np.isnan(dg._prev_gain)
     assert dg._nan_switch is True
 
 
@@ -38,7 +38,7 @@ def test_dovelet_gain_init_invalid_fading_function():
 def test_dovelet_gain_init_default_values():
     dg = DoveletGain(block_size=1024)
     assert dg._fading_function == FadingFunction.COSINE_SQUARE
-    assert dg._prev_gain is np.nan
+    assert np.isnan(dg._prev_gain)
     assert dg._nan_switch is True
 
 

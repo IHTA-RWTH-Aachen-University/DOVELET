@@ -98,14 +98,14 @@ class DoveletGain(GainProcessor):
 
         actual_gain = self.gain
 
-        if actual_gain is np.nan and self._nan_switch:
+        if np.isnan(actual_gain) and self._nan_switch:
             output *= 0.0
-        elif self._prev_gain is np.nan and self._nan_switch:
+        elif np.isnan(self._prev_gain) and self._nan_switch:
             output *= actual_gain
         else:
-            if self._prev_gain is np.nan:
+            if np.isnan(self._prev_gain):
                 self._prev_gain = 0.0
-            if actual_gain is np.nan:
+            if np.isnan(actual_gain):
                 actual_gain = 0.0
 
             fade = np.array(

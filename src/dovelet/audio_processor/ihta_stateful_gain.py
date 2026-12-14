@@ -61,7 +61,7 @@ class IHTAStatefulSmoothedGain(GainProcessor):
             audio = audio[0]
 
         actual_gain = self.gain
-        if actual_gain is np.nan:
+        if np.isnan(actual_gain):
             actual_gain = 0.0
 
         self.gain_processor.set_gain(actual_gain)
