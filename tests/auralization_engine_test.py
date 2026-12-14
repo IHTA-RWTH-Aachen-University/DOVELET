@@ -268,7 +268,8 @@ def test_dataset_access_with_mapping(dummy_dataset):
     engine = AuralizationEngine(config)
 
     with pytest.raises(
-        ValueError, match=r"Variable 'sound_source_id' not found in dataset\. Consider using `dataset_variable_mapping`\."
+        ValueError,
+        match=r"Variable 'sound_source_id' not found in dataset\. Consider using `dataset_variable_mapping`\.",
     ):
         engine._access_dataset_variable(dummy_dataset, "sound_source_id")
 
@@ -277,7 +278,8 @@ def test_dataset_access_with_mapping(dummy_dataset):
     input_signal = pf.Signal(np.ones((1, block_size)), sample_rate)
 
     with pytest.raises(
-        ValueError, match=r"Variable 'sound_source_id' not found in dataset\. Consider using `dataset_variable_mapping`\."
+        ValueError,
+        match=r"Variable 'sound_source_id' not found in dataset\. Consider using `dataset_variable_mapping`\.",
     ):
         engine.auralize(input_signal, dummy_dataset, block_size, sample_rate)
 
