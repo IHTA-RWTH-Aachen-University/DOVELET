@@ -16,7 +16,7 @@ from dovelet.audio_processor.ihta_convolver import IHTAConvolver
 def test_convolver_constructor_errors():
     with pytest.raises(
         ValueError,
-        match="Invalid exchange function 'invalid', must be one of 'switch', 'linear', 'cosine_square'.",
+        match=r"Invalid exchange function 'invalid', must be one of 'switch', 'linear', 'cosine_square'\.",
     ):
         IHTAConvolver(8, 44100, exchange_function="invalid")  # type: ignore
 
@@ -52,7 +52,7 @@ def test_convolver_process_without_filter_spec():
     convolver = IHTAConvolver(8, 44100)
     audio = np.random.randn(8)
 
-    with pytest.raises(ValueError, match="Filter must be set before processing."):
+    with pytest.raises(ValueError, match=r"Filter must be set before processing\."):
         convolver.process(audio)
 
 
@@ -63,7 +63,7 @@ def test_convolver_process_with_wrong_filter_spec():
 
     with pytest.raises(
         NotImplementedError,
-        match="Filter representations other than numpy arrays are not supported yet.",
+        match=r"Filter representations other than numpy arrays are not supported yet\.",
     ):
         convolver.process(audio)
 
@@ -73,7 +73,7 @@ def test_convolver_process_with_wrong_input_domain():
     convolver.filter_spec = np.arange(8)
     audio = np.random.randn(8)
 
-    with pytest.raises(ValueError, match="Unknown input data domain 'foo'."):
+    with pytest.raises(ValueError, match=r"Unknown input data domain 'foo'\."):
         convolver.process(audio)
 
 
@@ -92,7 +92,7 @@ def test_convolver_process_input_channel_errors():
 
     audio = np.random.randn(8, 2)
 
-    with pytest.raises(ValueError, match="Audio input must have exactly one channel."):
+    with pytest.raises(ValueError, match=r"Audio input must have exactly one channel\."):
         convolver.process(audio)
 
     audio = np.random.randn(1, 8)
@@ -107,12 +107,12 @@ def test_convolver_process_with_input_freq_domain():
     convolver.filter_spec = np.zeros(8)
     audio = np.random.randn(8)
 
-    with pytest.raises(ValueError, match="Filter arrays must be complex-valued."):
+    with pytest.raises(ValueError, match=r"Filter arrays must be complex-valued\."):
         convolver.process(audio)
 
     convolver.filter_spec = np.zeros((1, 8), dtype=np.complex64)
 
-    with pytest.raises(ValueError, match="Filter arrays must be 1D."):
+    with pytest.raises(ValueError, match=r"Filter arrays must be 1D\."):
         convolver.process(audio)
 
 

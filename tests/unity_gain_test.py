@@ -12,7 +12,7 @@ from dovelet.audio_processor.unity_gain import UnityGain
 def test_unity_gain_raise_errors():
     ug = UnityGain(block_size=4)
     invalid_audio = np.array([[1.0, 0.5], [-0.5, -1.0]])
-    with pytest.raises(ValueError, match="Audio input must have exactly one channel."):
+    with pytest.raises(ValueError, match=r"Audio input must have exactly one channel\."):
         ug.process(invalid_audio)
 
 

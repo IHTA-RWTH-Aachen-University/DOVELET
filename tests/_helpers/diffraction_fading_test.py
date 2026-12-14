@@ -24,7 +24,7 @@ def test_create_fading_kernel_positive_length():
 
 
 def test_create_fading_kernel_negative_length():
-    with pytest.raises(ValueError, match="The fade length must be greater or equal to zero."):
+    with pytest.raises(ValueError, match=r"The fade length must be greater or equal to zero\."):
         _create_fading_kernel(-1)
 
 
@@ -60,7 +60,7 @@ def test_apply_fade_positive_length_3():
 
 def test_apply_fade_negative_length():
     data = np.ones(5)
-    with pytest.raises(ValueError, match="The fade length must be greater or equal to zero."):
+    with pytest.raises(ValueError, match=r"The fade length must be greater or equal to zero\."):
         _apply_fade(data, -1)
 
 
@@ -89,15 +89,15 @@ def test_block_diffraction_fading():
 def test_block_diffraction_fading_error_messages():
     ds = xr.Dataset()
 
-    with pytest.raises(ValueError, match="The number of fading blocks must be greater or equal to zero."):
+    with pytest.raises(ValueError, match=r"The number of fading blocks must be greater or equal to zero\."):
         block_diffraction_fading(ds, fading_blocks=-1)
 
-    with pytest.raises(ValueError, match="The dataset does not contain the necessary variable 'diffraction_gain'."):
+    with pytest.raises(ValueError, match=r"The dataset does not contain the necessary variable 'diffraction_gain'\."):
         block_diffraction_fading(ds, fading_blocks=1)
 
     ds["diffraction_gain"] = xr.DataArray(np.ones((2, 2)))
 
-    with pytest.raises(ValueError, match="The dataset does not contain the necessary variable 'diffraction_order'."):
+    with pytest.raises(ValueError, match=r"The dataset does not contain the necessary variable 'diffraction_order'\."):
         block_diffraction_fading(ds, fading_blocks=1)
 
 

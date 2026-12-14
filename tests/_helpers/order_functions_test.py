@@ -31,7 +31,7 @@ def test_calculate_combined_order_missing_variables():
     ds = xr.Dataset({"reflection_order": xr.DataArray([1, 2, 3], dims="x")})
     with pytest.raises(
         ValueError,
-        match="The dataset does not contain the necessary variables 'reflection_order' and 'diffraction_order'.",
+        match=r"The dataset does not contain the necessary variables 'reflection_order' and 'diffraction_order'\.",
     ):
         calculate_combined_order(ds)
 
@@ -125,7 +125,7 @@ def test_limit_order_missing_variables():
     ds = xr.Dataset({"reflection_order": xr.DataArray([1, 2, 3], dims="x")})
     with pytest.raises(
         ValueError,
-        match="The dataset does not contain the necessary variables 'reflection_order' and 'diffraction_order'.",
+        match=r"The dataset does not contain the necessary variables 'reflection_order' and 'diffraction_order'\.",
     ):
         limit_order(ds, reflection_order=3)
 

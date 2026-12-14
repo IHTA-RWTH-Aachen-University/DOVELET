@@ -66,7 +66,7 @@ def test_ihta_simovdl_kwargs_errros():
     IHTASimoVDL(128, 44100, "spline")
 
     with pytest.raises(
-        ValueError, match="Invalid algorithm 'invalid', must be one of 'crossfade', 'linear', 'sinc', 'spline'."
+        ValueError, match=r"Invalid algorithm 'invalid', must be one of 'crossfade', 'linear', 'sinc', 'spline'\."
     ):
         IHTASimoVDL(128, 44100, "invalid")  # type: ignore
 

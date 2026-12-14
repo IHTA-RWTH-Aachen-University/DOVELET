@@ -66,6 +66,6 @@ def test_ihta_stateful_gain_kwargs_errors():
 
     with pytest.raises(
         ValueError,
-        match="Invalid fading mode 'invalid_fading_mode', must be one of 'linear' or 'cosine_square'.",
+        match=r"Invalid fading mode 'invalid_fading_mode', must be one of 'linear' or 'cosine_square'\.",
     ):
         IHTAStatefulSmoothedGain(128, "invalid_fading_mode")  # type: ignore

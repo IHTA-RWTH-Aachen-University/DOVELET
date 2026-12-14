@@ -22,13 +22,13 @@ def test_pipeline_raises_errors():
     with pytest.raises(TypeError, match="gain_processor must be a subclass of GainProcessor"):
         Pipeline(512, 44100, ap.IHTASimoVDL, ap.IHTAFilterBank, int)  # type: ignore
 
-    with pytest.raises(TypeError, match="The type .*? cannot be instantiated."):
+    with pytest.raises(TypeError, match=r"The type .*? cannot be instantiated\."):
         Pipeline(512, 44100, DelayProcessor, ap.IHTAFilterBank, ap.IHTAStatefulSmoothedGain)  # type: ignore
 
-    with pytest.raises(TypeError, match="The type .*? cannot be instantiated."):
+    with pytest.raises(TypeError, match=r"The type .*? cannot be instantiated\."):
         Pipeline(512, 44100, ap.IHTASimoVDL, FilterProcessor, ap.IHTAStatefulSmoothedGain)
 
-    with pytest.raises(TypeError, match="The type .*? cannot be instantiated."):
+    with pytest.raises(TypeError, match=r"The type .*? cannot be instantiated\."):
         Pipeline(512, 44100, ap.IHTASimoVDL, ap.IHTAFilterBank, GainProcessor)
 
 

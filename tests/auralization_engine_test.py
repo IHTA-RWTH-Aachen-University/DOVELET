@@ -20,12 +20,12 @@ def test_auralization_engine_config_errors():
         filter_processor_type="",
         gain_processor_type="",
     )
-    with pytest.raises(ValueError, match="Class 'This does not exist' not found in dovelet.audio_processor"):
+    with pytest.raises(ValueError, match=r"Class 'This does not exist' not found in dovelet\.audio_processor"):
         AuralizationEngine(config)
 
     config.delay_processor_type = "IHTASimoVDL"
 
-    with pytest.raises(ValueError, match="Class '' not found in dovelet.audio_processor"):
+    with pytest.raises(ValueError, match=r"Class '' not found in dovelet\.audio_processor"):
         AuralizationEngine(config)
 
 
@@ -50,10 +50,10 @@ def test_auralization_engine_warnings_and_errors(dummy_dataset):
     input_signal = pf.Signal(np.zeros((3, 3, 100)), 44100)
 
     with (
-        pytest.warns(UserWarning, match="Input audio must have a cdim of 1. Reshaping."),
+        pytest.warns(UserWarning, match=r"Input audio must have a cdim of 1\. Reshaping\."),
         pytest.raises(
             ValueError,
-            match="Number of sound sources does not match the number of input channels.",
+            match=r"Number of sound sources does not match the number of input channels\.",
         ),
     ):
         engine.auralize(input_signal, dummy_dataset, 256, 44100)
@@ -61,7 +61,7 @@ def test_auralization_engine_warnings_and_errors(dummy_dataset):
     input_signal = pf.Signal(np.zeros((4, 100)), 44100)
     with pytest.raises(
         ValueError,
-        match="Number of sound sources does not match the number of input channels.",
+        match=r"Number of sound sources does not match the number of input channels\.",
     ):
         engine.auralize(input_signal, dummy_dataset, 256, 44100)
 
@@ -268,7 +268,7 @@ def test_dataset_access_with_mapping(dummy_dataset):
     engine = AuralizationEngine(config)
 
     with pytest.raises(
-        ValueError, match="Variable 'sound_source_id' not found in dataset. Consider using `dataset_variable_mapping`."
+        ValueError, match=r"Variable 'sound_source_id' not found in dataset\. Consider using `dataset_variable_mapping`\."
     ):
         engine._access_dataset_variable(dummy_dataset, "sound_source_id")
 
@@ -277,7 +277,7 @@ def test_dataset_access_with_mapping(dummy_dataset):
     input_signal = pf.Signal(np.ones((1, block_size)), sample_rate)
 
     with pytest.raises(
-        ValueError, match="Variable 'sound_source_id' not found in dataset. Consider using `dataset_variable_mapping`."
+        ValueError, match=r"Variable 'sound_source_id' not found in dataset\. Consider using `dataset_variable_mapping`\."
     ):
         engine.auralize(input_signal, dummy_dataset, block_size, sample_rate)
 
@@ -482,7 +482,7 @@ def test_determine_input_data_domain_invalid_frequency():
 
     with pytest.raises(
         ValueError,
-        match="The input data domain is not valid. Found a frequency domain, however, the frequency values are not linearly spaced or do not match the third-octave bands.",
+        match=r"The input data domain is not valid\. Found a frequency domain, however, the frequency values are not linearly spaced or do not match the third-octave bands\.",
     ):
         engine._determine_input_data_domain(ds)
 
@@ -502,7 +502,7 @@ def test_determine_input_data_domain_third_octave_missing_band():
 
     with pytest.raises(
         ValueError,
-        match="The input data domain is not valid. Found a frequency domain, however, the frequency values are not linearly spaced or do not match the third-octave bands.",
+        match=r"The input data domain is not valid\. Found a frequency domain, however, the frequency values are not linearly spaced or do not match the third-octave bands\.",
     ):
         engine._determine_input_data_domain(ds)
 
@@ -518,7 +518,7 @@ def test_determine_input_data_domain_invalid_no_dimension():
     engine = AuralizationEngine(config)
 
     with pytest.raises(
-        ValueError, match="The input data domain is not valid. No dimension with a suitable name was found."
+        ValueError, match=r"The input data domain is not valid\. No dimension with a suitable name was found\."
     ):
         engine._determine_input_data_domain(ds)
 
@@ -532,7 +532,7 @@ def test_auralization_engine_ctor_filter_cannot_be_instantiated(mocker):
 
     mocker.patch("dovelet.auralization_engine.ap.IHTAFilterBank.__init__", side_effect=TypeError)
 
-    with pytest.raises(TypeError, match="The type 'IHTAFilterBank' cannot be instantiated."):
+    with pytest.raises(TypeError, match=r"The type 'IHTAFilterBank' cannot be instantiated\."):
         AuralizationEngine(config)
 
 
@@ -548,7 +548,7 @@ def test_auralization_engine_unsupported_input_domains(dummy_dataset):
 
     with pytest.raises(
         NotImplementedError,
-        match="The combination of supplied input data domain and required filter processor input data domain is not supported.",
+        match=r"The combination of supplied input data domain and required filter processor input data domain is not supported\.",
     ):
         engine.auralize(pf.Signal(np.ones((1, 1024)), 44100), dummy_dataset, 256, 44100, vdl_pre_fill_blocks=0)
 
@@ -886,7 +886,7 @@ def test_auralization_engine_spatialization_instantiation_error(mocker, dummy_da
         spatialization_type="FAIL",
     )
 
-    with pytest.raises(ValueError, match="Class 'FAIL' not found in dovelet.spatialization."):
+    with pytest.raises(ValueError, match=r"Class 'FAIL' not found in dovelet\.spatialization\."):
         AuralizationEngine(config)
 
     config = AuralizationEngineConfig(
@@ -899,7 +899,7 @@ def test_auralization_engine_spatialization_instantiation_error(mocker, dummy_da
     mocker.patch("dovelet.auralization_engine.sp.PassThrough.__init__", side_effect=TypeError)
     engine = AuralizationEngine(config)
 
-    with pytest.raises(TypeError, match="The type 'PassThrough' cannot be instantiated."):
+    with pytest.raises(TypeError, match=r"The type 'PassThrough' cannot be instantiated\."):
         engine.auralize(pf.Signal(np.ones((1, 1024)), 44100), dummy_dataset, 256, 44100, vdl_pre_fill_blocks=0)
 
 

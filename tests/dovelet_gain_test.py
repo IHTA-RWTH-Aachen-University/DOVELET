@@ -67,7 +67,7 @@ def test_dovelet_gain_process(audio_input, pre_gain, gain, expected_output):
 def test_dovelet_gain_process_invalid_audio_input():
     dg = DoveletGain(block_size=4)
     invalid_audio = np.array([[1.0, 0.5], [-0.5, -1.0]])
-    with pytest.raises(ValueError, match="Audio input must have exactly one channel."):
+    with pytest.raises(ValueError, match=r"Audio input must have exactly one channel\."):
         dg.process(invalid_audio)
 
 
