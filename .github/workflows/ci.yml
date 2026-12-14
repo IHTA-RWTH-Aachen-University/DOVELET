@@ -123,6 +123,18 @@ jobs:
       - name: Install Hatch
         run: python -m pip install --upgrade pip hatch
 
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+        with:
+          arch: x64
+
+      - name: Verify MSVC compiler tools
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Get-Command nmake, cl -ErrorAction Stop |
+            Select-Object Name, Source
+
       - name: Prepare environment
         run: hatch env create
 
@@ -170,6 +182,18 @@ jobs:
 
       - name: Install Hatch
         run: python -m pip install --upgrade pip hatch
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+        with:
+          arch: x64
+
+      - name: Verify MSVC compiler tools
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Get-Command nmake, cl -ErrorAction Stop |
+            Select-Object Name, Source
 
       - name: Prepare environment
         run: hatch env create
@@ -222,6 +246,18 @@ jobs:
 
       - name: Install Hatch
         run: python -m pip install --upgrade pip hatch
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+        with:
+          arch: x64
+
+      - name: Verify MSVC compiler tools
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Get-Command nmake, cl -ErrorAction Stop |
+            Select-Object Name, Source
 
       - name: Prepare environment
         run: hatch env create
@@ -324,6 +360,10 @@ jobs:
 
       - name: Install Hatch
         run: python -m pip install --upgrade pip hatch
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
 
       - name: Prepare environment
         run: hatch env create
@@ -564,6 +604,10 @@ jobs:
 
       - name: Install Hatch
         run: python -m pip install --upgrade pip hatch
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
 
       - name: Build distributions
         run: |
