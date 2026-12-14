@@ -5,4 +5,4 @@
 from dovelet.spatialization.base import SpatializationBase
 from dovelet.spatialization.pass_through import PassThrough
 
-__all__ = ["SpatializationBase", "PassThrough"]
+__all__ = ["PassThrough", "SpatializationBase"]

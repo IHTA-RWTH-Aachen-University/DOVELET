@@ -15,13 +15,13 @@ from dovelet_core._dovelet_core import (
 )
 
 __all__ = [
-    "FadingFunction",
-    "FadingDirection",
-    "fading_function",
     "SIMOVDL",
-    "VDLAlgorithm",
-    "ThirdOctFilterBankRealization",
+    "FadingDirection",
+    "FadingFunction",
     "MagnitudeFilterBank",
     "StatefulSmoothedGain",
+    "ThirdOctFilterBankRealization",
     "UPConvolution",
+    "VDLAlgorithm",
+    "fading_function",
 ]

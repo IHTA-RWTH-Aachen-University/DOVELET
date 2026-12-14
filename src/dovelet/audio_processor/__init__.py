@@ -7,12 +7,12 @@ from dovelet.audio_processor.pipeline import AuralizationParameters, Pipeline
 from dovelet.audio_processor.unity_gain import UnityGain
 
 __all__ = [
+    "AuralizationParameters",
     "DoveletGain",
     "IHTAConvolver",
     "IHTAFilterBank",
     "IHTASimoVDL",
     "IHTAStatefulSmoothedGain",
     "Pipeline",
-    "AuralizationParameters",
     "UnityGain",
 ]

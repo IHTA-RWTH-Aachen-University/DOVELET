@@ -4,4 +4,4 @@
 
 from dovelet.post_processing.plotting import Spectrogram, Time
 
-__all__ = ["Time", "Spectrogram"]
+__all__ = ["Spectrogram", "Time"]
