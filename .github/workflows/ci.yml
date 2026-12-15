@@ -139,14 +139,40 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          Write-Output 'gfortran before PATH filter:'
+          $gfortranBefore = @(Get-Command gfortran -All -ErrorAction SilentlyContinue)
+          if ($gfortranBefore.Count -gt 0) {
+            $gfortranBefore | Select-Object CommandType, Name, Source
+          } else {
+            Write-Output 'No gfortran commands found.'
+          }
+
           $mingwBin = 'C:\mingw64\bin'
           $env:PATH = ($env:PATH -split ';' | Where-Object {
             $_.TrimEnd([char]92) -ine $mingwBin.TrimEnd([char]92)
           }) -join ';'
 
+          Write-Output 'Relevant PATH entries after filter:'
+          $relevantPathEntries = @(
+            $env:PATH -split ';' | Where-Object { $_ -match '(?i)mingw|msys' }
+          )
+          if ($relevantPathEntries.Count -gt 0) {
+            $relevantPathEntries
+          } else {
+            Write-Output 'No PATH entries containing mingw or msys.'
+          }
+
+          Write-Output 'gfortran after PATH filter:'
+          $gfortranAfter = @(Get-Command gfortran -All -ErrorAction SilentlyContinue)
+          if ($gfortranAfter.Count -gt 0) {
+            $gfortranAfter | Select-Object CommandType, Name, Source
+          } else {
+            Write-Output 'No gfortran commands found.'
+          }
+
           Get-Command nmake, cl -ErrorAction Stop |
             Select-Object Name, Source
-          if (Get-Command gfortran -ErrorAction SilentlyContinue) {
+          if ($gfortranAfter.Count -gt 0) {
             throw 'gfortran is still available on PATH after filtering C:\mingw64\bin'
           }
 
