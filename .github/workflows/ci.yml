@@ -135,7 +135,25 @@ jobs:
           Get-Command nmake, cl -ErrorAction Stop |
             Select-Object Name, Source
 
-      - name: Prepare environment
+      - name: Prepare environment (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $mingwBin = 'C:\mingw64\bin'
+          $env:PATH = ($env:PATH -split ';' | Where-Object {
+            $_.TrimEnd([char]92) -ine $mingwBin.TrimEnd([char]92)
+          }) -join ';'
+
+          Get-Command nmake, cl -ErrorAction Stop |
+            Select-Object Name, Source
+          if (Get-Command gfortran -ErrorAction SilentlyContinue) {
+            throw 'gfortran is still available on PATH after filtering C:\mingw64\bin'
+          }
+
+          hatch env create
+
+      - name: Prepare environment (Linux)
+        if: runner.os == 'Linux'
         run: hatch env create
 
       - name: Test dovelet_core
