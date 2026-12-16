@@ -139,35 +139,60 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          Write-Output 'gfortran before PATH filter:'
-          $gfortranBefore = @(Get-Command gfortran -All -ErrorAction SilentlyContinue)
-          if ($gfortranBefore.Count -gt 0) {
-            $gfortranBefore | Select-Object CommandType, Name, Source
-          } else {
-            Write-Output 'No gfortran commands found.'
+          function Write-GFortranCommandDetails {
+            param([object[]]$Commands)
+
+            if ($Commands.Count -eq 0) {
+              Write-Host '  No PowerShell commands found.'
+              return
+            }
+
+            foreach ($command in $Commands) {
+              $commandPath = ''
+              if ($command.PSObject.Properties['Path']) {
+                $commandPath = $command.Path
+              }
+              Write-Host ("  CommandType={0}; Name={1}; Source={2}; Path={3}" -f `
+                $command.CommandType, $command.Name, $command.Source, $commandPath)
+            }
           }
+
+          Write-Host 'gfortran before PATH filter:'
+          $gfortranBefore = @(Get-Command gfortran -All -ErrorAction SilentlyContinue)
+          Write-GFortranCommandDetails -Commands $gfortranBefore
 
           $mingwBin = 'C:\mingw64\bin'
           $env:PATH = ($env:PATH -split ';' | Where-Object {
             $_.TrimEnd([char]92) -ine $mingwBin.TrimEnd([char]92)
           }) -join ';'
 
-          Write-Output 'Relevant PATH entries after filter:'
+          Write-Host 'Relevant PATH entries after filter:'
           $relevantPathEntries = @(
             $env:PATH -split ';' | Where-Object { $_ -match '(?i)mingw|msys' }
           )
           if ($relevantPathEntries.Count -gt 0) {
-            $relevantPathEntries
+            foreach ($entry in $relevantPathEntries) {
+              Write-Host "  PATH entry: $entry"
+            }
           } else {
-            Write-Output 'No PATH entries containing mingw or msys.'
+            Write-Host '  No PATH entries containing mingw or msys.'
           }
 
-          Write-Output 'gfortran after PATH filter:'
+          Write-Host 'gfortran after PATH filter:'
           $gfortranAfter = @(Get-Command gfortran -All -ErrorAction SilentlyContinue)
-          if ($gfortranAfter.Count -gt 0) {
-            $gfortranAfter | Select-Object CommandType, Name, Source
+          Write-GFortranCommandDetails -Commands $gfortranAfter
+
+          Write-Host 'where.exe gfortran after PATH filter:'
+          $whereOutput = & where.exe gfortran 2>$null
+          $whereExitCode = $LASTEXITCODE
+          if ($whereExitCode -eq 0) {
+            foreach ($executable in $whereOutput) {
+              Write-Host "  Executable Path=$executable"
+            }
+          } elseif ($whereExitCode -eq 1) {
+            Write-Host '  No executable found on PATH.'
           } else {
-            Write-Output 'No gfortran commands found.'
+            throw "where.exe gfortran failed with exit code $whereExitCode"
           }
 
           Get-Command nmake, cl -ErrorAction Stop |
