@@ -139,66 +139,15 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          function Write-GFortranCommandDetails {
-            param([object[]]$Commands)
-
-            if ($Commands.Count -eq 0) {
-              Write-Host '  No PowerShell commands found.'
-              return
-            }
-
-            foreach ($command in $Commands) {
-              $commandPath = ''
-              if ($command.PSObject.Properties['Path']) {
-                $commandPath = $command.Path
-              }
-              Write-Host ("  CommandType={0}; Name={1}; Source={2}; Path={3}" -f `
-                $command.CommandType, $command.Name, $command.Source, $commandPath)
-            }
-          }
-
-          Write-Host 'gfortran before PATH filter:'
-          $gfortranBefore = @(Get-Command gfortran -All -ErrorAction SilentlyContinue)
-          Write-GFortranCommandDetails -Commands $gfortranBefore
-
-          $mingwBin = 'C:\mingw64\bin'
+          $blockedDirs = @('C:\mingw64\bin', 'C:\Strawberry\c\bin')
           $env:PATH = ($env:PATH -split ';' | Where-Object {
-            $_.TrimEnd([char]92) -ine $mingwBin.TrimEnd([char]92)
+            $_.TrimEnd([char]92) -notin $blockedDirs
           }) -join ';'
-
-          Write-Host 'Relevant PATH entries after filter:'
-          $relevantPathEntries = @(
-            $env:PATH -split ';' | Where-Object { $_ -match '(?i)mingw|msys' }
-          )
-          if ($relevantPathEntries.Count -gt 0) {
-            foreach ($entry in $relevantPathEntries) {
-              Write-Host "  PATH entry: $entry"
-            }
-          } else {
-            Write-Host '  No PATH entries containing mingw or msys.'
-          }
-
-          Write-Host 'gfortran after PATH filter:'
-          $gfortranAfter = @(Get-Command gfortran -All -ErrorAction SilentlyContinue)
-          Write-GFortranCommandDetails -Commands $gfortranAfter
-
-          Write-Host 'where.exe gfortran after PATH filter:'
-          $whereOutput = & where.exe gfortran 2>$null
-          $whereExitCode = $LASTEXITCODE
-          if ($whereExitCode -eq 0) {
-            foreach ($executable in $whereOutput) {
-              Write-Host "  Executable Path=$executable"
-            }
-          } elseif ($whereExitCode -eq 1) {
-            Write-Host '  No executable found on PATH.'
-          } else {
-            throw "where.exe gfortran failed with exit code $whereExitCode"
-          }
 
           Get-Command nmake, cl -ErrorAction Stop |
             Select-Object Name, Source
-          if ($gfortranAfter.Count -gt 0) {
-            throw 'gfortran is still available on PATH after filtering C:\mingw64\bin'
+          if (Get-Command gfortran -ErrorAction SilentlyContinue) {
+            throw 'gfortran is still available during the Windows native build'
           }
 
           hatch env create
