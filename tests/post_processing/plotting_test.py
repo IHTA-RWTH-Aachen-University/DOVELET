@@ -103,7 +103,7 @@ def test_time_process_no_working_dir(mocker):
 
     time_plot = Time(output_filename, plot_arguments, normalize=False)
 
-    with pytest.raises(ValueError, match="Working directory is not set."):
+    with pytest.raises(ValueError, match=r"Working directory is not set\."):
         time_plot.process(auralization, config)
 
 
@@ -217,5 +217,5 @@ def test_spectrogram_process_no_working_dir(mocker):
 
     spectrogram_plot = Spectrogram(output_filename, plot_arguments, normalize=False)
 
-    with pytest.raises(ValueError, match="Working directory is not set."):
+    with pytest.raises(ValueError, match=r"Working directory is not set\."):
         spectrogram_plot.process(auralization, config)

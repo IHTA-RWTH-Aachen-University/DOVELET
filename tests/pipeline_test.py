@@ -22,13 +22,13 @@ def test_pipeline_raises_errors():
     with pytest.raises(TypeError, match="gain_processor must be a subclass of GainProcessor"):
         Pipeline(512, 44100, ap.IHTASimoVDL, ap.IHTAFilterBank, int)  # type: ignore
 
-    with pytest.raises(TypeError, match="The type .*? cannot be instantiated."):
+    with pytest.raises(TypeError, match=r"The type .*? cannot be instantiated\."):
         Pipeline(512, 44100, DelayProcessor, ap.IHTAFilterBank, ap.IHTAStatefulSmoothedGain)  # type: ignore
 
-    with pytest.raises(TypeError, match="The type .*? cannot be instantiated."):
+    with pytest.raises(TypeError, match=r"The type .*? cannot be instantiated\."):
         Pipeline(512, 44100, ap.IHTASimoVDL, FilterProcessor, ap.IHTAStatefulSmoothedGain)
 
-    with pytest.raises(TypeError, match="The type .*? cannot be instantiated."):
+    with pytest.raises(TypeError, match=r"The type .*? cannot be instantiated\."):
         Pipeline(512, 44100, ap.IHTASimoVDL, ap.IHTAFilterBank, GainProcessor)
 
 
@@ -63,11 +63,11 @@ def test_aura_parameters_are_handled_correctly():
     ) -> None:
         assert len(a) == len(b), f"Length mismatch: {len(a)} != {len(b)}"
 
-        for key in a:
+        for key, a_value in a.items():
             assert key in b, f"Key {key} not found in second dictionary"
-            assert a[key].delay == b[key].delay, f"Delay mismatch for key {key}: {a[key].delay} != {b[key].delay}"
-            assert a[key].gain == b[key].gain, f"Gain mismatch for key {key}: {a[key].gain} != {b[key].gain}"
-            assert np.array_equal(a[key].filter, b[key].filter), f"Filter mismatch for key {key}"
+            assert a_value.delay == b[key].delay, f"Delay mismatch for key {key}: {a_value.delay} != {b[key].delay}"
+            assert a_value.gain == b[key].gain, f"Gain mismatch for key {key}: {a_value.gain} != {b[key].gain}"
+            assert np.array_equal(a_value.filter, b[key].filter), f"Filter mismatch for key {key}"
 
     pipeline = ap.Pipeline(
         block_size,

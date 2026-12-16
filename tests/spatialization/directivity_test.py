@@ -55,7 +55,7 @@ def test_directivity_processor_initialize_freq_data(mocker, request):
 
 
 def test_directivity_processor_initialization_failures():
-    with pytest.raises(ValueError, match="Directivity file must be provided for Directivity spatialization."):
+    with pytest.raises(ValueError, match=r"Directivity file must be provided for Directivity spatialization\."):
         Directivity(256, 44100, None)
 
 
@@ -72,7 +72,7 @@ def test_directivity_processor_process_error(mocker, request):
     spatialization = Directivity(256, 44100, Path(request.node.name))
 
     with pytest.raises(
-        NotImplementedError, match="Currently `receiver_wavefront_rotation` must be provided in the block slice."
+        NotImplementedError, match=r"Currently `receiver_wavefront_rotation` must be provided in the block slice\."
     ):
         spatialization.process(np.zeros((2, 256)), xr.Dataset())
 

@@ -75,7 +75,7 @@ def test_exclude_paths_invalid_regex_list():
         coords={"paths": ["path1", "path2", "path3"], "block": [0, 1, 2]},
     )
     exclude_regex = "not_a_list"
-    with pytest.raises(TypeError, match="The exclude_regex must be a list of strings."):
+    with pytest.raises(TypeError, match=r"The exclude_regex must be a list of strings\."):
         exclude_paths(ds, exclude_regex=exclude_regex)  # type: ignore
 
 
@@ -85,7 +85,7 @@ def test_exclude_paths_invalid_regex_elements():
         coords={"paths": ["path1", "path2", "path3"], "block": [0, 1, 2]},
     )
     exclude_regex = ["valid_regex", 123]
-    with pytest.raises(ValueError, match="The exclude_regex must be a list of strings."):
+    with pytest.raises(ValueError, match=r"The exclude_regex must be a list of strings\."):
         exclude_paths(ds, exclude_regex=exclude_regex)
 
 
@@ -95,7 +95,7 @@ def test_exclude_paths_missing_paths_variable():
         coords={"block": [0, 1, 2]},
     )
     exclude_regex = ["exclude_me"]
-    with pytest.raises(ValueError, match="The dataset does not contain the necessary variable 'paths'."):
+    with pytest.raises(ValueError, match=r"The dataset does not contain the necessary variable 'paths'\."):
         exclude_paths(ds, exclude_regex=exclude_regex)
 
 
@@ -105,7 +105,7 @@ def test_exclude_paths_non_string_paths():
         coords={"paths": [1, 2, 3], "block": [0, 1, 2]},
     )
     exclude_regex = ["exclude_me"]
-    with pytest.raises(TypeError, match="The paths must be strings."):
+    with pytest.raises(TypeError, match=r"The paths must be strings\."):
         exclude_paths(ds, exclude_regex=exclude_regex)
 
 
@@ -191,5 +191,5 @@ def test_exclude_path_duration_limit_missing_sound_source_id():
         coords={"paths": ["path1", "path2", "path3"], "block": [0, 1, 2]},
     )
     min_block_duration = 2
-    with pytest.raises(ValueError, match="The dataset does not contain the necessary variable 'sound_source_id'."):
+    with pytest.raises(ValueError, match=r"The dataset does not contain the necessary variable 'sound_source_id'\."):
         exclude_path_duration_limit(ds, min_block_duration=min_block_duration)

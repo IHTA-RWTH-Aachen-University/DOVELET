@@ -390,7 +390,7 @@ def test_main_working_dir_none(mocker):
         "dovelet.application.__main__.pf.io.read_audio", return_value=pf.Signal(np.zeros(1000), sampling_rate=44100)
     )
 
-    with pytest.raises(ValueError, match="Working directory must be specified."):
+    with pytest.raises(ValueError, match=r"Working directory must be specified\."):
         main(config)
 
 
@@ -546,5 +546,5 @@ def test_write_output_audio_unsupported_output_format():
     signal = pf.Signal(np.zeros(1000), sampling_rate=44100)
     path = Path("output.sofa")
 
-    with pytest.raises(ValueError, match="Output format 'SOFA' not supported."):
+    with pytest.raises(ValueError, match=r"Output format 'SOFA' not supported\."):
         write_output_audio(signal, path, separate_sr_pairs=False)

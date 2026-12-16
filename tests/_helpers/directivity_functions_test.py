@@ -19,10 +19,10 @@ from dovelet._helpers.directivity_functions import (
 
 
 def test_get_direction_from_orientation_invalid_input():
-    with pytest.raises(ValueError, match="Orientation quaternion must be a 1D array of length 4."):
+    with pytest.raises(ValueError, match=r"Orientation quaternion must be a 1D array of length 4\."):
         get_direction_from_orientation(np.array([1, 0, 0]))
 
-    with pytest.raises(ValueError, match="Forward direction must be a 1D array of length 3."):
+    with pytest.raises(ValueError, match=r"Forward direction must be a 1D array of length 3\."):
         get_direction_from_orientation(np.array([0, 0, 0, 0]), forward_direction=np.array([1, 0]))
 
 
@@ -114,13 +114,13 @@ def test_get_direction_from_orientation_with_given_direction():
 
 
 def test_get_directivity_from_orientation_invalid_inputs():
-    with pytest.raises(ValueError, match="Orientation quaternion must be a 1D array of length 4."):
+    with pytest.raises(ValueError, match=r"Orientation quaternion must be a 1D array of length 4\."):
         get_directivity_from_orientation(np.array([1, 0, 0]), "")
 
-    with pytest.raises(FileNotFoundError, match="Directivity file 'foo' does not exist."):
+    with pytest.raises(FileNotFoundError, match=r"Directivity file 'foo' does not exist\."):
         get_directivity_from_orientation(np.array([0, 0, 0, 0]), "foo")
 
-    with pytest.raises(ValueError, match="Invalid type 'invalid'. Must be 'source' or 'receiver'."):
+    with pytest.raises(ValueError, match=r"Invalid type 'invalid'\. Must be 'source' or 'receiver'\."):
         get_directivity_from_orientation(
             np.array([0, 0, 0, 0]),
             directivity_file=Path(__file__),
@@ -141,10 +141,10 @@ def test_get_directivity_from_orientation_warnings(mocker):
 
     orientation = np.array([1.0, 0.0, 0.0, 0.0])
 
-    with pytest.warns(UserWarning, match="Directivity for the source only defines a single receiver point."):
+    with pytest.warns(UserWarning, match=r"Directivity for the source only defines a single receiver point\."):
         get_directivity_from_orientation(orientation, directivity_file=Path("source"), directivity_type="source")
 
-    with pytest.warns(UserWarning, match="Directivity for the receiver only defines a single source point."):
+    with pytest.warns(UserWarning, match=r"Directivity for the receiver only defines a single source point\."):
         get_directivity_from_orientation(orientation, directivity_file=Path("receiver"), directivity_type="receiver")
 
 

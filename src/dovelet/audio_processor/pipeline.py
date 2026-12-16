@@ -195,7 +195,7 @@ class Pipeline(AudioProcessor):
                 if self._gain_via_filter:
                     self._auralization_parameters[path].filter *= (
                         self._auralization_parameters[path].gain
-                        if self._auralization_parameters[path].gain is not np.nan
+                        if not np.isnan(self._auralization_parameters[path].gain)
                         else 0.0
                     )
                     self._auralization_parameters[path].gain = 1.0
