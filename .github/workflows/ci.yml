@@ -277,7 +277,25 @@ jobs:
           Get-Command nmake, cl -ErrorAction Stop |
             Select-Object Name, Source
 
-      - name: Prepare environment
+      - name: Prepare environment (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $blockedDirs = @('C:\mingw64\bin', 'C:\Strawberry\c\bin')
+          $env:PATH = ($env:PATH -split ';' | Where-Object {
+            $_.TrimEnd([char]92) -notin $blockedDirs
+          }) -join ';'
+
+          Get-Command nmake, cl -ErrorAction Stop |
+            Select-Object Name, Source
+          if (Get-Command gfortran -ErrorAction SilentlyContinue) {
+            throw 'gfortran is still available during the Windows native build'
+          }
+
+          hatch env create
+
+      - name: Prepare environment (Linux)
+        if: runner.os == 'Linux'
         run: hatch env create
 
       - name: Run CI tests and coverage
